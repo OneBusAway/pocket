@@ -203,10 +203,10 @@ private struct StopMap: View {
             UserAnnotation()
             // MapKit keeps an annotation's view while its identity holds, so
             // the pin's look is part of its identity.
-            ForEach(pinItems) { pin in
-                Annotation(pin.stop.name, coordinate: CLLocationCoordinate2D(latitude: pin.stop.lat, longitude: pin.stop.lon), anchor: .center) {
-                    StopPin(stop: pin.stop, isSaved: pin.isSaved, isSelected: pin.isSelected) {
-                        map.select(pin.stop)
+            ForEach(pinItems) { item in
+                Annotation(item.pin.stop.name, coordinate: CLLocationCoordinate2D(latitude: item.pin.stop.lat, longitude: item.pin.stop.lon), anchor: .center) {
+                    StopPin(pin: item.pin, isSaved: item.isSaved, isSelected: item.isSelected) {
+                        map.select(item.pin.stop)
                     }
                 }
                 .annotationTitles(.hidden)
@@ -231,27 +231,26 @@ private struct StopMap: View {
     }
 
     private var pinItems: [PinItem] {
-        map.pins.map { stop in
-            PinItem(stop: stop, isSaved: map.isSaved(stop.id), isSelected: map.selected?.id == stop.id)
+        map.pins.map { pin in
+            PinItem(pin: pin, isSaved: map.isSaved(pin.id), isSelected: map.selected?.id == pin.id)
         }
     }
 }
 
 private struct PinItem: Identifiable {
-    let stop: StopSummary
+    let pin: MapPin
     let isSaved: Bool
     let isSelected: Bool
 
-    var id: String { "\(stop.id)|\(isSaved)|\(isSelected)" }
+    var id: String { "\(pin.id)|\(isSaved)|\(isSelected)" }
 }
 
 /// A stop on the map: outlined, or filled green when saved or selected.
 private struct StopPin: View {
-    let stop: StopSummary
+    let pin: MapPin
     let isSaved: Bool
     let isSelected: Bool
     let action: () -> Void
-    @Environment(\.locale) private var locale
 
     var body: some View {
         let size: CGFloat = isSelected ? 40 : 28
@@ -271,20 +270,14 @@ private struct StopPin: View {
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: stop.name))
-        .accessibilityValue(accessibilityValue)
+        .accessibilityLabel(Text(verbatim: pin.stop.name))
+        .accessibilityValue(isSaved
+            ? Text("\(pin.meta), saved", comment: "VoiceOver, for a saved stop on the map. The variable is the stop’s direction and number (“Southbound · Stop 431”).")
+            : Text(verbatim: pin.meta))
         .accessibilityHint(Text("Shows this stop’s next buses", comment: "VoiceOver hint for a stop on the map."))
-        .accessibilityInputLabels([Text(verbatim: stop.name), Text(stopNumber(stop.code ?? stop.id, locale: locale))])
+        .accessibilityInputLabels([Text(verbatim: pin.stop.name), Text(verbatim: pin.numberLabel)])
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("stop-\(stop.id)")
-    }
-
-    /// "Southbound · Stop 431, saved".
-    private var accessibilityValue: Text {
-        let meta = stopMeta(stop, locale: locale)
-        return isSaved
-            ? Text("\(meta), saved", comment: "VoiceOver, for a saved stop on the map. The variable is the stop’s direction and number (“Southbound · Stop 431”).")
-            : Text(verbatim: meta)
+        .accessibilityIdentifier("stop-\(pin.id)")
     }
 }
 

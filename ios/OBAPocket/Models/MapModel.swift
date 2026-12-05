@@ -18,6 +18,26 @@ struct BoardStop: Identifiable, Equatable {
     let rows: [ArrivalRow]
 }
 
+/// A stop on the map with its VoiceOver and Voice Control text ready.
+struct MapPin: Identifiable, Equatable {
+    let stop: StopSummary
+    /// "Southbound · Stop 431".
+    let meta: String
+    /// "Stop 431", for Voice Control.
+    let numberLabel: String
+
+    var id: String { stop.id }
+}
+
+/// A stop matching the search, with its detail line ready.
+struct SearchResult: Identifiable, Equatable {
+    let stop: StopSummary
+    /// "Southbound · Stop 431 · E Line, D Line, 21".
+    let detail: String
+
+    var id: String { stop.id }
+}
+
 /// The home screen: the stop map, search, the selected stop, and My Stops.
 @MainActor
 @Observable
@@ -28,19 +48,23 @@ final class MapModel {
     private(set) var initialRegion: MapRegion?
     /// Stops in the viewport.
     private(set) var stops: [StopSummary] = []
+    private var stopPins: [MapPin] = []
     /// More stops are in view than are drawn: zoom in to see them all.
     private(set) var showsZoomHint = false
 
     var query = "" {
         didSet { if query != oldValue { scheduleSearch() } }
     }
-    private(set) var searchResults: [StopSummary] = []
-    private(set) var noResults = false
+    private(set) var searchResults: [SearchResult] = []
+    /// Shown when a search returned nothing.
+    private(set) var noResultsMessage: String?
+    var noResults: Bool { noResultsMessage != nil }
     /// Why the search failed.
     private(set) var searchProblem: String?
     private(set) var focus: MapFocus?
 
     private(set) var selected: StopSummary?
+    private var selectedPin: MapPin?
     /// Every bus at the selected stop in the arrival window; nil until
     /// they load.
     private(set) var selectedRows: [ArrivalRow]?
@@ -116,9 +140,9 @@ final class MapModel {
     // MARK: The viewport
 
     /// The pins to draw: the viewport's stops, plus the selected stop.
-    var pins: [StopSummary] {
-        guard let selected, !stops.contains(where: { $0.id == selected.id }) else { return stops }
-        return stops + [selected]
+    var pins: [MapPin] {
+        guard let selectedPin, !stopPins.contains(where: { $0.id == selectedPin.id }) else { return stopPins }
+        return stopPins + [selectedPin]
     }
 
     /// Call as the map moves; loads its stops once it rests a moment.
@@ -131,6 +155,7 @@ final class MapModel {
                 let found = try await service.stops(in: bounds, maxCount: Self.maxPins)
                 try Task.checkCancellation()
                 stops = found.stops
+                stopPins = found.stops.map(makePin)
                 showsZoomHint = found.limitExceeded
             } catch {
                 // Canceled, or failed: keep the pins already drawn.
@@ -147,12 +172,11 @@ final class MapModel {
     private func scheduleSearch() {
         pendingSearch?.cancel()
         // "No stops match" (or its failure) was about the old text.
-        noResults = false
+        noResultsMessage = nil
         searchProblem = nil
         let text = trimmedQuery
         guard !text.isEmpty else {
             searchResults = []
-            noResults = false
             return
         }
         pendingSearch = Task {
@@ -160,8 +184,10 @@ final class MapModel {
                 try await sleep(.milliseconds(250))
                 let found = try await service.searchStops(query: text, limit: 5)
                 try Task.checkCancellation()
-                searchResults = found.stops
-                noResults = found.stops.isEmpty
+                searchResults = found.stops.map(makeSearchResult)
+                noResultsMessage = found.stops.isEmpty
+                    ? locale.text(Words("No stops match “\(text)”.", comment: "Search found nothing. The variable is what the rider typed."))
+                    : nil
             } catch {
                 // Failed, not replaced by newer text: don't leave the old
                 // text's results showing (and tappable) under this text, and
@@ -193,6 +219,7 @@ final class MapModel {
             selectionAsOf = .distantPast
         }
         selected = stop
+        selectedPin = makePin(stop)
         sheetExpanded = false
         pendingSelection?.cancel()
         pendingSelection = Task { await refreshSelection() }
@@ -203,6 +230,7 @@ final class MapModel {
         if sheetExpanded { sheetExpanded = false }
         pendingSelection?.cancel()
         selected = nil
+        selectedPin = nil
         selectedRows = nil
         selectionProblem = nil
         selectedRealtimeNote = nil
@@ -215,7 +243,7 @@ final class MapModel {
         choose(stop)
     }
 
-    var selectedMeta: String { selected.map { stopMeta($0, locale: locale) } ?? "" }
+    var selectedMeta: String { selectedPin?.meta ?? "" }
 
     /// Each route at the selected stop, in the order its next bus comes.
     var selectedRoutes: [String] {
@@ -304,6 +332,27 @@ final class MapModel {
         boardStatus = live
             ? locale.text(Words("Live · \(time)", comment: "My Stops: times include real-time data, as of the time shown (8:52 PM)."))
             : locale.text(Words("Scheduled times · \(time)", comment: "My Stops: times are from the timetable only, as of the time shown (8:52 PM)."))
+    }
+
+    private func makePin(_ stop: StopSummary) -> MapPin {
+        MapPin(
+            stop: stop,
+            meta: stopMeta(stop, locale: locale),
+            numberLabel: stopNumber(stop.code ?? stop.id, locale: locale)
+        )
+    }
+
+    /// "Southbound · Stop 431 · E Line, D Line, 21".
+    private func makeSearchResult(_ stop: StopSummary) -> SearchResult {
+        let meta = stopMeta(stop, locale: locale)
+        let detail: String
+        if stop.routes.isEmpty {
+            detail = meta
+        } else {
+            let routes = stop.routes.formatted(.list(type: .and, width: .narrow).locale(locale))
+            detail = locale.text(Words("\(meta) · \(routes)", comment: "A search result: the stop’s direction and number, then the routes that stop there."))
+        }
+        return SearchResult(stop: stop, detail: detail)
     }
 
     private func summary(of id: String) async -> StopSummary? {

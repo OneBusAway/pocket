@@ -58,6 +58,25 @@ struct MapModelTests {
         #expect(map.pins.map(\.id).contains("9999"))
     }
 
+    @Test func pinsCarryFormattedAccessibilityText() async throws {
+        let map = model()
+        map.select(farAway)
+        map.viewportChanged(downtown)
+        await map.pendingViewport?.value
+
+        let pikePin = try #require(map.pins.first { $0.id == "431" })
+        #expect(pikePin.meta == "Southbound · Stop 431")
+        #expect(pikePin.numberLabel == "Stop 431")
+
+        let farPin = try #require(map.pins.first { $0.id == "9999" })
+        #expect(farPin.meta == "Stop 9999")
+        #expect(farPin.numberLabel == "Stop 9999")
+        #expect(map.selectedMeta == "Stop 9999")
+
+        map.closeSelection()
+        #expect(map.selectedMeta == "")
+    }
+
     // MARK: Search
 
     @Test func searchesAfterTypingStops() async {
@@ -74,9 +93,26 @@ struct MapModelTests {
 
     @Test func searchWithNoMatchesSaysSo() async {
         let map = model()
-        map.query = "zebra"
+        map.query = "  zebra  "
         await map.pendingSearch?.value
         #expect(map.noResults)
+        #expect(map.noResultsMessage == "No stops match “zebra”.")
+    }
+
+    @Test func searchResultsCarryFormattedDetails() async throws {
+        let routeless = stop("777", "Pike Place", direction: "N", routes: [])
+        let customService = FakePocketService(stops: [pike, routeless], setUp: true)
+        let map = MapModel(
+            service: customService, savedStops: saved,
+            formatter: ArrivalFormatter(timeZone: seattle, locale: us),
+            sleep: noSleep, now: { Date(unixTime: evening) }
+        )
+        map.query = "pike"
+        await map.pendingSearch?.value
+        let withRoutes = try #require(map.searchResults.first { $0.id == "431" })
+        #expect(withRoutes.detail == "Southbound · Stop 431 · E Line, 21")
+        let withoutRoutes = try #require(map.searchResults.first { $0.id == "777" })
+        #expect(withoutRoutes.detail == "Northbound · Stop 777")
     }
 
     @Test func clearingTheSearchClearsResults() async {

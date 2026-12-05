@@ -111,6 +111,10 @@ struct ArrivalRowTests {
         #expect(scheduled.accessibilityLabel == "10 to Capitol Hill, in 16 minutes, scheduled")
         let canceled = formatter.row(item(route: "D Line", headsign: "Uptown", minutes: 20, status: .canceled))
         #expect(canceled.accessibilityLabel == "D Line to Uptown, canceled, was due at \(time(evening))")
+        let skipped = formatter.row(item(route: "C Line", headsign: "West Seattle", minutes: 7, status: .skipped))
+        #expect(skipped.accessibilityLabel == "C Line to West Seattle, not stopping here, was due at \(time(evening))")
+        let frequent = formatter.row(item(route: "Link", headsign: "Northgate", minutes: 5, status: .frequent(everyMinutes: 10)))
+        #expect(frequent.accessibilityLabel == "Link to Northgate, in 5 minutes, every 10 minutes")
     }
 
     @Test func routeBadgeUsesTheAgencysColors() {
