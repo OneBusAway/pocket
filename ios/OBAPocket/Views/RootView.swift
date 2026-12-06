@@ -12,6 +12,8 @@ struct RootView: View {
                     .accessibilityLabel(Text("Loading", comment: "VoiceOver: the app is starting."))
             case .welcome:
                 WelcomeView(app: app)
+            case .agencies:
+                FindAgencyView(app: app)
             case .feeds:
                 FeedFormView(app: app)
             case .building:

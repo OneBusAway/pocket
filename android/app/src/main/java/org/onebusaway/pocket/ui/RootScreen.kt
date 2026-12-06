@@ -43,6 +43,7 @@ fun RootScreen(app: AppModel) {
                 CircularProgressIndicator(Modifier.semantics { contentDescription = loading })
             }
             Screen.Welcome -> WelcomeScreen(app)
+            Screen.Agencies -> FindAgencyScreen(app)
             Screen.Feeds -> FeedFormScreen(app, state.feedForm, state.showsFeedErrors)
             Screen.Building -> state.setup?.let { BuildingScreen(app, it) }
             Screen.Map -> state.map?.let { MapScreen(app, it) }

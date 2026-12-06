@@ -142,6 +142,29 @@ class AppModelTest {
         assertNull(app.state.value.setup)
     }
 
+    @Test fun anAgencyFromTheListSetsTheAppUpWithItsFeeds() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        service.setupScript = { _, _ ->
+            gate.await()
+            throw PocketException.Canceled()
+        }
+        val app = app()
+        app.start()
+        app.showAgencies()
+        assertEquals(Screen.Agencies, app.state.value.screen)
+        val agency = app.agencies("example", "CA").single()
+        assertEquals(listOf(Triple("example", "CA", 200u)), service.feedSearches)
+        app.choose(agency)
+        assertEquals(Screen.Building, app.state.value.screen)
+        runCurrent()
+        assertEquals(listOf(agency.config), service.setupConfigs)
+        // Cancel goes back to the list.
+        app.cancelSetup()
+        assertEquals(Screen.Agencies, app.state.value.screen)
+        gate.complete(Unit)
+        advanceUntilIdle()
+    }
+
     @Test fun myFeedsNeedAValidForm() = runTest {
         val app = app()
         app.start()

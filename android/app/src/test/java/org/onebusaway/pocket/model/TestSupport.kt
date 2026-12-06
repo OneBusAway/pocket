@@ -10,6 +10,7 @@ import org.onebusaway.pocket.R
 import org.onebusaway.pocket.core.AlertItem
 import org.onebusaway.pocket.core.ArrivalItem
 import org.onebusaway.pocket.core.ArrivalStatus
+import org.onebusaway.pocket.core.CatalogFeed
 import org.onebusaway.pocket.core.FeedConfig
 import org.onebusaway.pocket.core.FeedStatus
 import org.onebusaway.pocket.core.MapRegion
@@ -155,6 +156,14 @@ class FakePocketService(stops: List<StopSummary> = emptyList(), setUp: Boolean =
     }
 
     override fun seattlePreset(): FeedConfig = SEATTLE_PRESET
+
+    /** What the list was asked for: (query, country, limit). */
+    val feedSearches = mutableListOf<Triple<String, String?, UInt>>()
+
+    override fun findFeeds(query: String, country: String?, limit: UInt): List<CatalogFeed> {
+        feedSearches += Triple(query, country, limit)
+        return listOf(CatalogFeed("mdb-1", "Example Transit", "Springfield", "CA", false, FeedConfig("https://gtfs.example.org/feed.zip", null, emptyList())))
+    }
 
     override suspend fun isSetUp(): Boolean = isSetUp
 

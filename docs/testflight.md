@@ -15,7 +15,7 @@ of the iPhone app. Building and uploading are in
 
 **What to test**
 
-> - Set up with "Try It with Seattle", or your own agency's feeds.
+> - Set up with "Try It with Seattle", or find your agency in the list (or paste its links yourself).
 > - Tap stops on the map and check the arrival times, and any service
 >   alerts, against the stop's signs or your agency's own app.
 > - Save stops, and add the widget to your Home Screen or Lock Screen.

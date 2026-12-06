@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
@@ -73,10 +74,28 @@ class GoldenPathTest {
         assertEquals(emptyList<String>(), app.savedStops.ids.value)
     }
 
+    @Test fun anAgencyFoundInTheListSetsTheAppUp() {
+        app.show(rule)
+        rule.waitForTag("find-agency")
+        rule.onNodeWithTag("find-agency").performClick()
+        rule.waitForTag("agency-demo-kcm")
+        // Typing narrows the list; nothing matching says so.
+        rule.onNodeWithTag("agency-search").performTextInput("zzzz")
+        rule.waitForTag("agencies-none")
+        assertEquals(false, rule.exists("agency-demo-kcm"))
+        rule.onNodeWithTag("agency-search").performTextReplacement("ferry")
+        rule.waitForTag("agency-demo-ferry")
+        assertEquals(false, rule.exists("agency-demo-kcm"))
+        rule.onNodeWithTag("agency-demo-ferry").performClick()
+        rule.waitForTag("show-map")
+    }
+
     @Test fun feedFormShowsErrorsForABadLink() {
         app.show(rule)
-        rule.waitForTag("use-my-feeds")
-        rule.onNodeWithTag("use-my-feeds").performClick()
+        rule.waitForTag("find-agency")
+        rule.onNodeWithTag("find-agency").performClick()
+        rule.waitForTag("enter-links")
+        rule.onNodeWithTag("enter-links").performScrollTo().performClick()
         rule.waitForTag("field-StaticUrl")
         rule.onNodeWithTag("field-StaticUrl").performTextInput("not a link")
         rule.onNodeWithTag("submit-feeds").performScrollTo().performClick()

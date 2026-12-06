@@ -77,8 +77,8 @@ struct FeedFormView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(action: app.backToWelcome) {
-                        Text("Cancel", comment: "Button: leave the feed form.")
+                    Button(action: app.showAgencies) {
+                        Text("Cancel", comment: "Button: leave the feed form, or the list of agencies.")
                         .foregroundStyle(Color.primary)
                     }
                     .accessibilityIdentifier("feeds-cancel")

@@ -24,13 +24,29 @@
     <string name="welcome_try_seattle">Try It with Seattle</string>
     <!-- Under "Try It with Seattle". -->
     <string name="welcome_try_seattle_detail">King County Metro, set up for you</string>
-    <!-- Welcome button: enter another agency's GTFS links. -->
-    <string name="welcome_use_my_feeds">Use My Agency’s Feeds</string>
+    <!-- Welcome button: pick your transit agency from a list. -->
+    <string name="welcome_find_agency">Find My Agency</string>
     <string name="welcome_already_have">Already have OneBusAway where you live?</string>
     <!-- Welcome screen link to what the full OneBusAway app adds. -->
     <string name="welcome_it_does_more">It does more.</string>
     <!-- TalkBack: what "It does more." does. -->
     <string name="welcome_it_does_more_action">Show what the full OneBusAway adds</string>
+
+    <!-- Find Your Agency -->
+    <!-- Title of the screen for picking a transit agency. -->
+    <string name="agencies_title">Find Your Agency</string>
+    <!-- The search field's label. -->
+    <string name="agencies_search">Agency or city</string>
+    <!-- This agency has no real-time arrivals, only scheduled times. -->
+    <string name="agencies_schedule_only">Schedule only</string>
+    <!-- The search found nothing. %1$s is what the rider typed. -->
+    <string name="agencies_none">No agency matches “%1$s”.</string>
+    <!-- Header above "Enter Links Yourself". -->
+    <string name="agencies_missing_header">Don’t see yours?</string>
+    <!-- Button: go on to paste an agency's GTFS links. -->
+    <string name="agencies_enter_links">Enter Links Yourself</string>
+    <!-- Under "Enter Links Yourself". Keep "Mobility Database" as is. -->
+    <string name="agencies_footer">This list comes from the Mobility Database, a public catalog of transit feeds. Agencies that ask for an API key aren’t in it.</string>
 
     <!-- Your Agency's Feeds -->
     <string name="feeds_title">Your Agency’s Feeds</string>

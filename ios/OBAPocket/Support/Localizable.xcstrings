@@ -5668,6 +5668,161 @@
         }
       }
     },
+    "Agency or city" : {
+      "comment" : "Find Your Agency: the search field’s placeholder.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኤጀንሲ ወይም ከተማ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الهيئة أو المدينة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agency or city"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agencia o ciudad"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "سازمان یا شهر"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ahensya o lungsod"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réseau ou ville"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "एजेंसी या शहर"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajans oswa vil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "交通機関または都市"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ភ្នាក់ងារ ឬទីក្រុង"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "기관 또는 도시"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ໜ່ວຍງານ ຫຼື ເມືອງ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ejensii yookaan magaalaa"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਏਜੰਸੀ ਜਾਂ ਸ਼ਹਿਰ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Przewoźnik lub miasto"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agência ou cidade"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Перевозчик или город"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ofisa po‘o le ‘a‘ai"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wakaalad ama magaalo"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኤጀንሲ ወይ ከተማ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Перевізник або місто"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cơ quan hoặc thành phố"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "机构或城市"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "機構或城市"
+          }
+        }
+      }
+    },
     "All" : {
       "comment" : "Route filter: show every route at the stop.",
       "localizations" : {
@@ -7078,7 +7233,7 @@
       }
     },
     "Cancel" : {
-      "comment" : "Button: leave the feed form.\nButton: stop setup.",
+      "comment" : "Button: leave the feed form, or the list of agencies.\nButton: stop setup.",
       "localizations" : {
         "am" : {
           "stringUnit" : {
@@ -9246,6 +9401,161 @@
         }
       }
     },
+    "Don’t see yours?" : {
+      "comment" : "Find Your Agency section header, above “Enter Links Yourself”.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "የእርስዎን አላገኙም?"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ألا تجد هيئتك؟"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t see yours?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿No ves la tuya?"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "سازمان خود را نمی‌بینید؟"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hindi mo makita ang sa iyo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vous ne trouvez pas le vôtre ?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "आपकी एजेंसी नहीं दिख रही?"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ou pa wè pa w la?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "見つかりませんか？"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "រកមិនឃើញរបស់អ្នកឬ?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "찾는 기관이 없나요?"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ບໍ່ເຫັນຂອງທ່ານບໍ?"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kan kee hin argituu?"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਆਪਣੀ ਏਜੰਸੀ ਨਹੀਂ ਦਿਸ ਰਹੀ?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nie widzisz swojego?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não encontrou a sua?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Не нашли своего?"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "E te lē o va‘ai i lau ofisa?"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ma arkaysid taada?"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናትኩም ኣይረኣየኩምን?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Не бачите свого?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Không thấy cơ quan của bạn?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "没有找到您的机构？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "找不到您的機構？"
+          }
+        }
+      }
+    },
     "Download and Build the Map" : {
       "comment" : "Feed form’s button: start setup with these links.",
       "localizations" : {
@@ -10021,6 +10331,161 @@
         }
       }
     },
+    "Enter Links Yourself" : {
+      "comment" : "Find Your Agency button: go on to paste an agency’s GTFS links.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "አገናኞቹን እራስዎ ያስገቡ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أدخل الروابط بنفسك"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Links Yourself"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ingresar los enlaces"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "پیوندها را خودتان وارد کنید"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ilagay Mo Mismo ang mga Link"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisir les liens vous-même"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "लिंक स्वयं दर्ज करें"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Antre lyen yo oumenm"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リンクを自分で入力"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "បញ្ចូលតំណដោយខ្លួនឯង"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "링크 직접 입력"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ປ້ອນລິ້ງດ້ວຍຕົນເອງ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liinkiiwwan Ofiin Galchi"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਲਿੰਕ ਖੁਦ ਦਰਜ ਕਰੋ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wpisz linki samodzielnie"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Inserir os links"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ввести ссылки вручную"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu‘u e Oe Lava Feso‘ota‘iga"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Adigu Geli Xiriiriyeyaasha"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ሊንክታት ባዕልኹም ኣእትዉ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ввести посилання вручну"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tự nhập liên kết"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "自行输入链接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "自行輸入連結"
+          }
+        }
+      }
+    },
     "Every stop in your city on a map, with real-time arrivals read directly from your transit agency’s public feeds. No account. No server." : {
       "comment" : "Welcome screen: what the app does.",
       "localizations" : {
@@ -10482,6 +10947,316 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "依路線篩選"
+          }
+        }
+      }
+    },
+    "Find My Agency" : {
+      "comment" : "Welcome button: pick your transit agency from a list.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኤጀንሲዬን ፈልግ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ابحث عن هيئة النقل"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find My Agency"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buscar mi agencia"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "یافتن سازمان من"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hanapin ang Aking Ahensya"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trouver mon réseau"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "मेरी एजेंसी खोजें"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Jwenn ajans mwen an"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "交通機関を探す"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ស្វែងរកភ្នាក់ងាររបស់ខ្ញុំ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "내 교통 기관 찾기"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ຊອກຫາໜ່ວຍງານຂອງຂ້ອຍ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ejensii Koo Barbaadi"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਮੇਰੀ ਏਜੰਸੀ ਲੱਭੋ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Znajdź mojego przewoźnika"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Encontrar minha agência"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Найти моего перевозчика"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Su‘e La‘u Ofisa"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hel Wakaaladdayda"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኤጀንሲይ ድለ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Знайти мого перевізника"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tìm cơ quan của tôi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "查找我的交通机构"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "尋找我的交通機構"
+          }
+        }
+      }
+    },
+    "Find Your Agency" : {
+      "comment" : "Title of the screen for picking a transit agency.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኤጀንሲዎን ይፈልጉ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ابحث عن هيئة النقل"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find Your Agency"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Busca tu agencia"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "سازمان خود را پیدا کنید"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hanapin ang Iyong Ahensya"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trouvez votre réseau"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "अपनी एजेंसी खोजें"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Jwenn ajans ou an"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "交通機関を探す"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ស្វែងរកភ្នាក់ងាររបស់អ្នក"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "교통 기관 찾기"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ຊອກຫາໜ່ວຍງານຂອງທ່ານ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ejensii Kee Barbaadi"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਆਪਣੀ ਏਜੰਸੀ ਲੱਭੋ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Znajdź swojego przewoźnika"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Encontre sua agência"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Найдите своего перевозчика"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Su‘e Lau Ofisa"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hel Wakaaladdaada"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኤጀንሲኹም ድለዩ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Знайдіть свого перевізника"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tìm cơ quan của bạn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "查找您的交通机构"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "尋找您的交通機構"
           }
         }
       }
@@ -15132,6 +15907,161 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "下一班公車"
+          }
+        }
+      }
+    },
+    "No agency matches “%@”." : {
+      "comment" : "Find Your Agency: the search found nothing. %@ is what the rider typed.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ከ“%@” ጋር የሚዛመድ ኤጀንሲ የለም።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "لا توجد هيئة تطابق «%@»."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No agency matches “%@”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ninguna agencia coincide con «%@»."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "هیچ سازمانی با «%@» مطابقت ندارد."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Walang ahensyang tumutugma sa “%@”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucun réseau ne correspond à « %@ »."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@” से कोई एजेंसी मेल नहीं खाती।"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pa gen ajans ki koresponn ak “%@”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「%@」に一致する交通機関はありません。"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "គ្មានភ្នាក់ងារណាត្រូវនឹង “%@” ទេ។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@”과(와) 일치하는 기관이 없습니다."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ບໍ່ມີໜ່ວຍງານທີ່ກົງກັບ “%@”."
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ejensiin “%@” wajjin wal simu hin jiru."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@” ਨਾਲ ਕੋਈ ਏਜੰਸੀ ਮੇਲ ਨਹੀਂ ਖਾਂਦੀ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Żaden przewoźnik nie pasuje do „%@”."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nenhuma agência corresponde a “%@”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Нет перевозчиков по запросу «%@»."
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "E leai se ofisa e fetaui ma “%@”."
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ma jirto wakaalad u dhiganta “%@”."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ምስ “%@” ዝሰማማዕ ኤጀንሲ የለን።"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Немає перевізників за запитом «%@»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Không có cơ quan nào khớp với “%@”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "没有与“%@”匹配的机构。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "沒有與「%@」相符的機構。"
           }
         }
       }
@@ -21659,6 +22589,161 @@
         }
       }
     },
+    "Schedule only" : {
+      "comment" : "Find Your Agency: this agency has no real-time arrivals, only scheduled times.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "የጊዜ ሰሌዳ ብቻ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الجدول الزمني فقط"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule only"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Solo horarios"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "فقط برنامهٔ زمانی"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Iskedyul lang"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Horaires théoriques uniquement"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "केवल समय-सारणी"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Orè sèlman"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "時刻表のみ"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "តែកាលវិភាគប៉ុណ្ណោះ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "시간표만 제공"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ຕາຕະລາງເວລາເທົ່ານັ້ນ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sagantaa qofa"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਸਿਰਫ਼ ਸਮਾਂ-ਸਾਰਣੀ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tylko rozkład jazdy"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Somente horários programados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Только расписание"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Na o le fa‘asologa"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Jadwalka oo keliya"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "መደብ ግዜ ጥራይ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Лише розклад"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chỉ có lịch trình"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "仅时刻表"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "僅時刻表"
+          }
+        }
+      }
+    },
     "Scheduled times · %@" : {
       "comment" : "My Stops: times are from the timetable only, as of the time shown (8:52 PM).",
       "localizations" : {
@@ -27700,6 +28785,161 @@
         }
       }
     },
+    "This list comes from the Mobility Database, a public catalog of transit feeds. Agencies that ask for an API key aren’t in it." : {
+      "comment" : "Find Your Agency, under “Enter Links Yourself”. Keep “Mobility Database” as is.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ይህ ዝርዝር የመጣው ከMobility Database፣ ይፋዊ የትራንዚት መረጃ ካታሎግ ነው። የAPI ቁልፍ የሚጠይቁ ኤጀንሲዎች አልተካተቱም።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "هذه القائمة مأخوذة من Mobility Database، وهو فهرس عام لبيانات النقل. الهيئات التي تتطلب مفتاح API غير مدرجة فيها."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This list comes from the Mobility Database, a public catalog of transit feeds. Agencies that ask for an API key aren’t in it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta lista proviene de Mobility Database, un catálogo público de datos de transporte. No incluye las agencias que piden una clave de API."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "این فهرست از Mobility Database، یک کاتالوگ عمومی از داده‌های حمل‌ونقل، گرفته شده است. سازمان‌هایی که کلید API می‌خواهند در آن نیستند."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Galing ang listahang ito sa Mobility Database, isang pampublikong katalogo ng mga transit feed. Wala rito ang mga ahensyang humihingi ng API key."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cette liste provient de Mobility Database, un catalogue public de données de transport. Les réseaux qui demandent une clé d’API n’y figurent pas."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "यह सूची Mobility Database से ली गई है, जो ट्रांज़िट फ़ीड का एक सार्वजनिक कैटलॉग है। API कुंजी माँगने वाली एजेंसियाँ इसमें नहीं हैं।"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lis sa a soti nan Mobility Database, yon katalòg piblik done transpò. Ajans ki mande yon kle API pa ladan l."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "この一覧は、交通データの公開カタログである Mobility Database のものです。API キーが必要な交通機関は含まれていません。"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "បញ្ជីនេះបានមកពី Mobility Database ដែលជាកាតាឡុកសាធារណៈនៃទិន្នន័យដឹកជញ្ជូន។ ភ្នាក់ងារដែលទាមទារ API key មិនមាននៅក្នុងនោះទេ។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 목록은 대중교통 데이터 공개 카탈로그인 Mobility Database에서 가져왔습니다. API 키가 필요한 기관은 포함되어 있지 않습니다."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ລາຍຊື່ນີ້ມາຈາກ Mobility Database ເຊິ່ງເປັນແຄັດຕາລັອກສາທາລະນະຂອງຂໍ້ມູນການຂົນສົ່ງ. ໜ່ວຍງານທີ່ຕ້ອງໃຊ້ API key ບໍ່ໄດ້ຢູ່ໃນນີ້."
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tarreen kun Mobility Database, kaataalogii ummataa daataa geejjibaa irraa dhufe. Ejensiiwwan API key gaafatan keessa hin jiran."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਇਹ ਸੂਚੀ Mobility Database ਤੋਂ ਲਈ ਗਈ ਹੈ, ਜੋ ਟ੍ਰਾਂਜ਼ਿਟ ਫੀਡਾਂ ਦਾ ਇੱਕ ਜਨਤਕ ਕੈਟਾਲਾਗ ਹੈ। API ਕੁੰਜੀ ਮੰਗਣ ਵਾਲੀਆਂ ਏਜੰਸੀਆਂ ਇਸ ਵਿੱਚ ਨਹੀਂ ਹਨ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ta lista pochodzi z Mobility Database, publicznego katalogu danych o transporcie. Nie ma w niej przewoźników wymagających klucza API."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta lista vem do Mobility Database, um catálogo público de dados de transporte. As agências que pedem uma chave de API não estão nela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Этот список взят из Mobility Database — открытого каталога транспортных данных. Перевозчиков, которым нужен ключ API, в нём нет."
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O lenei lisi e sau mai le Mobility Database, o se lisi lautele o fa‘amatalaga o femalaga‘iga. E lē o iai ofisa e mana‘omia se API key."
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liiskani wuxuu ka yimid Mobility Database, oo ah buug-xogeed dadweyne oo xogta gaadiidka ah. Wakaaladaha u baahan furaha API kuma jiraan."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "እዚ ዝርዝር ካብ Mobility Database፣ ህዝባዊ ካታሎግ ዳታ መጓዓዝያ ዝመጸ እዩ። API key ዝሓቱ ኤጀንሲታት ኣይተኻተቱን።"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Цей список узято з Mobility Database — відкритого каталогу транспортних даних. Перевізників, яким потрібен ключ API, у ньому немає."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Danh sách này lấy từ Mobility Database, một danh mục công khai về dữ liệu giao thông công cộng. Các cơ quan yêu cầu khóa API không có trong danh sách."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "此列表来自 Mobility Database（公开的公交数据目录）。需要 API 密钥的机构不在其中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "此清單來自 Mobility Database（公開的大眾運輸資料目錄）。需要 API 金鑰的機構不在其中。"
+          }
+        }
+      }
+    },
     "This removes the map, the schedule, and your saved stops from this iPhone." : {
       "comment" : "Confirmation message for Change Agency.",
       "localizations" : {
@@ -29401,161 +30641,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "正在更新"
-          }
-        }
-      }
-    },
-    "Use My Agency’s Feeds" : {
-      "comment" : "Welcome button: enter another agency’s GTFS links.",
-      "localizations" : {
-        "am" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "የድርጅቴን የመረጃ ምንጮች ተጠቀም"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "استخدام بيانات هيئة النقل الخاصة بي"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use My Agency’s Feeds"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Usar los datos de mi agencia"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "استفاده از داده‌های شرکت حمل‌ونقل من"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Gamitin ang mga Feed ng Aking Ahensya"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Utiliser les flux de mon réseau"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "मेरी एजेंसी की फ़ीड इस्तेमाल करें"
-          }
-        },
-        "ht" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Itilize Fid Ajans Mwen an"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "利用する交通事業者のフィードを使う"
-          }
-        },
-        "km" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "ប្រើប្រភពទិន្នន័យរបស់ទីភ្នាក់ងារខ្ញុំ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "내 교통 기관의 피드 사용"
-          }
-        },
-        "lo" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "ໃຊ້ແຫຼ່ງຂໍ້ມູນຂອງອົງການຂ້ອຍ"
-          }
-        },
-        "om" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Odeeffannoo Dhaabbata Koo Fayyadami"
-          }
-        },
-        "pa" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "ਮੇਰੀ ਏਜੰਸੀ ਦੀਆਂ ਫੀਡਾਂ ਵਰਤੋ"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Użyj danych mojego przewoźnika"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Usar os feeds da minha empresa"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Использовать данные моего перевозчика"
-          }
-        },
-        "sm" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Faʻaaoga Faʻamatalaga a Laʻu Kamupani Pasi"
-          }
-        },
-        "so" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Isticmaal Xogta Hay'addayda"
-          }
-        },
-        "ti" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "ናይ ትካለይ ምንጪ ሓበሬታ ተጠቐም"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Дані мого перевізника"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dùng nguồn dữ liệu của cơ quan vận tải tôi"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "使用我的公交机构数据源"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "使用我的客運業者資料來源"
           }
         }
       }

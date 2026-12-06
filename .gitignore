@@ -23,3 +23,6 @@ xcuserdata/
 /android/local.properties
 # The Google Play upload key's passwords.
 /android/keystore.properties
+
+# Python's cache, from running or importing scripts/.
+__pycache__/

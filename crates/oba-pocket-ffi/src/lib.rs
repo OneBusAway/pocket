@@ -14,6 +14,7 @@
 
 uniffi::setup_scaffolding!();
 
+mod catalog;
 mod config;
 mod error;
 mod net;
@@ -26,6 +27,7 @@ mod testutil;
 mod transport;
 mod view;
 
+pub use catalog::{CatalogFeed, find_feeds};
 pub use config::{
     FeedConfig, Header, RealtimeCheck, RealtimeProblem, RealtimeStatus, seattle_preset,
 };

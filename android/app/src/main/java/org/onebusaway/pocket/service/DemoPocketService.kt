@@ -6,6 +6,7 @@ import kotlinx.coroutines.delay
 import org.onebusaway.pocket.core.AlertItem
 import org.onebusaway.pocket.core.ArrivalItem
 import org.onebusaway.pocket.core.ArrivalStatus
+import org.onebusaway.pocket.core.CatalogFeed
 import org.onebusaway.pocket.core.FeedConfig
 import org.onebusaway.pocket.core.FeedStatus
 import org.onebusaway.pocket.core.MapRegion
@@ -31,6 +32,9 @@ class DemoPocketService(setUp: Boolean = false, private val stepDelayMs: Long = 
     private data class Bus(val route: String, val color: String?, val headsign: String, val minutes: Long, val status: ArrivalStatus)
 
     override fun seattlePreset(): FeedConfig = PRESET
+
+    override fun findFeeds(query: String, country: String?, limit: UInt): List<CatalogFeed> =
+        AGENCIES.filter { "${it.name} ${it.place}".contains(query.trim(), ignoreCase = true) }.take(limit.toInt())
 
     override suspend fun isSetUp(): Boolean = isSetUp
 
@@ -107,6 +111,19 @@ class DemoPocketService(setUp: Boolean = false, private val stepDelayMs: Long = 
             "https://metro.kingcounty.gov/GTFS/google_transit.zip",
             "https://s3.amazonaws.com/kcm-alerts-realtime-prod/tripupdates.pb",
             emptyList(),
+        )
+
+        /** Two agencies to find: one with predicted times, one without. */
+        val AGENCIES = listOf(
+            CatalogFeed("demo-kcm", "King County Metro", "Seattle, Washington", "US", true, PRESET),
+            CatalogFeed(
+                "demo-ferry",
+                "Vashon Island Ferry",
+                "Vashon, Washington",
+                "US",
+                false,
+                FeedConfig("https://example.com/ferry.zip", null, emptyList()),
+            ),
         )
         const val RAPID_RIDE = "B21E28"
 

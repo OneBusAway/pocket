@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.onebusaway.pocket.R
+import org.onebusaway.pocket.core.CatalogFeed
 import org.onebusaway.pocket.core.FeedConfig
 import org.onebusaway.pocket.core.FeedStatus
 import org.onebusaway.pocket.service.AppVisibility
@@ -38,6 +39,9 @@ class AppModel(
         /** Checking whether the app is set up. */
         Launching,
         Welcome,
+
+        /** "Find Your Agency". */
+        Agencies,
 
         /** "Your Agency's Feeds". */
         Feeds,
@@ -119,6 +123,13 @@ class AppModel(
     // Setup
 
     fun trySeattle() = startSetup(service.seattlePreset(), Screen.Welcome)
+
+    fun showAgencies() = _state.update { it.copy(screen = Screen.Agencies) }
+
+    /** The agencies matching [query], those in [country] (the phone's region) first. */
+    fun agencies(query: String, country: String?): List<CatalogFeed> = service.findFeeds(query, country, 200u)
+
+    fun choose(agency: CatalogFeed) = startSetup(agency.config, Screen.Agencies)
 
     fun showFeedForm() = _state.update { it.copy(showsFeedErrors = false, screen = Screen.Feeds) }
 

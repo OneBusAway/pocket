@@ -48,6 +48,9 @@ class LiveCoreTest {
 
     @Test fun setsUpSearchesAndShowsArrivals() = runTest {
         val service = LivePocketService(Pocket.withDirectories(File(dir, "work").path, File(dir, "shared").path))
+        // The list of agencies that comes with the app.
+        val seattle = service.findFeeds("king county metro seattle", "US", 5u).first()
+        assertTrue(seattle.hasRealtime && seattle.config.staticUrl.startsWith("https://"))
         assertTrue(!service.isSetUp())
         val reports = mutableListOf<SetupProgress>()
         val config = FeedConfig("file://${fixtureZip().absolutePath}", null, emptyList())
