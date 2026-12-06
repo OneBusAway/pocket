@@ -18,6 +18,7 @@ From the repository root:
 ```sh
 mise run android-core   # the Rust core for phones (arm64), the emulator (x86_64, arm64) and this computer, plus the Kotlin bindings
 mise run android-build  # the debug APK: android/app/build/outputs/apk/debug/app-debug.apk
+mise run android-check  # what CI runs first: JVM unit tests, Android lint, and the debug build (no emulator)
 mise run android-test   # JVM unit tests, then UI tests on a running emulator or a connected phone
 ```
 

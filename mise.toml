@@ -123,6 +123,12 @@ depends = ["android-core"]
 dir = "android"
 run = "./gradlew :app:assembleDebug"
 
+[tasks.android-check]
+description = "Everything about the Android app that needs no emulator: its JVM unit tests (which call the real core), Android lint (missing translations fail it), and a debug build."
+depends = ["android-core"]
+dir = "android"
+run = "./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug"
+
 [tasks.android-test]
 description = "Run the Android app's JVM unit tests, then its instrumented tests on a running emulator or connected phone."
 depends = ["android-core"]
@@ -130,5 +136,5 @@ dir = "android"
 run = "./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest"
 
 [tasks.ci]
-description = "Everything CI runs"
+description = "The Rust checks CI runs (the phone apps have their own: ios-test, ios-app-test, android-check, android-test)"
 depends = ["fmt", "lint", "test", "nostd", "deny", "deny-firmware"]

@@ -39,6 +39,56 @@ jobs:
           key: ${{ matrix.task }}
       - run: mise run ${{ matrix.task }}
 
+  android:
+    name: Android app
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk@4.1.2
+      # JDK 21, the jvmToolchain in android/app/build.gradle.kts.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      # Builds the core for phones, the emulator and this runner, and its
+      # Kotlin bindings (the image has the Android SDK and NDK); then the
+      # app's JVM unit tests, lint, and a debug build: a core change that
+      # breaks the Kotlin side, or a string missing a translation, fails here.
+      - run: mise run android-check
+      # The emulator needs the runner's hardware virtualization.
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # The UI tests, on an emulator, with the core just built (the unit
+      # tests in the same task are already up to date).
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          disable-animations: true
+          script: mise run --skip-deps android-test
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-test-results
+          path: |
+            android/app/build/reports
+            android/app/build/outputs/androidTest-results
+          if-no-files-found: ignore
+          retention-days: 7
+
   ios:
     name: iOS app and Swift package
     # The image with the Xcode the project is built with (Xcode 27), and its
