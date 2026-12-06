@@ -5,6 +5,7 @@
 //! and fully decodes only the entities whose trip serves one of our stops, so
 //! a multi-megabyte feed costs a few KB of RAM to filter.
 
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -26,6 +27,24 @@ pub enum TripRelationship {
     Deleted,
     New,
     Unknown(i32),
+}
+
+impl TripRelationship {
+    /// A trip the agency runs on top of its schedule (`NEW`, or the older
+    /// `ADDED`): it has no `trips.txt` entry to be matched with.
+    pub fn is_extra(self) -> bool {
+        matches!(self, TripRelationship::Added | TripRelationship::New)
+    }
+}
+
+/// What an extra trip's update says about the trip, there being no schedule
+/// to look it up in.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ExtraTrip {
+    pub route_id: String,
+    pub direction_id: Option<u8>,
+    /// `trip_properties.trip_headsign`.
+    pub headsign: Option<String>,
 }
 
 /// `StopTimeUpdate.schedule_relationship`.
@@ -70,6 +89,11 @@ pub struct TripUpdate {
     pub timestamp: Option<i64>,
     pub delay: Option<i32>,
     pub stop_time_updates: Vec<StopTimeUpdate>,
+    /// For a trip run on top of the schedule ([`TripRelationship::is_extra`])
+    /// that names its route: the arrivals engine lists such a trip from the
+    /// feed alone. Boxed: nearly every update is for a scheduled trip and
+    /// has none.
+    pub extra: Option<Box<ExtraTrip>>,
 }
 
 /// A `VehiclePosition` for a trip serving one of our stops.
@@ -107,8 +131,11 @@ impl Realtime {
     /// vehicle's last known deviation). The core holds no state, so
     /// long-running platforms keep the previous snapshot and call this after
     /// decoding the new one. Records without a timestamp aren't carried,
-    /// since their age is unknown.
-    pub fn merge_previous(&mut self, prev: Realtime, now: i64) {
+    /// since their age is unknown. Nor are trips run on top of the schedule
+    /// ([`TripUpdate::extra`]): the feed is all that's known of one, so when
+    /// it stops listing the trip (or the stop), so do we.
+    pub fn merge_previous(&mut self, mut prev: Realtime, now: i64) {
+        prev.trip_updates.retain(|t| t.extra.is_none());
         carry_forward(&mut self.trip_updates, prev.trip_updates, now, |t| {
             (t.instance(), t.timestamp)
         });
@@ -120,10 +147,10 @@ impl Realtime {
 
 /// A trip instance: a trip on one service day, and for a frequency-based
 /// trip, at one start time.
-type Instance<'a> = (&'a str, Option<NaiveDate>, Option<u32>);
+pub(crate) type Instance<'a> = (&'a str, Option<NaiveDate>, Option<u32>);
 
 impl TripUpdate {
-    fn instance(&self) -> Instance<'_> {
+    pub(crate) fn instance(&self) -> Instance<'_> {
         (&self.trip_id, self.start_date, self.start_time)
     }
 }
@@ -181,11 +208,13 @@ impl Realtime {
         src: impl ByteSource,
         wanted: impl Fn(&str) -> bool,
     ) -> Result<(), Error> {
-        self.decode_feed_with(src, wanted, |_| {})
+        self.decode_feed_with(src, |t| t.trip_id.is_some_and(&wanted), |_| true)
     }
 
-    /// Like [`decode_feed`](Self::decode_feed), calling `refine` on each kept
-    /// trip update as soon as it is decoded (to prune it before the next one).
+    /// Like [`decode_feed`](Self::decode_feed), with `wanted` told more of
+    /// each entity's trip than its ID, and `refine` called on each wanted
+    /// trip update as soon as it is decoded (to prune it before the next
+    /// one): the update is kept if `refine` says so.
     ///
     /// The header's timestamp is the fallback for records without their own.
     /// Encoders write the header first, so `refine` normally sees it; if the
@@ -193,8 +222,8 @@ impl Realtime {
     pub fn decode_feed_with(
         &mut self,
         src: impl ByteSource,
-        wanted: impl Fn(&str) -> bool,
-        refine: impl Fn(&mut TripUpdate),
+        wanted: impl Fn(&TripRef<'_>) -> bool,
+        refine: impl Fn(&mut TripUpdate) -> bool,
     ) -> Result<(), Error> {
         let (first_tu, first_vp) = (self.trip_updates.len(), self.vehicles.len());
         // A feed that fails partway contributes nothing, not a partial set
@@ -216,6 +245,8 @@ impl Realtime {
     /// each record decoded drops `prev`'s records for the same trip
     /// instance at once, so the two polls' records are never both held in
     /// full (only the old `Vec`s' spare capacity lingers until the merge).
+    /// A trip update `refine` turns down drops `prev`'s too: the feed has
+    /// newer word of that trip, and it is that there's nothing to keep.
     /// Call `merge_previous` with what's left of `prev` afterwards.
     ///
     /// A feed that fails partway keeps the records decoded before the
@@ -224,8 +255,8 @@ impl Realtime {
     pub fn decode_feed_superseding(
         &mut self,
         src: impl ByteSource,
-        wanted: impl Fn(&str) -> bool,
-        refine: impl Fn(&mut TripUpdate),
+        wanted: impl Fn(&TripRef<'_>) -> bool,
+        refine: impl Fn(&mut TripUpdate) -> bool,
         prev: &mut Realtime,
     ) -> Result<(), Error> {
         let (first_tu, first_vp) = (self.trip_updates.len(), self.vehicles.len());
@@ -252,8 +283,8 @@ impl Realtime {
     fn decode_stream(
         &mut self,
         src: impl ByteSource,
-        wanted: &impl Fn(&str) -> bool,
-        refine: &impl Fn(&mut TripUpdate),
+        wanted: &impl Fn(&TripRef<'_>) -> bool,
+        refine: &impl Fn(&mut TripUpdate) -> bool,
         mut prev: Option<&mut Realtime>,
     ) -> Result<Option<i64>, Error> {
         let mut header_ts = None;
@@ -287,8 +318,8 @@ impl Realtime {
         &mut self,
         buf: &[u8],
         header_ts: Option<i64>,
-        wanted: &impl Fn(&str) -> bool,
-        refine: &impl Fn(&mut TripUpdate),
+        wanted: &impl Fn(&TripRef<'_>) -> bool,
+        refine: &impl Fn(&mut TripUpdate) -> bool,
         mut prev: Option<&mut Realtime>,
     ) -> Result<(), Error> {
         let mut r = Pb::new(buf);
@@ -296,20 +327,26 @@ impl Realtime {
             match (field, wire) {
                 (3, LEN) => {
                     let body = r.bytes()?;
-                    if peek_trip_id(body)?.is_some_and(wanted) {
+                    if wanted(&peek_trip(body)?) {
                         let mut tu = decode_trip_update(body)?;
                         tu.timestamp = tu.timestamp.or(header_ts);
-                        refine(&mut tu);
+                        let keep = refine(&mut tu);
                         if let Some(prev) = prev.as_deref_mut() {
                             let key = tu.instance();
                             prev.trip_updates.retain(|p| p.instance() != key);
                         }
-                        self.trip_updates.push(tu);
+                        if keep {
+                            self.trip_updates.push(tu);
+                        }
                     }
                 }
                 (4, LEN) => {
                     let body = r.bytes()?;
-                    if peek_trip_id(body)?.is_some_and(wanted) {
+                    let trip = TripRef {
+                        vehicle: true,
+                        ..peek_trip(body)?
+                    };
+                    if wanted(&trip) {
                         let mut vp = decode_vehicle(body)?;
                         vp.timestamp = vp.timestamp.or(header_ts);
                         if let Some(prev) = prev.as_deref_mut() {
@@ -557,35 +594,67 @@ fn decode_header(buf: &[u8]) -> Result<Option<i64>, Error> {
     Ok(ts)
 }
 
-/// The `trip.trip_id` of a TripUpdate or VehiclePosition (both keep the
+/// What a TripUpdate or VehiclePosition says of its trip, for deciding
+/// whether to decode it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct TripRef<'a> {
+    pub trip_id: Option<&'a str>,
+    pub relationship: TripRelationship,
+    pub route_id: Option<&'a str>,
+    /// True of a VehiclePosition's trip, false of a TripUpdate's.
+    pub vehicle: bool,
+}
+
+/// The trip of a TripUpdate or VehiclePosition (both keep the
 /// TripDescriptor in field 1), without allocating.
-fn peek_trip_id(buf: &[u8]) -> Result<Option<&str>, Error> {
+fn peek_trip(buf: &[u8]) -> Result<TripRef<'_>, Error> {
     let mut r = Pb::new(buf);
     while let Some((field, wire)) = r.key()? {
         if (field, wire) == (1, LEN) {
             let mut t = Pb::new(r.bytes()?);
+            let mut trip = TripRef::default();
             while let Some((f, w)) = t.key()? {
-                if (f, w) == (1, LEN) {
-                    return t.str().map(Some);
+                match (f, w) {
+                    (1, LEN) => trip.trip_id = Some(t.str()?),
+                    (4, VARINT) => trip.relationship = trip_relationship(t.int32()?),
+                    // Only a hint for filtering: a route ID that isn't
+                    // UTF-8 doesn't fail the feed.
+                    (5, LEN) => trip.route_id = core::str::from_utf8(t.bytes()?).ok(),
+                    _ => t.skip(w)?,
                 }
-                t.skip(w)?;
             }
-            return Ok(None);
+            return Ok(trip);
         }
         r.skip(wire)?;
     }
-    Ok(None)
+    Ok(TripRef::default())
+}
+
+fn trip_relationship(n: i32) -> TripRelationship {
+    match n {
+        0 => TripRelationship::Scheduled,
+        1 => TripRelationship::Added,
+        2 => TripRelationship::Unscheduled,
+        3 => TripRelationship::Canceled,
+        5 => TripRelationship::Replacement,
+        6 => TripRelationship::Duplicated,
+        7 => TripRelationship::Deleted,
+        8 => TripRelationship::New,
+        n => TripRelationship::Unknown(n),
+    }
 }
 
 #[derive(Default)]
-struct TripDescriptor {
+struct TripDescriptor<'a> {
     trip_id: String,
     start_date: Option<NaiveDate>,
     start_time: Option<u32>,
     relationship: TripRelationship,
+    route_id: Option<&'a str>,
+    direction_id: Option<u8>,
 }
 
-fn decode_trip_descriptor(buf: &[u8]) -> Result<TripDescriptor, Error> {
+fn decode_trip_descriptor(buf: &[u8]) -> Result<TripDescriptor<'_>, Error> {
     let mut r = Pb::new(buf);
     let mut t = TripDescriptor::default();
     while let Some((field, wire)) = r.key()? {
@@ -604,17 +673,17 @@ fn decode_trip_descriptor(buf: &[u8]) -> Result<TripDescriptor, Error> {
             }
             4 => {
                 expect(wire, VARINT)?;
-                t.relationship = match r.int32()? {
-                    0 => TripRelationship::Scheduled,
-                    1 => TripRelationship::Added,
-                    2 => TripRelationship::Unscheduled,
-                    3 => TripRelationship::Canceled,
-                    5 => TripRelationship::Replacement,
-                    6 => TripRelationship::Duplicated,
-                    7 => TripRelationship::Deleted,
-                    8 => TripRelationship::New,
-                    n => TripRelationship::Unknown(n),
-                };
+                t.relationship = trip_relationship(r.int32()?);
+            }
+            5 => {
+                expect(wire, LEN)?;
+                t.route_id = core::str::from_utf8(r.bytes()?)
+                    .ok()
+                    .filter(|id| !id.is_empty());
+            }
+            6 => {
+                expect(wire, VARINT)?;
+                t.direction_id = u8::try_from(r.int32()?).ok();
             }
             _ => r.skip(wire)?,
         }
@@ -693,9 +762,30 @@ fn decode_stop_time_update(buf: &[u8]) -> Result<StopTimeUpdate, Error> {
     Ok(u)
 }
 
+/// `TripUpdate.trip_properties.trip_headsign`.
+fn decode_trip_headsign(buf: &[u8]) -> Result<Option<String>, Error> {
+    let mut r = Pb::new(buf);
+    let mut headsign = None;
+    while let Some((field, wire)) = r.key()? {
+        match (field, wire) {
+            // Only for show, and only of an extra trip: a headsign that
+            // isn't UTF-8 doesn't fail the feed.
+            (5, LEN) => {
+                headsign = core::str::from_utf8(r.bytes()?)
+                    .ok()
+                    .filter(|h| !h.is_empty())
+                    .map(String::from);
+            }
+            _ => r.skip(wire)?,
+        }
+    }
+    Ok(headsign)
+}
+
 fn decode_trip_update(buf: &[u8]) -> Result<TripUpdate, Error> {
     let mut r = Pb::new(buf);
     let mut tu = TripUpdate::default();
+    let mut headsign = None;
     while let Some((field, wire)) = r.key()? {
         match field {
             1 => {
@@ -705,6 +795,13 @@ fn decode_trip_update(buf: &[u8]) -> Result<TripUpdate, Error> {
                 tu.start_date = t.start_date;
                 tu.start_time = t.start_time;
                 tu.relationship = t.relationship;
+                if let Some(route_id) = t.route_id.filter(|_| t.relationship.is_extra()) {
+                    tu.extra = Some(Box::new(ExtraTrip {
+                        route_id: route_id.into(),
+                        direction_id: t.direction_id,
+                        headsign: None,
+                    }));
+                }
             }
             2 => {
                 expect(wire, LEN)?;
@@ -723,8 +820,15 @@ fn decode_trip_update(buf: &[u8]) -> Result<TripUpdate, Error> {
                 expect(wire, VARINT)?;
                 tu.delay = Some(r.int32()?);
             }
+            6 => {
+                expect(wire, LEN)?;
+                headsign = decode_trip_headsign(r.bytes()?)?;
+            }
             _ => r.skip(wire)?,
         }
+    }
+    if let Some(extra) = &mut tu.extra {
+        extra.headsign = headsign;
     }
     Ok(tu)
 }
@@ -797,6 +901,7 @@ mod tests {
                     }),
                     timestamp: Some(1_796_099_860),
                     delay: Some(60),
+                    trip_properties: None,
                 },
             )],
         );
@@ -839,6 +944,7 @@ mod tests {
                         relationship: StopRelationship::Scheduled,
                     },
                 ],
+                extra: None,
             }]
         );
     }
@@ -915,6 +1021,51 @@ mod tests {
             )],
         );
         assert_eq!(decode(&buf).trip_updates[0].timestamp, Some(555));
+    }
+
+    #[test]
+    fn decodes_what_an_added_trip_says_of_itself() {
+        let entity = |relationship: i32, route: Option<&str>| rt::FeedEntity {
+            id: "e".into(),
+            trip_update: Some(rt::TripUpdate {
+                trip: Some(rt::TripDescriptor {
+                    trip_id: Some("X1".into()),
+                    schedule_relationship: Some(relationship),
+                    route_id: route.map(Into::into),
+                    direction_id: Some(1),
+                    ..Default::default()
+                }),
+                trip_properties: Some(rt::TripProperties {
+                    trip_headsign: Some("Stadium".into()),
+                }),
+                stop_time_update: vec![rt::StopTimeUpdate::default()],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let decode = |entity: rt::FeedEntity, extras: bool| {
+            let feed = rt::encode(1_796_099_892, vec![entity]);
+            let mut r = Realtime::default();
+            r.decode_feed_with(&feed[..], |t| extras && t.relationship.is_extra(), |_| true)
+                .unwrap();
+            r.trip_updates
+        };
+        for relationship in [1, 8] {
+            let kept = decode(entity(relationship, Some("R1")), true);
+            assert_eq!(
+                kept[0].extra.as_deref(),
+                Some(&ExtraTrip {
+                    route_id: "R1".into(),
+                    direction_id: Some(1),
+                    headsign: Some("Stadium".into()),
+                })
+            );
+        }
+        // Without a route there's nothing to list it under.
+        assert_eq!(decode(entity(8, None), true)[0].extra, None);
+        // Only when asked for, and only trips that are extra.
+        assert!(decode(entity(8, Some("R1")), false).is_empty());
+        assert!(decode(entity(0, Some("R1")), true).is_empty());
     }
 
     #[test]
@@ -1255,7 +1406,12 @@ mod tests {
         let feed = rt::encode(now as u64, vec![entity("T1", "20261130"), vehicle("T2")]);
         let mut fresh = Realtime::default();
         fresh
-            .decode_feed_superseding(&feed[..], |t| t.starts_with('T'), |_| {}, &mut prev)
+            .decode_feed_superseding(
+                &feed[..],
+                |t| t.trip_id.is_some_and(|id| id.starts_with('T')),
+                |_| true,
+                &mut prev,
+            )
             .unwrap();
         let instances = |r: &Realtime| {
             r.trip_updates
@@ -1305,7 +1461,7 @@ mod tests {
         let mut fresh = Realtime::default();
         assert!(
             fresh
-                .decode_feed_superseding(&feed[..cut], |_| true, |_| {}, &mut prev)
+                .decode_feed_superseding(&feed[..cut], |_| true, |_| true, &mut prev)
                 .is_err()
         );
         let trips = |r: &Realtime| {
@@ -1317,6 +1473,30 @@ mod tests {
         assert_eq!(trips(&fresh), ["T1"]);
         assert_eq!(fresh.trip_updates[0].timestamp, Some(2));
         assert_eq!(trips(&prev), ["T2"]);
+    }
+
+    #[test]
+    fn merge_previous_does_not_carry_trips_only_the_feed_knows() {
+        let now = 1_000_000;
+        let prev = Realtime {
+            trip_updates: vec![
+                tu_at("T1", None, Some(now - 60)),
+                TripUpdate {
+                    relationship: TripRelationship::New,
+                    extra: Some(Box::default()),
+                    ..tu_at("X1", None, Some(now - 60))
+                },
+            ],
+            vehicles: vec![],
+        };
+        let mut fresh = Realtime::default();
+        fresh.merge_previous(prev, now);
+        let kept: Vec<_> = fresh
+            .trip_updates
+            .iter()
+            .map(|t| t.trip_id.as_str())
+            .collect();
+        assert_eq!(kept, ["T1"]);
     }
 
     #[test]

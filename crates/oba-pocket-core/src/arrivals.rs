@@ -12,7 +12,8 @@ use chrono::{Datelike, Duration, NaiveDate};
 
 use crate::index::{Frequency, Index, Service, StopTime};
 use crate::realtime::{
-    Realtime, StopRelationship, StopTimeEvent, StopTimeUpdate, TripRelationship, TripUpdate,
+    ExtraTrip, Realtime, StopRelationship, StopTimeEvent, StopTimeUpdate, TripRef,
+    TripRelationship, TripUpdate,
 };
 use crate::time::{local_date, service_day_start};
 use crate::{ByteSource, Error};
@@ -302,6 +303,20 @@ pub fn arrivals<'a>(index: &'a Index, rt: &'a Realtime, query: &Query<'_>) -> Ve
         }
     }
 
+    // 4. Trips the agency runs on top of its schedule: only the feed knows
+    //    them, so each is listed at the time it predicts.
+    for (i, tu) in rt.trip_updates.iter().enumerate() {
+        // Like a scheduled trip, one that's in two feeds (or twice in one)
+        // is listed once, from its first record.
+        let repeated = tu.extra.is_some()
+            && rt.trip_updates[..i]
+                .iter()
+                .any(|p| p.extra.is_some() && p.instance() == tu.instance());
+        if !repeated {
+            extra_arrivals(index, stop, tu, now, &(show_from..=show_to), &mut out);
+        }
+    }
+
     out.sort_by_key(|a| (a.effective_time(), a.trip_id));
     out
 }
@@ -314,7 +329,7 @@ impl Realtime {
     pub fn decode_feed_for(&mut self, src: impl ByteSource, index: &Index) -> Result<(), Error> {
         self.decode_feed_with(
             src,
-            |trip_id| index.trip_index(trip_id).is_some(),
+            |trip| wanted(trip, index),
             |tu| retain_relevant_updates(tu, index),
         )
     }
@@ -330,7 +345,7 @@ impl Realtime {
     ) -> Result<(), Error> {
         self.decode_feed_superseding(
             src,
-            |trip_id| index.trip_index(trip_id).is_some(),
+            |trip| wanted(trip, index),
             |tu| retain_relevant_updates(tu, index),
             prev,
         )
@@ -380,11 +395,70 @@ fn relevant_updates(updates: &[StopTimeUpdate], stop_sequence: u32, stop_id: &st
     }
 }
 
+/// True if the feed's records for `trip` are worth decoding for `index`:
+/// a trip serving our stops, or a trip update for one run on top of the
+/// schedule on a route that does (no vehicle position is matched to such a
+/// trip, so its vehicle isn't kept).
+fn wanted(trip: &TripRef<'_>, index: &Index) -> bool {
+    let Some(trip_id) = trip.trip_id.filter(|id| !id.is_empty()) else {
+        return false;
+    };
+    let ours = |id| {
+        index
+            .routes
+            .binary_search_by(|r| r.id.as_str().cmp(id))
+            .is_ok()
+    };
+    index.trip_index(trip_id).is_some()
+        || (!trip.vehicle && trip.relationship.is_extra() && trip.route_id.is_some_and(ours))
+}
+
+/// True if `tu` is too old at `now` to predict from.
+fn is_stale(tu: &TripUpdate, now: i64) -> bool {
+    tu.timestamp
+        .is_some_and(|ts| now - ts > STALE_PREDICTION_SECS)
+}
+
 /// Drops stop time updates that can't affect any of our stops' arrivals:
 /// everything [`relevant_updates`] doesn't select for one of the trip's
-/// visits to our stops, and the stop IDs the engine doesn't read.
-fn retain_relevant_updates(tu: &mut TripUpdate, index: &Index) {
+/// visits to our stops, and the stop IDs the engine doesn't read. Of a trip
+/// run on top of the schedule, keeps the updates [`extra_visit`] can list.
+/// False if nothing of `tu` is worth keeping.
+fn retain_relevant_updates(tu: &mut TripUpdate, index: &Index) -> bool {
     let trip = index.trip_index(&tu.trip_id);
+    if trip.is_none() {
+        let extra = tu.extra.as_deref();
+        // Where the trip ends, nobody boards: it only arrives there. A
+        // feed lists a trip's stops through to its last; one that leaves
+        // its last listed stop later than it arrives is going on.
+        if let Some((last, earlier)) = tu.stop_time_updates.split_last_mut() {
+            // It leaves every stop before that: a feed that gives only
+            // when it arrives there means when it leaves, too.
+            for u in earlier {
+                if u.departure.and_then(|e| e.time).is_none() {
+                    u.departure = u.arrival.filter(|e| e.time.is_some());
+                }
+            }
+            let arrival = last.arrival.and_then(|e| e.time);
+            let departure = last.departure.and_then(|e| e.time);
+            if !arrival.zip(departure).is_some_and(|(a, d)| d > a) {
+                last.arrival = arrival.or(departure).map(|time| StopTimeEvent {
+                    delay: None,
+                    time: Some(time),
+                });
+                last.departure = None;
+            }
+        }
+        tu.stop_time_updates.retain(|u| {
+            let stop = u.stop_id.as_deref().and_then(|id| index.stop_index(id));
+            stop.zip(extra)
+                .is_some_and(|(stop, extra)| extra_visit(index, stop, extra, u).is_some())
+        });
+        tu.stop_time_updates.shrink_to_fit();
+        return !tu.stop_time_updates.is_empty();
+    }
+    // In the schedule: that's where its route and headsign are.
+    tu.extra = None;
     let mut keep = alloc::vec![false; tu.stop_time_updates.len()];
     for st in index.stop_times.iter().filter(|st| Some(st.trip) == trip) {
         let stop_id = &index.stops[usize::from(st.stop)].id;
@@ -403,6 +477,95 @@ fn retain_relevant_updates(tu: &mut TripUpdate, index: &Index) {
     for u in &mut tu.stop_time_updates {
         if u.stop_sequence.is_some() {
             u.stop_id = None;
+        }
+    }
+    true
+}
+
+/// An extra trip's visit to `stop`, if `update` is one that can be listed:
+/// a scheduled visit there by the same route (in the same direction, if
+/// there is one), for the route's name and a headsign, and when the update
+/// says the trip arrives and departs. `None` unless the update gives a time
+/// and the trip's route serves the stop, so a board that lists only some of
+/// a stop's routes gains none.
+fn extra_visit<'a>(
+    index: &'a Index,
+    stop: u32,
+    extra: &ExtraTrip,
+    update: &StopTimeUpdate,
+) -> Option<(&'a StopTime, i64, i64)> {
+    if matches!(
+        update.relationship,
+        StopRelationship::Skipped | StopRelationship::NoData
+    ) {
+        return None;
+    }
+    let arrival = update.arrival.and_then(|e| e.time);
+    let departure = update.departure.and_then(|e| e.time);
+    let (arrival, departure) = (arrival.or(departure)?, departure.or(arrival)?);
+    let route = index
+        .routes
+        .binary_search_by(|r| r.id.as_str().cmp(&extra.route_id))
+        .ok()?;
+    let trip_of = |st: &StopTime| &index.trips[st.trip as usize];
+    let like = index
+        .stop_times_for(stop)
+        .iter()
+        .filter(|st| usize::from(trip_of(st).route) == route)
+        // The first in the trip's direction, else the first.
+        .min_by_key(|st| trip_of(st).direction_id != extra.direction_id)?;
+    Some((like, arrival, departure))
+}
+
+/// Adds the visits to `stop`, within `shown`, of `tu` if it is for a trip
+/// run on top of the schedule.
+fn extra_arrivals<'a>(
+    index: &'a Index,
+    stop: u32,
+    tu: &'a TripUpdate,
+    now: i64,
+    shown: &RangeInclusive<i64>,
+    out: &mut Vec<Arrival<'a>>,
+) {
+    let Some(extra) = tu.extra.as_deref() else {
+        return;
+    };
+    // A feed decoded without an index's pruning may say "extra" of a trip
+    // the schedule has.
+    if is_stale(tu, now) || index.trip_index(&tu.trip_id).is_some() {
+        return;
+    }
+    let stop_id = index.stops[stop as usize].id.as_str();
+    for u in &tu.stop_time_updates {
+        if u.stop_id.as_deref() != Some(stop_id) {
+            continue;
+        }
+        let Some((like, arrival, departure)) = extra_visit(index, stop, extra, u) else {
+            continue;
+        };
+        let date = tu
+            .start_date
+            .unwrap_or_else(|| local_date(departure, index.timezone));
+        let like = scheduled(index, like, date, 0);
+        let a = Arrival {
+            trip_id: &tu.trip_id,
+            headsign: extra.headsign.as_deref().unwrap_or(like.headsign),
+            stop_sequence: u.stop_sequence.unwrap_or(0),
+            // There is no schedule: the feed's time is the only one.
+            scheduled_arrival: arrival,
+            scheduled_departure: departure,
+            predicted_arrival: Some(arrival),
+            predicted_departure: Some(departure),
+            vehicle_id: tu.vehicle_id.as_deref(),
+            kind: if u.departure.is_some_and(|e| e.time.is_some()) {
+                TimeKind::Departure
+            } else {
+                TimeKind::Arrival
+            },
+            ..like
+        };
+        if shown.contains(&a.effective_time()) {
+            out.push(a);
         }
     }
 }
@@ -569,10 +732,7 @@ fn apply_trip_update<'a>(index: &Index, a: &mut Arrival<'a>, tu: &'a TripUpdate,
         a.status = ArrivalStatus::Canceled;
         return;
     }
-    if tu
-        .timestamp
-        .is_some_and(|ts| now - ts > STALE_PREDICTION_SECS)
-    {
+    if is_stale(tu, now) {
         return;
     }
 
@@ -660,6 +820,7 @@ mod tests {
     use crate::index::build_index;
     use crate::realtime::{StopTimeUpdate, VehiclePosition};
     use crate::testutil::{feed, stop};
+    use alloc::boxed::Box;
     use alloc::string::String;
     use alloc::vec;
 
@@ -1053,6 +1214,224 @@ mod tests {
         let a = at(&ix, &r, MON + 8 * H);
         assert!(!find(&a, "T1").is_predicted());
         assert!(!find(&a, "T3").is_predicted());
+    }
+
+    fn extra(trip: &str, route: &str, stop: &str, time: i64) -> TripUpdate {
+        let mut u = stu(4, None, Some(time));
+        u.stop_id = Some(stop.into());
+        TripUpdate {
+            relationship: TripRelationship::New,
+            extra: Some(Box::new(ExtraTrip {
+                route_id: route.into(),
+                direction_id: Some(0),
+                headsign: None,
+            })),
+            ..tu(trip, vec![u])
+        }
+    }
+
+    #[test]
+    fn a_trip_added_on_top_of_the_schedule_is_listed_at_its_predicted_time() {
+        let ix = index();
+        let now = MON + 8 * H;
+        let r = rt(vec![extra("X1", "R1", "S1", now + 6 * 60)]);
+        let a = at(&ix, &r, now);
+        let x = find(&a, "X1");
+        // Its route's name and colour, and a headsign, are the schedule's.
+        assert_eq!(
+            (x.route_id, x.route_name, x.headsign),
+            ("R1", "1", "Downtown")
+        );
+        assert_eq!(x.route_color, Some("FDB71A"));
+        assert_eq!(x.effective_time(), now + 6 * 60);
+        assert!(x.is_predicted());
+        assert_eq!(x.kind, TimeKind::Departure);
+        // In order with the scheduled buses: T1 leaves at 8:10.
+        assert_eq!(ids(&a)[..2], ["X1", "T1"]);
+
+        // The feed's own headsign wins; the older ADDED means the same.
+        let mut named = extra("X1", "R2", "S1", now + 6 * 60);
+        named.relationship = TripRelationship::Added;
+        named.extra.as_mut().unwrap().headsign = Some("Stadium".into());
+        let r = rt(vec![named]);
+        let a = at(&ix, &r, now);
+        let x = find(&a, "X1");
+        assert_eq!((x.route_name, x.headsign), ("Galaxy Express", "Stadium"));
+    }
+
+    #[test]
+    fn an_added_trip_only_arrives_at_its_last_stop() {
+        let ix = index();
+        let now = MON + 8 * H;
+        let kind = |mut u: TripUpdate| {
+            assert!(retain_relevant_updates(&mut u, &ix));
+            let r = rt(vec![u]);
+            find(&at(&ix, &r, now), "X1").kind
+        };
+        // The feed gives both times at every stop, the last included.
+        assert_eq!(kind(extra("X1", "R1", "S1", now + 360)), TimeKind::Arrival);
+        let mut goes_on = extra("X1", "R1", "S1", now + 360);
+        let mut next = stu(5, None, Some(now + 600));
+        next.stop_id = Some("S2".into());
+        goes_on.stop_time_updates.push(next);
+        assert_eq!(kind(goes_on), TimeKind::Departure);
+        // A feed that gives only arrivals: it still leaves all but the last.
+        let mut arrives = extra("X1", "R1", "S1", now + 360);
+        let first = &mut arrives.stop_time_updates[0];
+        first.arrival = first.departure.take();
+        let mut next = stu(5, None, Some(now + 600));
+        next.stop_id = Some("S2".into());
+        arrives.stop_time_updates.push(next);
+        assert_eq!(kind(arrives), TimeKind::Departure);
+        // Only its next stops are listed, and it waits at the last of them.
+        let mut waits = extra("X1", "R1", "S1", now + 360);
+        waits.stop_time_updates[0].departure = Some(StopTimeEvent {
+            delay: None,
+            time: Some(now + 480),
+        });
+        assert_eq!(kind(waits), TimeKind::Departure);
+    }
+
+    #[test]
+    fn an_added_trip_is_listed_only_where_and_when_it_can_be_trusted() {
+        let ix = index();
+        let now = MON + 8 * H;
+        let listed = |u: TripUpdate| {
+            let r = rt(vec![u]);
+            ids(&at(&ix, &r, now)).contains(&"X1")
+        };
+        assert!(listed(extra("X1", "R1", "S1", now + 6 * 60)));
+        // Another stop; a route that doesn't serve this one; outside the
+        // window; a stale update.
+        assert!(!listed(extra("X1", "R1", "S2", now + 6 * 60)));
+        assert!(!listed(extra("X1", "R9", "S1", now + 6 * 60)));
+        assert!(!listed(extra("X1", "R1", "S1", now + 5 * H)));
+        let mut stale = extra("X1", "R1", "S1", now + 6 * 60);
+        stale.timestamp = Some(now - STALE_PREDICTION_SECS - 1);
+        assert!(!listed(stale));
+        // It skips the stop, or says only how late it is (than what?).
+        let mut skips = extra("X1", "R1", "S1", now + 6 * 60);
+        skips.stop_time_updates[0].relationship = StopRelationship::Skipped;
+        assert!(!listed(skips));
+        let mut delay_only = extra("X1", "R1", "S1", now + 6 * 60);
+        delay_only.stop_time_updates[0] = StopTimeUpdate {
+            stop_id: Some("S1".into()),
+            ..stu(4, Some(60), None)
+        };
+        assert!(!listed(delay_only));
+        // The schedule has the trip after all: it's listed once, from there.
+        let r = rt(vec![extra("T1", "R1", "S1", now + 6 * 60)]);
+        let a = at(&ix, &r, now);
+        assert_eq!(ids(&a).iter().filter(|id| **id == "T1").count(), 1);
+        // A board showing only route R2 at the stop doesn't gain an R1 trip.
+        let only_r2 = build_index(&mut feed(), &[stop("S1", &["R2"])]).unwrap();
+        let r = rt(vec![extra("X1", "R1", "S1", now + 6 * 60)]);
+        assert!(!ids(&at(&only_r2, &r, now)).contains(&"X1"));
+    }
+
+    #[test]
+    fn decoding_for_an_index_keeps_added_trips_that_call_at_its_stops() {
+        use crate::testutil::rt as pb;
+        let now = MON + 8 * H;
+        let update = |stop: &str, time: i64| pb::StopTimeUpdate {
+            stop_sequence: Some(3),
+            stop_id: Some(stop.into()),
+            arrival: Some(pb::StopTimeEvent {
+                time: Some(time),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let entity =
+            |trip: &str, route: Option<&str>, relationship: i32, stop: &str| pb::FeedEntity {
+                id: trip.into(),
+                trip_update: Some(pb::TripUpdate {
+                    trip: Some(pb::TripDescriptor {
+                        trip_id: Some(trip.into()),
+                        start_date: Some("20261130".into()),
+                        schedule_relationship: Some(relationship),
+                        route_id: route.map(Into::into),
+                        direction_id: Some(1),
+                        ..Default::default()
+                    }),
+                    stop_time_update: vec![update("S9", now), update(stop, now + 300)],
+                    ..Default::default()
+                }),
+                ..Default::default()
+            };
+        let feed = pb::encode(
+            now as u64,
+            vec![
+                entity("NEW", Some("R2"), 8, "S1"),
+                entity("ADDED", Some("R1"), 1, "S1"),
+                // Elsewhere; of no known route; of no route; not extra.
+                entity("ELSEWHERE", Some("R1"), 8, "S2"),
+                entity("ODD-ROUTE", Some("R9"), 8, "S1"),
+                entity("NO-ROUTE", None, 8, "S1"),
+                entity("UNKNOWN", Some("R1"), 0, "S1"),
+            ],
+        );
+        let ix = index();
+        let mut r = Realtime::default();
+        r.decode_feed_for(&feed[..], &ix).unwrap();
+        let kept: Vec<_> = r.trip_updates.iter().map(|t| t.trip_id.as_str()).collect();
+        assert_eq!(kept, ["NEW", "ADDED"]);
+        // Only the stop that's ours is kept of each.
+        assert!(
+            r.trip_updates
+                .iter()
+                .all(|t| t.stop_time_updates.len() == 1)
+        );
+        let a = at(&ix, &r, now);
+        let new = find(&a, "NEW");
+        assert_eq!(
+            (new.route_name, new.headsign),
+            ("Galaxy Express", "Galaxy via 1st")
+        );
+        assert_eq!(
+            (new.effective_time(), new.kind),
+            (now + 300, TimeKind::Arrival)
+        );
+        assert!(ids(&a).contains(&"ADDED"));
+
+        // A later poll replaces it.
+        let mut next = Realtime::default();
+        next.decode_feed_for_superseding(&feed[..], &ix, &mut r)
+            .unwrap();
+        assert!(r.trip_updates.is_empty());
+        assert_eq!(next.trip_updates.len(), 2);
+
+        // The same feed decoded twice lists each trip once.
+        let mut twice = next.clone();
+        twice.decode_feed_for(&feed[..], &ix).unwrap();
+        let a = at(&ix, &twice, now);
+        assert_eq!(ids(&a).iter().filter(|id| **id == "NEW").count(), 1);
+
+        // A poll in which the trip no longer calls here replaces it too,
+        // and its vehicle is never kept.
+        let vehicle = pb::FeedEntity {
+            id: "v".into(),
+            vehicle: Some(pb::VehiclePosition {
+                trip: Some(pb::TripDescriptor {
+                    trip_id: Some("NEW".into()),
+                    schedule_relationship: Some(8),
+                    route_id: Some("R2".into()),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let gone = pb::encode(
+            now as u64,
+            vec![entity("NEW", Some("R2"), 8, "S2"), vehicle],
+        );
+        let mut last = Realtime::default();
+        last.decode_feed_for_superseding(&gone[..], &ix, &mut next)
+            .unwrap();
+        assert!(last.trip_updates.is_empty() && last.vehicles.is_empty());
+        let left: Vec<_> = next.trip_updates.iter().map(|t| &t.trip_id).collect();
+        assert_eq!(left, ["ADDED"]);
     }
 
     #[test]

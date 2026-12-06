@@ -281,7 +281,7 @@ Prediction fields: `predictedArrivalTime`, `predictedDepartureTime`, `predicted`
 |---|---|
 | Trip `CANCELED` | Show as canceled (struck through / "Canceled"), or hide; configurable. Default: show |
 | Stop `SKIPPED` | Show as "Stop skipped" or hide; default: show |
-| Trip `ADDED` / `NEW` (not in static schedule) | Initial policy: ignore (we have no static record to anchor it). Revisit later |
+| Trip `ADDED` / `NEW` (not in static schedule) | List it at the time the feed predicts, when the feed names its route and that route serves the stop; the route's name and a headsign come from the schedule |
 | `NO_DATA` on a StopTimeUpdate | Treat as no prediction for that stop; fall back to schedule |
 | Stale prediction | If update `timestamp` is older than a threshold (e.g., 10–15 min), drop the prediction and show schedule |
 | Trip already passed our stop | If vehicle `current_stop_sequence` > our `stop_sequence`, drop the arrival even if inside the window |
@@ -394,7 +394,7 @@ These are estimates to validate early with a real King County Metro bundle.
 
 1. **Rebuild time on very large feeds.** Validate the multi-pass stop_times approach against King County Metro early; consider a single pass that captures both matching rows and per-trip min/max sequence if RAM allows.
 2. **Trip ID stability.** Some agencies' RT trip IDs don't exactly match static IDs, or vary across feed versions. Need a fallback or at least a clear error.
-3. **`ADDED` trips.** Ignored initially; some agencies rely on them heavily.
+3. **`ADDED` trips.** Listed when the feed gives a route and a time for the stop; an update with only stop sequences or delays can't be placed.
 4. **Vehicle-position-only agencies.** Agencies that publish positions but not trip updates would need shape-based interpolation to produce predictions. Out of scope for v1, but a real gap for some regions.
 5. **Distance from stop.** Deferred; would need filtered shape segments in the index.
 6. **Parent stations / multi-platform stops.** Decide whether a configured parent station expands to its children.
