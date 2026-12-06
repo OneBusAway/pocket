@@ -152,9 +152,9 @@ fn carry_forward<T>(
         .filter(|t| {
             // Both ways: a timestamp from the future (a clock behind the
             // feed's) mustn't keep a record alive indefinitely.
-            let recent = key(t)
-                .1
-                .is_some_and(|ts| (now - ts).abs() <= CARRY_FORWARD_SECS);
+            let recent = key(t).1.is_some_and(|ts| {
+                u64::try_from(CARRY_FORWARD_SECS).is_ok_and(|max| now.abs_diff(ts) <= max)
+            });
             recent
                 && have
                     .binary_search_by(|&i| instance(&key, &current[i]).cmp(&instance(&key, t)))
@@ -1332,6 +1332,39 @@ mod tests {
             now,
         );
         assert!(fresh.trip_updates.is_empty());
+    }
+
+    #[test]
+    fn merge_previous_handles_extreme_timestamps_without_overflow() {
+        for (now, ts, keep) in [
+            (10_000, i64::MIN, false),
+            (10_000, i64::MIN + 10_000, false),
+            (0, i64::MIN, false),
+            (-10_000, i64::MAX, false),
+            (i64::MIN, i64::MAX, false),
+            (i64::MAX, i64::MIN, false),
+            (i64::MAX, i64::MAX - CARRY_FORWARD_SECS, true),
+            (i64::MIN, i64::MIN + CARRY_FORWARD_SECS, true),
+        ] {
+            let mut fresh = Realtime::default();
+            fresh.merge_previous(
+                Realtime {
+                    trip_updates: vec![tu_at("E1", date(2026, 11, 30), Some(ts))],
+                    vehicles: vec![VehiclePosition {
+                        trip_id: "E1".into(),
+                        timestamp: Some(ts),
+                        ..Default::default()
+                    }],
+                },
+                now,
+            );
+            assert_eq!(
+                fresh.trip_updates.len(),
+                usize::from(keep),
+                "tu ({now}, {ts})"
+            );
+            assert_eq!(fresh.vehicles.len(), usize::from(keep), "vp ({now}, {ts})");
+        }
     }
 
     #[test]
