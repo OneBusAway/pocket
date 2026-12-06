@@ -17,6 +17,12 @@ vehicle_positions = "https://s3.amazonaws.com/kcm-alerts-realtime-prod/vehiclepo
 minutes_before = 5
 minutes_after = 35
 
+# Optional, for `oba-pocket parity`: the OneBusAway server that serves these
+# feeds (Puget Sound's if left out) and its ID for the agency.
+# [parity]
+# agency_id = "1"
+# server = "https://api.pugetsound.onebusaway.org"
+
 # 3rd Ave & Pike St (southbound), every route.
 [[stops]]
 stop_id = "431"
