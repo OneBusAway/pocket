@@ -22,8 +22,7 @@ of the iPhone app. Building and uploading are in
 > - Tell us about anything confusing, wrong, or hard to read, including
 >   with VoiceOver or large text, and in your language.
 >
-> Known gaps: trips the agency adds outside its schedule don't show. Translations other than English are
-> machine-made.
+> Known gaps: translations other than English are machine-made.
 
 **Feedback email**: an address the team reads. Testers can also send
 feedback with screenshots from TestFlight, or open an issue on GitHub

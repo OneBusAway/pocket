@@ -76,7 +76,7 @@ CI runs the same mise tasks in GitHub Actions on Linux and macOS, tests both pho
 
 ## MVP limitations
 
-- `ADDED`/`NEW` trips aren't in the static schedule, so they're ignored.
+- A trip the agency runs on top of its schedule (`NEW`, or the older `ADDED`) is listed at a stop when the feed names its route, that route serves the stop, and the update gives a time for the stop. It has no scheduled time to be early or late against, and no vehicle position is matched to it.
 - Service alerts show in the phone apps (for the stop, its station, its routes and trips, and its agency), not yet on the CLI's board or the ESP32.
 - A single run (without `--watch`) only sees the current feed. With `--watch`, like OneBusAway, a trip that drops out of the feed keeps its last prediction for 5 minutes.
 

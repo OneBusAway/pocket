@@ -183,6 +183,13 @@ pub mod rt {
         pub timestamp: Option<u64>,
         #[prost(int32, optional, tag = "5")]
         pub delay: Option<i32>,
+        #[prost(message, optional, tag = "6")]
+        pub trip_properties: Option<TripProperties>,
+    }
+    #[derive(Clone, PartialEq, prost::Message)]
+    pub struct TripProperties {
+        #[prost(string, optional, tag = "5")]
+        pub trip_headsign: Option<String>,
     }
     #[derive(Clone, PartialEq, prost::Message)]
     pub struct TripDescriptor {

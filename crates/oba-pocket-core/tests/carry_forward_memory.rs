@@ -68,8 +68,13 @@ fn a_poll_drops_the_last_polls_records_as_it_replaces_them() {
     let mut prev = decode(&then);
     let (rt, peak, _) = measure(|| {
         let mut rt = Realtime::default();
-        rt.decode_feed_superseding(&fresh[..], wanted, |_| {}, &mut prev)
-            .unwrap();
+        rt.decode_feed_superseding(
+            &fresh[..],
+            |t| t.trip_id.is_some_and(wanted),
+            |_| true,
+            &mut prev,
+        )
+        .unwrap();
         rt.merge_previous(core::mem::take(&mut prev), now);
         rt
     });
