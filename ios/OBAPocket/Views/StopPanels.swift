@@ -134,6 +134,11 @@ private struct BoardCard: View {
                         Text(stop.subtitle)
                             .font(.footnote)
                             .foregroundStyle(Color.secondaryText)
+                        if let alert = stop.alert {
+                            AlertLine(title: alert)
+                                .lineLimit(2)
+                                .padding(.top, 2)
+                        }
                     }
                     Spacer()
                     Image(systemName: "chevron.forward")
@@ -202,12 +207,17 @@ struct SelectedStopPanel: View {
     @Binding var headerHeight: CGFloat
     let openSettings: () -> Void
     let wantMore: () -> Void
+    /// The alert being read in full.
+    @State private var readingAlert: AlertItem?
 
     var body: some View {
         MapSheet(proxy: proxy, headerHeight: $headerHeight) {
             header
         } content: {
             content
+        }
+        .sheet(item: $readingAlert) { alert in
+            AlertDetail(alert: alert)
         }
     }
 
@@ -251,6 +261,9 @@ struct SelectedStopPanel: View {
         return VStack(alignment: .leading, spacing: 12) {
             if let note = map.scheduleNote {
                 ScheduleNote(text: note, openSettings: openSettings)
+            }
+            if !map.selectedAlerts.isEmpty {
+                AlertsCard(alerts: map.selectedAlerts) { readingAlert = $0 }
             }
             if routes.count > 1 {
                 RouteFilter(routes: routes, filter: $map.selectedFilter)
@@ -344,6 +357,114 @@ private struct ScheduleNote: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("schedule-note")
+    }
+}
+
+/// A service alert in a line: a warning sign and the agency's words.
+private struct AlertLine: View {
+    let title: String
+
+    var body: some View {
+        Label {
+            // The agency's words, in whatever language it wrote them.
+            Text(verbatim: title)
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(Color.statusEarly)
+                .accessibilityHidden(true)
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Service alert: \(title)", comment: "VoiceOver name for a service alert. The variable is the alert, in the transit agency’s words, such as “Stop closed for construction”."))
+    }
+}
+
+/// The selected stop's service alerts, above its buses: each opens in full.
+private struct AlertsCard: View {
+    let alerts: [AlertItem]
+    let read: (AlertItem) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // By place, not feed ID: a feed may give two alerts the same one.
+            ForEach(Array(alerts.enumerated()), id: \.offset) { index, alert in
+                if index > 0 { Divider() }
+                Button {
+                    read(alert)
+                } label: {
+                    HStack {
+                        AlertLine(title: alert.title)
+                            .lineLimit(3)
+                        Spacer()
+                        Image(systemName: "chevron.forward")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.secondaryText)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Shows the whole alert", comment: "VoiceOver hint for a service alert in a stop’s panel."))
+                .accessibilityIdentifier("alert-\(alert.id)")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
+        .background(Color(.systemBackground), in: .rect(cornerRadius: 12))
+    }
+}
+
+/// A service alert in full: the agency's words, and its link for more.
+private struct AlertDetail: View {
+    let alert: AlertItem
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(verbatim: alert.title)
+                        .font(.title3.bold())
+                        .accessibilityAddTraits(.isHeader)
+                    if let body = alert.body {
+                        Text(verbatim: body)
+                            .font(.body)
+                    }
+                    if let link = alert.url.flatMap(URL.init(string:)) {
+                        Button {
+                            openURL(link)
+                        } label: {
+                            Text("More Information", comment: "Button under a service alert: opens the transit agency’s web page about it.")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .secondaryButton()
+                        .padding(.top, 8)
+                        .accessibilityIdentifier("alert-link")
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(20)
+                .textSelection(.enabled)
+            }
+            .navigationTitle(Text("Service Alert", comment: "Title of the screen showing one service alert (a detour, a closed stop) in full."))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(action: { dismiss() }) {
+                        Text("Done", comment: "Button: close this screen (Settings, a service alert).")
+                    }
+                    .accessibilityIdentifier("alert-done")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        // Solid, not the half-height sheet's glass: the map shows through
+        // that, and the agency's words must stay easy to read.
+        .presentationBackground(Color(.systemBackground))
     }
 }
 

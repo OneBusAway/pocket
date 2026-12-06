@@ -19,6 +19,7 @@
     <string name="feeds_static_label">ቋሚ GTFS (.zip)</string>
     <string name="feeds_realtime_header">የቀጥታ መረጃ (የሚመከር)</string>
     <string name="feeds_trip_updates">የጉዞ ማሻሻያዎች</string>
+    <string name="feeds_alerts">የአገልግሎት ማንቂያዎች</string>
     <string name="feeds_realtime_footer">ያለ ቀጥታ መረጃ፣ OBA Pocket የታቀዱ ሰዓቶችን ብቻ ያሳያል።</string>
     <string name="feeds_key_header">የAPI ቁልፍ (አማራጭ)</string>
     <string name="feeds_key_name">የቁልፍ ስም</string>
@@ -92,6 +93,9 @@
     <string name="my_stops_empty">ቀጣዩ አውቶቡስ መቼ እንደሚመጣ ለማየት በካርታው ላይ ማንኛውንም ማቆሚያ መታ ያድርጉ። የሚጠቀሙባቸውን ያስቀምጡ፤ እዚህ ይጠብቁዎታል።</string>
     <string name="show_stops_near_me">በአቅራቢያዬ ያሉ ማቆሚያዎችን አሳይ</string>
     <string name="saved_stop_action">ይህን ማቆሚያ በካርታው ላይ አሳይ</string>
+    <string name="alert_label">የአገልግሎት ማንቂያ፦ %1$s</string>
+    <string name="alert_action">ሙሉውን ማንቂያ አሳይ</string>
+    <string name="more_information">ተጨማሪ መረጃ</string>
     <string name="want_more_my_stops">የጉዞ እቅድ፣ የቀጥታ የአውቶቡስ ካርታዎችና ማስጠንቀቂያዎች ይፈልጋሉ?</string>
     <string name="want_more_link">ሙሉውን OneBusAway ያግኙ</string>
     <string name="schedule_ran_out">ይህ የጊዜ ሰሌዳ በ%1$s አብቅቷል፣ ስለዚህ ሰዓቶቹ ትክክል ላይሆኑ ይችላሉ። በቅንብሮች ውስጥ ያዘምኑት።</string>

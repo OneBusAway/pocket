@@ -19,6 +19,7 @@
     <string name="feeds_static_label">Static GTFS (.zip)</string>
     <string name="feeds_realtime_header">Real-time (inirerekomenda)</string>
     <string name="feeds_trip_updates">Mga Update sa Biyahe</string>
+    <string name="feeds_alerts">Mga Alerto sa Serbisyo</string>
     <string name="feeds_realtime_footer">Kung walang real-time, mga naka-iskedyul na oras lang ang ipinapakita ng OBA Pocket.</string>
     <string name="feeds_key_header">API key (opsyonal)</string>
     <string name="feeds_key_name">Pangalan ng key</string>
@@ -92,6 +93,9 @@
     <string name="my_stops_empty">I-tap ang anumang hintuan sa mapa para makita kung kailan darating ang susunod na bus nito. I-save ang mga hintuang ginagamit mo, at hihintayin ka nila rito.</string>
     <string name="show_stops_near_me">Ipakita ang mga Hintuan Malapit sa Akin</string>
     <string name="saved_stop_action">Ipakita ang hintuang ito sa mapa</string>
+    <string name="alert_label">Alerto sa serbisyo: %1$s</string>
+    <string name="alert_action">Ipakita ang buong alerto</string>
+    <string name="more_information">Higit Pang Impormasyon</string>
     <string name="want_more_my_stops">Gusto mo ba ng pagpaplano ng biyahe, mga live na mapa ng bus, at mga alerto?</string>
     <string name="want_more_link">Kunin ang buong OneBusAway</string>
     <string name="schedule_ran_out">Natapos ang iskedyul na ito noong %1$s, kaya maaaring mali ang mga oras. I-update ito sa Mga Setting.</string>

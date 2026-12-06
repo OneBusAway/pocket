@@ -60,7 +60,7 @@ Android redraws widgets only when asked, unlike iOS timelines. `WidgetRefresh` r
 
 The English strings are in `app/src/main/res/values/strings.xml`, using the iPhone app's English. The translations in `values-<language>/` (the iPhone app's 24 languages; `b+zh+Hans`, `b+zh+Hant` and `b+fil` for Chinese and Filipino) were generated from `ios/OBAPocket/Support/Localizable.xcstrings`, matching each Android string to its iOS key by the English text. When iOS strings change, update the Android ones to match.
 
-Some strings exist only on Android: the TalkBack action labels (imperative, where iOS has third-person hints), the map credits, "No app on this phone can open the link" and Change Agency's message (which says "phone" where iOS says "iPhone"). These were translated for Android, not by the iPhone app's translators, and are worth a native speaker's review.
+Some strings exist only on Android: the TalkBack action labels (imperative, where iOS has third-person hints; "Show the whole alert" is one), the map credits, "No app on this phone can open the link" and Change Agency's message (which says "phone" where iOS says "iPhone"). These were translated for Android, not by the iPhone app's translators, and are worth a native speaker's review.
 
 "2 minutes ago" and file sizes come from the phone's own formatters (ICU), as on iOS. Their English strings are only for the JVM tests and are marked `translatable="false"`. `res/xml/locales_config.xml` lists the languages for Android's per-app language setting (Settings > Apps > OBA Pocket > Language), so keep it in step with the `values-*` folders. To try a language: `adb shell cmd locale set-app-locales org.onebusaway.pocket --locales ar`.
 

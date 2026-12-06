@@ -52,9 +52,9 @@ The static GTFS zip is cached for 24 hours, and the schedule index built from it
 
 | Crate | What it is |
 |---|---|
-| [`oba-pocket-core`](crates/oba-pocket-core) | `no_std` + `alloc`. Streaming GTFS CSV reader, filtered schedule index, GTFS-RT decoder, arrivals engine, and display layouts (pixel boards of any size, character LCDs of any size). No I/O; platforms supply bytes and the time. |
+| [`oba-pocket-core`](crates/oba-pocket-core) | `no_std` + `alloc`. Streaming GTFS CSV reader, filtered schedule index, GTFS-RT decoder (trip updates, vehicle positions, service alerts), arrivals engine, and display layouts (pixel boards of any size, character LCDs of any size). No I/O; platforms supply bytes and the time. |
 | [`oba-pocket-db`](crates/oba-pocket-db) | `std`, for phones and desktops. Imports the whole feed into SQLite, finds stops (on a map, near a point, by name or number), and builds the core's index for any stop from it. |
-| [`oba-pocket-ffi`](crates/oba-pocket-ffi) | The phone apps' interface (UniFFI): setup with progress, the stop map, search, and arrivals with real-time. `mise run ios-xcframework` builds it into the Swift package in [`ios/`](ios); `mise run android-core` builds it for the Android app in [`android/`](android/README.md). |
+| [`oba-pocket-ffi`](crates/oba-pocket-ffi) | The phone apps' interface (UniFFI): setup with progress, the stop map, search, and arrivals with real-time and service alerts. `mise run ios-xcframework` builds it into the Swift package in [`ios/`](ios); `mise run android-core` builds it for the Android app in [`android/`](android/README.md). |
 | [`oba-pocket-cli`](crates/oba-pocket-cli) | The `oba-pocket` binary: config, HTTP + cache, reading GTFS from the zip, a text board. |
 | [`oba-pocket-esp32`](crates/oba-pocket-esp32) | Firmware for an ESP32 Feather V2 with a tricolor e-ink FeatherWing, or a Freenove ESP32-WROVER with a 16×2 character LCD. Outside the workspace (Xtensa toolchain). |
 
@@ -75,7 +75,7 @@ CI runs the same mise tasks in GitHub Actions on Linux and macOS, and builds the
 ## MVP limitations
 
 - `ADDED`/`NEW` trips aren't in the static schedule, so they're ignored.
-- No service alerts yet.
+- Service alerts show in the phone apps (for the stop, its station, its routes and trips, and its agency), not yet on the CLI's board or the ESP32.
 - A single run (without `--watch`) only sees the current feed. With `--watch`, like OneBusAway, a trip that drops out of the feed keeps its last prediction for 5 minutes.
 
 ## License

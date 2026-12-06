@@ -1,8 +1,10 @@
 //! What the app's screens show: stops and arrivals, ready to display.
 
+use oba_pocket_core::alerts::Alert;
 use oba_pocket_core::arrivals::{Arrival, round_minutes};
 
 use crate::RealtimeStatus;
+use crate::net::Source;
 
 /// A stop on the map or in search results.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -123,6 +125,43 @@ fn status(a: &Arrival<'_>) -> ArrivalStatus {
     }
 }
 
+/// A service alert for a stop or the buses that call there: a detour, a
+/// closed stop, a canceled trip.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct AlertItem {
+    /// The feed's ID for the alert: the same from one fetch to the next.
+    pub id: String,
+    /// The alert in a line: "Stop closed for construction".
+    pub title: String,
+    /// The rest of it, if the agency wrote more.
+    pub body: Option<String>,
+    /// A web page with more, if the agency gave one (`http` or `https`).
+    pub url: Option<String>,
+}
+
+impl AlertItem {
+    /// `alert` in the first of `languages` (BCP-47, most wanted first) the
+    /// agency wrote it in, or `None` if it has no words to show.
+    pub fn new(alert: &Alert, languages: &[String]) -> Option<AlertItem> {
+        let languages: Vec<&str> = languages.iter().map(String::as_str).collect();
+        let header = alert.header.pick(&languages);
+        let description = alert.description.pick(&languages);
+        // An alert with only a description: that's the line to show.
+        let (title, body) = match (header, description) {
+            (Some(header), description) => (header, description.filter(|d| *d != header)),
+            (None, Some(description)) => (description, None),
+            (None, None) => return None,
+        };
+        let is_web = |url: &&str| matches!(Source::parse(url), Ok(Source::Http(_)));
+        Some(AlertItem {
+            id: alert.id.clone(),
+            title: title.into(),
+            body: body.map(Into::into),
+            url: alert.url.pick(&languages).filter(is_web).map(Into::into),
+        })
+    }
+}
+
 /// A stop's next buses.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct StopArrivals {
@@ -138,6 +177,10 @@ pub struct StopArrivals {
     /// Whether these times include real-time predictions. When it's
     /// `Unavailable`, every time is from the schedule.
     pub realtime: RealtimeStatus,
+    /// Service alerts for the stop and its buses, in effect now. Empty
+    /// when there are none, or the agency's alerts can't be fetched.
+    #[uniffi(default = [])]
+    pub alerts: Vec<AlertItem>,
 }
 
 /// `item` with its minutes counted from `now` (unix seconds) instead of
@@ -214,6 +257,63 @@ mod tests {
             status(&frequent),
             ArrivalStatus::Frequent { every_minutes: 10 }
         );
+    }
+
+    #[test]
+    fn alerts_show_in_the_riders_language_when_they_have_words() {
+        use oba_pocket_core::alerts::{Text, Translation};
+        let text = |t: &[(&str, &str)]| {
+            Text(
+                t.iter()
+                    .map(|(language, text)| Translation {
+                        language: Some((*language).into()),
+                        text: (*text).into(),
+                    })
+                    .collect(),
+            )
+        };
+        let alert = Alert {
+            id: "a1".into(),
+            header: text(&[("en", "Detour"), ("es", "Desvío")]),
+            description: text(&[("en", "Buses use 4th Ave."), ("es", "Por la 4.ª Avenida.")]),
+            url: text(&[
+                ("en", "https://example.com/en"),
+                ("es", "https://example.com/es"),
+            ]),
+            ..Default::default()
+        };
+        assert_eq!(
+            AlertItem::new(&alert, &["es-MX".into()]),
+            Some(AlertItem {
+                id: "a1".into(),
+                title: "Desvío".into(),
+                body: Some("Por la 4.ª Avenida.".into()),
+                url: Some("https://example.com/es".into()),
+            })
+        );
+        // Only a description: it's the title. The same words twice: once.
+        let only_description = Alert {
+            header: Text::default(),
+            ..alert.clone()
+        };
+        let item = AlertItem::new(&only_description, &[]).unwrap();
+        assert_eq!(
+            (item.title.as_str(), item.body),
+            ("Buses use 4th Ave.", None)
+        );
+        let repeated = Alert {
+            description: text(&[("en", "Detour")]),
+            ..alert.clone()
+        };
+        assert_eq!(AlertItem::new(&repeated, &[]).unwrap().body, None);
+        // A link the phone shouldn't open isn't offered.
+        let odd_link = Alert {
+            url: text(&[("en", "tel:5551234")]),
+            ..alert
+        };
+        assert_eq!(AlertItem::new(&odd_link, &[]).unwrap().url, None);
+        // No words: nothing to show.
+        assert_eq!(AlertItem::new(&Alert::default(), &[]), None);
     }
 
     #[test]

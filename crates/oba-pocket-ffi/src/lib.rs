@@ -34,5 +34,6 @@ pub use pocket::{FeedStatus, MapRegion, Pocket, SetupListener, SetupProgress, Se
 pub use secret::{SecretError, SecretStore};
 pub use transport::{HttpRequest, HttpResponse, HttpTransport, TransportError, set_http_transport};
 pub use view::{
-    ArrivalItem, ArrivalStatus, StopArrivals, StopList, StopSummary, arrival_counted_from,
+    AlertItem, ArrivalItem, ArrivalStatus, StopArrivals, StopList, StopSummary,
+    arrival_counted_from,
 };

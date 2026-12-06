@@ -19,6 +19,7 @@
     <string name="feeds_static_label">静的 GTFS（.zip）</string>
     <string name="feeds_realtime_header">リアルタイム（推奨）</string>
     <string name="feeds_trip_updates">運行情報（Trip Updates）</string>
+    <string name="feeds_alerts">運行のお知らせ（Service Alerts）</string>
     <string name="feeds_realtime_footer">リアルタイムがない場合、OBA Pocket は時刻表の時刻のみを表示します。</string>
     <string name="feeds_key_header">APIキー（任意）</string>
     <string name="feeds_key_name">キー名</string>
@@ -91,6 +92,9 @@
     <string name="my_stops_empty">地図上の停留所をタップすると、次のバスがいつ来るかがわかります。よく使う停留所を保存すると、ここに表示されます。</string>
     <string name="show_stops_near_me">近くの停留所を表示</string>
     <string name="saved_stop_action">この停留所を地図上に表示</string>
+    <string name="alert_label">運行のお知らせ：%1$s</string>
+    <string name="alert_action">お知らせの全文を表示</string>
+    <string name="more_information">詳細情報</string>
     <string name="want_more_my_stops">乗換案内、リアルタイムのバスマップ、運行情報が必要ですか？</string>
     <string name="want_more_link">フル版の OneBusAway を入手</string>
     <string name="schedule_ran_out">この時刻表は%1$sで終了しているため、時刻が正しくない可能性があります。「設定」で更新してください。</string>

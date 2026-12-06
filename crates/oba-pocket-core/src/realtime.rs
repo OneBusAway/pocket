@@ -165,8 +165,8 @@ fn carry_forward<T>(
 }
 
 /// Largest feed entity the streaming decoder will buffer. Real trip updates
-/// and vehicle positions are a few KB; bigger entities (a huge alert, say)
-/// are skipped without being read into memory.
+/// and vehicle positions are a few KB, and alerts not much more; bigger
+/// entities are skipped without being read into memory.
 pub const MAX_ENTITY_BYTES: usize = 256 * 1024;
 
 impl Realtime {
@@ -328,7 +328,7 @@ impl Realtime {
 
 /// Protobuf reader for the top level of a `FeedMessage`, pulling bytes from a
 /// [`ByteSource`] through a small buffer.
-struct StreamPb<S> {
+pub(crate) struct StreamPb<S> {
     src: S,
     buf: Vec<u8>,
     pos: usize,
@@ -338,7 +338,7 @@ struct StreamPb<S> {
 impl<S: ByteSource> StreamPb<S> {
     const BUF: usize = 2048;
 
-    fn new(src: S) -> Self {
+    pub(crate) fn new(src: S) -> Self {
         StreamPb {
             src,
             buf: alloc::vec![0; Self::BUF],
@@ -377,7 +377,7 @@ impl<S: ByteSource> StreamPb<S> {
     }
 
     /// Next field key, or `None` at the end of the input.
-    fn key(&mut self) -> Result<Option<(u32, u8)>, Error> {
+    pub(crate) fn key(&mut self) -> Result<Option<(u32, u8)>, Error> {
         if !self.fill()? {
             return Ok(None);
         }
@@ -391,7 +391,7 @@ impl<S: ByteSource> StreamPb<S> {
     /// Reads a length-delimited field into `out`, replacing its contents.
     /// A field longer than [`MAX_ENTITY_BYTES`] is skipped instead, returning
     /// `false`; a corrupt length still fails once the input runs out.
-    fn message(&mut self, out: &mut Vec<u8>) -> Result<bool, Error> {
+    pub(crate) fn message(&mut self, out: &mut Vec<u8>) -> Result<bool, Error> {
         let mut n = self.len_prefix()?;
         if n > MAX_ENTITY_BYTES {
             self.discard(n as u64)?;
@@ -424,7 +424,7 @@ impl<S: ByteSource> StreamPb<S> {
         Ok(())
     }
 
-    fn skip(&mut self, wire: u8) -> Result<(), Error> {
+    pub(crate) fn skip(&mut self, wire: u8) -> Result<(), Error> {
         match wire {
             VARINT => self.varint().map(drop),
             I64 => self.discard(8),
@@ -447,19 +447,19 @@ fn split_key(k: u64) -> Result<(u32, u8), Error> {
     Ok((field, (k & 7) as u8))
 }
 
-const VARINT: u8 = 0;
+pub(crate) const VARINT: u8 = 0;
 const I64: u8 = 1;
-const LEN: u8 = 2;
+pub(crate) const LEN: u8 = 2;
 const I32: u8 = 5;
 
 /// Minimal protobuf wire-format reader over a byte slice.
-struct Pb<'a> {
+pub(crate) struct Pb<'a> {
     buf: &'a [u8],
     pos: usize,
 }
 
 impl<'a> Pb<'a> {
-    fn new(buf: &'a [u8]) -> Self {
+    pub(crate) fn new(buf: &'a [u8]) -> Self {
         Pb { buf, pos: 0 }
     }
 
@@ -480,7 +480,7 @@ impl<'a> Pb<'a> {
     }
 
     /// Next field key, or `None` at the end of the message.
-    fn key(&mut self) -> Result<Option<(u32, u8)>, Error> {
+    pub(crate) fn key(&mut self) -> Result<Option<(u32, u8)>, Error> {
         if self.pos >= self.buf.len() {
             return Ok(None);
         }
@@ -495,33 +495,33 @@ impl<'a> Pb<'a> {
         Ok(out)
     }
 
-    fn bytes(&mut self) -> Result<&'a [u8], Error> {
+    pub(crate) fn bytes(&mut self) -> Result<&'a [u8], Error> {
         let n = usize::try_from(self.varint()?).map_err(|_| Error::Protobuf("length too large"))?;
         self.take(n)
     }
 
-    fn str(&mut self) -> Result<&'a str, Error> {
+    pub(crate) fn str(&mut self) -> Result<&'a str, Error> {
         core::str::from_utf8(self.bytes()?).map_err(|_| Error::Protobuf("string is not UTF-8"))
     }
 
-    fn string(&mut self) -> Result<String, Error> {
+    pub(crate) fn string(&mut self) -> Result<String, Error> {
         self.str().map(String::from)
     }
 
     /// `int32`/`enum` (negative values are sign-extended to 64 bits on the wire).
-    fn int32(&mut self) -> Result<i32, Error> {
+    pub(crate) fn int32(&mut self) -> Result<i32, Error> {
         Ok(self.varint()? as i64 as i32)
     }
 
-    fn int64(&mut self) -> Result<i64, Error> {
+    pub(crate) fn int64(&mut self) -> Result<i64, Error> {
         Ok(self.varint()? as i64)
     }
 
-    fn uint32(&mut self) -> Result<u32, Error> {
+    pub(crate) fn uint32(&mut self) -> Result<u32, Error> {
         Ok(self.varint()? as u32)
     }
 
-    fn skip(&mut self, wire: u8) -> Result<(), Error> {
+    pub(crate) fn skip(&mut self, wire: u8) -> Result<(), Error> {
         match wire {
             VARINT => self.varint().map(drop),
             I64 => self.take(8).map(drop),
@@ -534,7 +534,7 @@ impl<'a> Pb<'a> {
 
 /// Decodes `wire` as the expected type or fails, so a field with the right
 /// number but wrong type can't be misread.
-fn expect(wire: u8, want: u8) -> Result<(), Error> {
+pub(crate) fn expect(wire: u8, want: u8) -> Result<(), Error> {
     if wire == want {
         Ok(())
     } else {

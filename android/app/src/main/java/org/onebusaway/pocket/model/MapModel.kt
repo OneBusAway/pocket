@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.onebusaway.pocket.R
+import org.onebusaway.pocket.core.AlertItem
 import org.onebusaway.pocket.core.MapRegion
 import org.onebusaway.pocket.core.RealtimeStatus
 import org.onebusaway.pocket.core.StopArrivals
@@ -30,6 +31,8 @@ data class BoardStop(
     val title: String,
     val subtitle: String,
     val rows: List<ArrivalRow>,
+    /** A service alert for the stop or its buses, in a line (the first, if there are several): opening the stop shows them all. */
+    val alert: String? = null,
     /** Saved, but no longer in the schedule: the card says so, with a button that removes it. */
     val isGone: Boolean = false,
 )
@@ -65,6 +68,8 @@ class MapModel(
         val selectedRealtimeNote: String? = null,
         /** The selected stop's route shown, or `null` for all. */
         val selectedFilter: String? = null,
+        /** Service alerts for the selected stop and its buses. */
+        val selectedAlerts: List<AlertItem> = emptyList(),
         val board: List<BoardStop> = emptyList(),
         val boardStatus: String = "",
         /** The schedule has run out: say so above the stops (set by AppModel). */
@@ -94,6 +99,12 @@ class MapModel(
             }
 
         fun isSaved(id: String): Boolean = id in savedIds
+
+        /** Without what was loaded for the selected stop: another stop, or none, is next. */
+        fun withoutSelectionsTimes(): State = copy(
+            selectedRows = null, selectionProblem = null, selectedRealtimeNote = null, selectedFilter = null,
+            selectedAlerts = emptyList(),
+        )
 
         /** Two buses per stop, or four with the panel pulled up. */
         fun rows(stop: BoardStop): List<ArrivalRow> = stop.rows.take(if (sheetExpanded) 4 else 2)
@@ -258,9 +269,7 @@ class MapModel(
 
     fun select(stop: StopSummary) {
         if (_state.value.selected?.id != stop.id) {
-            _state.update {
-                it.copy(selectedRows = null, selectionProblem = null, selectedRealtimeNote = null, selectedFilter = null)
-            }
+            _state.update { it.withoutSelectionsTimes() }
             selectionAsOf = Instant.MIN
         }
         _state.update { it.copy(selected = stop, sheetExpanded = false) }
@@ -271,12 +280,7 @@ class MapModel(
     fun closeSelection() {
         pendingSelection?.cancel()
         // Back to My Stops with the map in sight.
-        _state.update {
-            it.copy(
-                sheetExpanded = false, selected = null, selectedRows = null,
-                selectionProblem = null, selectedRealtimeNote = null, selectedFilter = null,
-            )
-        }
+        _state.update { it.withoutSelectionsTimes().copy(sheetExpanded = false, selected = null) }
     }
 
     fun setFilter(route: String?) = _state.update { it.copy(selectedFilter = route) }
@@ -313,6 +317,7 @@ class MapModel(
             val routes = rows.map { it.route }.distinct()
             current.copy(
                 selectedRows = rows,
+                selectedAlerts = board.alerts,
                 selectedFilter = current.selectedFilter?.takeIf { it in routes },
                 selectedRealtimeNote = (realtime as? RealtimeStatus.Unavailable)?.let { realtimeProblem(it.reason) },
                 selectionProblem = null,
@@ -462,6 +467,7 @@ class MapModel(
             title = arrivals.stopName,
             subtitle = stopMeta(arrivals.stopCode ?: id, arrivals.direction, strings),
             rows = arrivals.arrivals.map(formatter::row),
+            alert = arrivals.alerts.firstOrNull()?.title,
         )
     }
 

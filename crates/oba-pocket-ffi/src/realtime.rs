@@ -1,4 +1,5 @@
-//! Trip Updates, fetched at most every [`CACHE_FOR`] across calls.
+//! Trip Updates, fetched at most every [`CACHE_FOR`] across calls, and
+//! Service Alerts, at most every [`CACHE_ALERTS_FOR`].
 //!
 //! The raw feed is cached, not a decoded [`Realtime`]: decoding keeps only
 //! the trips serving the stops asked about, so each call decodes the bytes
@@ -8,15 +9,20 @@ use std::io::Read;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
+use oba_pocket_core::alerts::{Alert, Place, decode_alerts};
 use oba_pocket_core::{Index, Realtime};
 
 use crate::net::{self, Source, Timeout};
 use crate::{Header, RealtimeProblem, RealtimeStatus};
 
-/// How long one fetch (or failure) serves later calls.
+/// How long one Trip Updates fetch (or failure) serves later calls.
 pub const CACHE_FOR: Duration = Duration::from_secs(30);
 
-/// The largest Trip Updates feed accepted (King County Metro's is ~2 MB).
+/// How long one Service Alerts fetch (or failure) serves later calls:
+/// alerts change far less often than predictions.
+pub const CACHE_ALERTS_FOR: Duration = Duration::from_secs(120);
+
+/// The largest real-time feed accepted (King County Metro's is ~2 MB).
 const MAX_FEED_BYTES: u64 = 64 * 1024 * 1024;
 
 /// A fetched feed, or why there isn't one.
@@ -31,11 +37,19 @@ pub type Fetched = Result<Arc<[u8]>, RealtimeProblem>;
 /// [`get`](Self::get): a fetch begun on links from an older generation
 /// isn't kept, and a caller still holding one is told to read the links
 /// again.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Cache {
     state: Mutex<CacheState>,
     /// Signalled when a fetch lands, and on every put or clear.
     changed: Condvar,
+    /// How long a fetch serves later calls.
+    keep_for: Duration,
+}
+
+impl Default for Cache {
+    fn default() -> Self {
+        Cache::keeping_for(CACHE_FOR)
+    }
 }
 
 #[derive(Debug, Default)]
@@ -47,10 +61,10 @@ struct CacheState {
 }
 
 impl CacheState {
-    /// The cached feed at `link`, if under [`CACHE_FOR`] old at `now`.
-    fn fresh(&self, link: &str, now: Instant) -> Option<Fetched> {
+    /// The cached feed at `link`, if under `keep_for` old at `now`.
+    fn fresh(&self, link: &str, now: Instant, keep_for: Duration) -> Option<Fetched> {
         let (at, cached_link, fetched) = self.last.as_ref()?;
-        (cached_link == link && now.saturating_duration_since(*at) < CACHE_FOR)
+        (cached_link == link && now.saturating_duration_since(*at) < keep_for)
             .then(|| fetched.clone())
     }
 
@@ -60,6 +74,15 @@ impl CacheState {
 }
 
 impl Cache {
+    /// A cache whose fetches each serve later calls for `keep_for`.
+    pub fn keeping_for(keep_for: Duration) -> Cache {
+        Cache {
+            state: Mutex::default(),
+            changed: Condvar::new(),
+            keep_for,
+        }
+    }
+
     fn lock(&self) -> MutexGuard<'_, CacheState> {
         crate::pocket::lock(&self.state)
     }
@@ -79,6 +102,13 @@ impl Cache {
         self.changed.notify_all();
     }
 
+    /// As if the cached feed had been kept its whole time: the next call
+    /// fetches.
+    #[cfg(test)]
+    pub fn expire(&self) {
+        self.lock().last = None;
+    }
+
     /// Forgets the cached feed, e.g. after the agency changes; a fetch
     /// still under way then isn't kept when it lands.
     pub fn clear(&self) {
@@ -89,12 +119,13 @@ impl Cache {
     }
 
     /// The feed at `link`, read from the links of `generation` (read first,
-    /// with [`generation`](Self::generation)): the cached copy if under
-    /// [`CACHE_FOR`] old at `now`, else fetched with `fetch`, outside the
-    /// lock. One fetch per link and generation at a time: another call for
-    /// it waits for that fetch, but not for another link's (or one begun
-    /// before a put or clear). The bool says whether this call fetched (and
-    /// so should record the outcome).
+    /// with [`generation`](Self::generation)): the cached copy if it's
+    /// been kept less than this cache keeps its fetches at `now`, else
+    /// fetched with `fetch`, outside the lock. One fetch per link and
+    /// generation at a time: another call for it waits for that fetch, but
+    /// not for another link's (or one begun before a put or clear). The
+    /// bool says whether this call fetched (and so should record the
+    /// outcome).
     ///
     /// `None` if the cache was put or cleared since `generation`: the
     /// links may have changed, so read them (and the generation) again.
@@ -110,7 +141,7 @@ impl Cache {
             if state.generation != generation {
                 return None;
             }
-            if let Some(fetched) = state.fresh(link, now) {
+            if let Some(fetched) = state.fresh(link, now, self.keep_for) {
                 return Some((fetched, false));
             }
             let flight = (link.to_owned(), generation);
@@ -208,6 +239,20 @@ pub fn decode_for(bytes: &[u8], index: &Index) -> Result<Realtime, RealtimeProbl
     Ok(rt)
 }
 
+/// The alerts in `bytes` that riders at any of `places`, stops of `index`,
+/// should see at `now`, or `None` for a feed that can't be read.
+pub fn alerts_for<'a>(
+    bytes: &[u8],
+    index: &Index,
+    places: impl Iterator<Item = &'a Place> + Clone,
+    now: i64,
+) -> Option<Vec<Alert>> {
+    decode_alerts(bytes, |alert| {
+        alert.active_at(now) && places.clone().any(|place| alert.affects(index, place))
+    })
+    .ok()
+}
+
 /// Whether a fetch (or decode) gave real-time data, and if not, why.
 pub fn status<T>(result: &Result<T, RealtimeProblem>) -> RealtimeStatus {
     match result {
@@ -270,6 +315,20 @@ mod tests {
         assert_eq!(fetch_at("b", Duration::from_secs(31)), 3);
         cache.clear();
         assert_eq!(fetch_at("b", Duration::from_secs(32)), 4);
+    }
+
+    #[test]
+    fn a_cache_keeps_its_fetches_as_long_as_its_told() {
+        let cache = Cache::keeping_for(CACHE_ALERTS_FOR);
+        let start = Instant::now();
+        let fetch_at = |at: Duration, n: u8| {
+            get_now(&cache, "a", start + at, || Ok(Arc::from(vec![n])))
+                .0
+                .unwrap()[0]
+        };
+        assert_eq!(fetch_at(Duration::ZERO, 1), 1);
+        assert_eq!(fetch_at(Duration::from_secs(119), 2), 1);
+        assert_eq!(fetch_at(Duration::from_secs(120), 3), 3);
     }
 
     #[test]

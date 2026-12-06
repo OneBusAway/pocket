@@ -18,6 +18,7 @@ final class FakePocketService: PocketService {
         var searches: [String] = []
         var arrivals: [String: [ArrivalItem]] = [:]
         var realtime: RealtimeStatus = .available
+        var alerts: [String: [AlertItem]] = [:]
         var arrivalCalls: [String] = []
         var multiArrivalCalls: [[String]] = []
         var stopLookups: [String] = []
@@ -128,7 +129,7 @@ final class FakePocketService: PocketService {
             let stop = s.stops.first { $0.id == stopID }
             return StopArrivals(
                 stopId: stopID, stopName: stop?.name ?? stopID, stopCode: stop?.code, direction: stop?.direction,
-                arrivals: s.arrivals[stopID] ?? [], realtime: s.realtime
+                arrivals: s.arrivals[stopID] ?? [], realtime: s.realtime, alerts: s.alerts[stopID] ?? []
             )
         }
     }
@@ -142,7 +143,7 @@ final class FakePocketService: PocketService {
                 guard let stop = s.stops.first(where: { $0.id == id }) else { return nil }
                 return StopArrivals(
                     stopId: id, stopName: stop.name, stopCode: stop.code, direction: stop.direction,
-                    arrivals: s.arrivals[id] ?? [], realtime: s.realtime
+                    arrivals: s.arrivals[id] ?? [], realtime: s.realtime, alerts: s.alerts[id] ?? []
                 )
             }
         }

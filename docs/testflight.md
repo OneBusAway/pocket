@@ -16,14 +16,13 @@ of the iPhone app. Building and uploading are in
 **What to test**
 
 > - Set up with "Try It with Seattle", or your own agency's feeds.
-> - Tap stops on the map and check the arrival times against the stop's
->   signs or your agency's own app.
+> - Tap stops on the map and check the arrival times, and any service
+>   alerts, against the stop's signs or your agency's own app.
 > - Save stops, and add the widget to your Home Screen or Lock Screen.
 > - Tell us about anything confusing, wrong, or hard to read, including
 >   with VoiceOver or large text, and in your language.
 >
-> Known gaps: no service alerts or detours yet, and trips the agency adds
-> outside its schedule don't show. Translations other than English are
+> Known gaps: trips the agency adds outside its schedule don't show. Translations other than English are
 > machine-made.
 
 **Feedback email**: an address the team reads. Testers can also send

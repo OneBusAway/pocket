@@ -2,11 +2,12 @@
 //! a real agency (King County Metro by default):
 //!
 //! ```sh
-//! cargo run --release -p oba-pocket-ffi --example drive -- <data-dir> [static-zip-url | --edge-cases]
+//! cargo run --release -p oba-pocket-ffi --example drive -- <data-dir> [static-zip-url | --edge-cases] [--stop=<id>]
 //! ```
 //!
 //! Sets up (unless already set up), then lists stops in downtown Seattle,
-//! searches for "pike", and shows arrivals at stop 431.
+//! searches for "pike", and shows arrivals (and service alerts) at stop 431,
+//! or at `--stop`'s.
 //!
 //! With `--edge-cases` instead of a URL, tries what can go wrong: a link
 //! that isn't one, a missing zip, a real-time feed that's down, and
@@ -124,10 +125,14 @@ fn unix_now() -> i64 {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut args = std::env::args().skip(1);
+    let (stops, rest): (Vec<String>, Vec<String>) = std::env::args()
+        .skip(1)
+        .partition(|arg| arg.starts_with("--stop="));
+    let stop = stops.first().map_or("431", |arg| &arg["--stop=".len()..]);
+    let mut args = rest.into_iter();
     let dir = args
         .next()
-        .ok_or("usage: drive <data-dir> [static-zip-url | --edge-cases]")?;
+        .ok_or("usage: drive <data-dir> [static-zip-url | --edge-cases] [--stop=<id>]")?;
     let mut config = seattle_preset();
     match args.next() {
         Some(flag) if flag == "--edge-cases" => return edge_cases(dir),
@@ -165,7 +170,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let now = unix_now();
     for round in 1..=2 {
         let started = Instant::now();
-        let board = pocket.arrivals("431".into(), now, 35)?;
+        let board = pocket.arrivals(stop.into(), now, 35)?;
         println!(
             "\nArrivals at {} {} (round {round}, {:?}; real-time: {:?}):",
             board.stop_id,
@@ -174,6 +179,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             board.realtime
         );
         if round == 1 {
+            for alert in &board.alerts {
+                println!("  ! {} ({:?})", alert.title, alert.url);
+                if let Some(body) = &alert.body {
+                    println!("      {}", body.replace('\n', "\n      "));
+                }
+            }
             for a in &board.arrivals {
                 println!(
                     "  {:>6} {:<28} {:>3} min  {:?}",

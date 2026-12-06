@@ -19,6 +19,7 @@
     <string name="feeds_static_label">GTFS tĩnh (.zip)</string>
     <string name="feeds_realtime_header">Thời gian thực (khuyên dùng)</string>
     <string name="feeds_trip_updates">Cập nhật chuyến đi (Trip Updates)</string>
+    <string name="feeds_alerts">Cảnh báo dịch vụ</string>
     <string name="feeds_realtime_footer">Khi không có thời gian thực, OBA Pocket chỉ hiển thị giờ theo lịch trình.</string>
     <string name="feeds_key_header">Khóa API (không bắt buộc)</string>
     <string name="feeds_key_name">Tên khóa</string>
@@ -91,6 +92,9 @@
     <string name="my_stops_empty">Chạm vào bất kỳ trạm dừng nào trên bản đồ để xem khi nào xe buýt tiếp theo đến. Hãy lưu những trạm bạn hay đi, chúng sẽ chờ bạn ở đây.</string>
     <string name="show_stops_near_me">Hiện trạm dừng gần tôi</string>
     <string name="saved_stop_action">Hiện trạm dừng này trên bản đồ</string>
+    <string name="alert_label">Cảnh báo dịch vụ: %1$s</string>
+    <string name="alert_action">Hiển thị toàn bộ cảnh báo</string>
+    <string name="more_information">Thông tin thêm</string>
     <string name="want_more_my_stops">Muốn lập kế hoạch chuyến đi, xem bản đồ xe buýt trực tiếp và nhận cảnh báo?</string>
     <string name="want_more_link">Tải OneBusAway đầy đủ</string>
     <string name="schedule_ran_out">Lịch trình này đã hết hạn vào %1$s, nên giờ có thể không đúng. Hãy cập nhật trong Cài đặt.</string>

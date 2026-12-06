@@ -81,6 +81,8 @@ class PocketApplication : Application() {
     fun noticeLanguage(tags: String) {
         val previous = language
         language = tags
+        // Service alerts come in the rider's language, when the agency writes them in it.
+        if (previous != tags) app?.getOrNull()?.setLanguages(tags.split(',').filter { it.isNotBlank() })
         if (previous != null && previous != tags) app?.getOrNull()?.languageChanged()
     }
 

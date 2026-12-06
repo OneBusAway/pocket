@@ -21,10 +21,10 @@ class FeedFormTest {
     }
 
     @Test fun linksMustBeWebAddresses() {
-        val form = FeedForm(staticUrl = "metro.example/gtfs.zip", tripUpdatesUrl = "ftp://x.example/a")
+        val form = FeedForm(staticUrl = "metro.example/gtfs.zip", tripUpdatesUrl = "ftp://x.example/a", alertsUrl = "alerts.pb")
         val notALink = "Links start with https:// or http://."
         assertEquals(
-            mapOf(Field.StaticUrl to notALink, Field.TripUpdatesUrl to notALink),
+            mapOf(Field.StaticUrl to notALink, Field.TripUpdatesUrl to notALink, Field.AlertsUrl to notALink),
             text(form),
         )
         assertTrue(FeedForm(staticUrl = "https://has space.example/x").errors.containsKey(Field.StaticUrl))
@@ -40,6 +40,15 @@ class FeedFormTest {
         assertEquals(
             FeedConfig("https://metro.example/gtfs.zip", "https://metro.example/tu.pb", listOf(Header("x-api-key", "secret"))),
             form.config,
+        )
+    }
+
+    @Test fun theAlertsLinkIsOptional() {
+        val good = "https://metro.example/gtfs.zip"
+        assertEquals(null, FeedForm(staticUrl = good).config?.alertsUrl)
+        assertEquals(
+            "https://metro.example/alerts.pb",
+            FeedForm(staticUrl = good, alertsUrl = " https://metro.example/alerts.pb ").config?.alertsUrl,
         )
     }
 

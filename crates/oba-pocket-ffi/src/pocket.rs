@@ -28,10 +28,11 @@
 //! never writes to it.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, mpsc};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use oba_pocket_core::alerts::Place;
 use oba_pocket_core::arrivals::Query;
 use oba_pocket_core::{Index, Realtime, StopFilter};
 use oba_pocket_db::{Bounds, FeedDb, StopLabel};
@@ -39,8 +40,29 @@ use oba_pocket_db::{Bounds, FeedDb, StopLabel};
 use crate::config::{NoState, State, is_db_file};
 use crate::net::{self, Source, Validators};
 use crate::secret::SecretStore;
-use crate::view::{ArrivalItem, StopArrivals, StopList, StopSummary};
+use crate::view::{AlertItem, ArrivalItem, StopArrivals, StopList, StopSummary};
 use crate::{FeedConfig, PocketError, RealtimeCheck, RealtimeStatus, realtime, setup};
+
+/// The Service Alerts feed, if it downloaded, and the cache generation its
+/// link was read in.
+type AlertsFeed = Option<(Arc<[u8]>, u64)>;
+
+/// A Service Alerts feed that could be read, the cache generation it was
+/// fetched in, and when.
+type LastAlerts = (u64, Instant, Arc<[u8]>);
+
+/// How long a board waits for Service Alerts once it has everything else.
+/// Longer than a working feed takes; far less than a stalled one's time
+/// limit, which the arrivals shouldn't wait out.
+const WAIT_FOR_ALERTS: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 3 });
+
+/// The wait when the last board's alerts were late: long enough for a feed
+/// that's cached by now, not for the stalled download to be waited on again.
+const WAIT_FOR_LATE_ALERTS: Duration = Duration::from_millis(100);
+
+/// How long the last readable Service Alerts feed stands in for one that
+/// can't be fetched.
+const KEEP_LAST_ALERTS_FOR: Duration = Duration::from_secs(30 * 60);
 
 const DOWNLOAD_FILE: &str = "schedule.zip.part";
 /// What `oba_pocket_db::import` adds to a database's name while building
@@ -177,6 +199,18 @@ pub struct Pocket {
     /// what it was when that setup was called.
     cancels: AtomicU64,
     realtime: realtime::Cache,
+    /// The Service Alerts feed. Put or cleared whenever `realtime` is, under
+    /// the same locks, so the two caches' generations move together.
+    alerts: Arc<realtime::Cache>,
+    /// The rider's languages, most wanted first, for alerts.
+    languages: Mutex<Vec<String>>,
+    /// The last Service Alerts feed that could be read, the alerts cache's
+    /// generation it was fetched in, and when: shown while a later fetch
+    /// fails or is slow, so a closed stop's notice doesn't come and go.
+    last_alerts: Mutex<Option<LastAlerts>>,
+    /// The last board gave up waiting for Service Alerts: the next doesn't
+    /// wait long again for the same stalled download.
+    alerts_late: AtomicBool,
     /// Where the headers' values are kept, if not in `state.json`.
     secrets: Option<Arc<dyn SecretStore>>,
 }
@@ -319,6 +353,7 @@ impl Pocket {
         let blank_is_none = |link: Option<String>| link.filter(|l| !l.trim().is_empty());
         let config = FeedConfig {
             trip_updates_url: blank_is_none(config.trip_updates_url),
+            alerts_url: blank_is_none(config.alerts_url),
             // Likewise a header row left empty.
             headers: config
                 .headers
@@ -328,7 +363,10 @@ impl Pocket {
             ..config
         };
         let source = Source::parse(&config.static_url)?;
-        if let Some(link) = &config.trip_updates_url {
+        for link in [&config.trip_updates_url, &config.alerts_url]
+            .into_iter()
+            .flatten()
+        {
             Source::parse(link)?;
         }
         net::check_headers(&config.headers)?;
@@ -528,6 +566,7 @@ impl Pocket {
                 Some((link, at, fetched)) => self.realtime.put(&link, at, fetched),
                 None => self.realtime.clear(),
             }
+            self.alerts.clear();
         }
         // The previous schedule, no longer in use here. A widget reading it
         // keeps its open copy; one opening it now reads the new links.
@@ -647,18 +686,13 @@ impl Pocket {
         window_minutes: u32,
     ) -> Result<StopArrivals, PocketError> {
         // Before the schedule: see `boards`.
-        let generation = self.realtime.generation();
-        let (index, label) = self.with_db(|db| {
+        let generations = self.generations();
+        let (index, stop) = self.with_db(|db| {
             let index = db.index_for_stop(&stop_id)?;
-            Ok((index, db.stop_label(&stop_id)?.unwrap_or_default()))
+            let label = db.stop_label(&stop_id)?.unwrap_or_default();
+            Ok((index, BoardStop::new(db, stop_id, label)))
         })?;
-        let mut boards = self.boards(
-            generation,
-            &index,
-            &[(stop_id, label)],
-            now_unix,
-            window_minutes,
-        );
+        let mut boards = self.boards(generations, &index, &[stop], now_unix, window_minutes);
         Ok(boards.remove(0))
     }
 
@@ -672,22 +706,22 @@ impl Pocket {
         window_minutes: u32,
     ) -> Result<Vec<StopArrivals>, PocketError> {
         // Before the schedule: see `boards`.
-        let generation = self.realtime.generation();
+        let generations = self.generations();
         // One index for every stop still in the schedule, each once.
-        let mut known: Vec<(String, StopLabel)> = Vec::new();
+        let mut known: Vec<BoardStop> = Vec::new();
         let index = self.with_db(|db| {
             for id in stop_ids {
-                if known.iter().any(|(k, _)| *k == id) {
+                if known.iter().any(|k| k.id == id) {
                     continue;
                 }
                 if let Some(label) = db.stop_label(&id)? {
-                    known.push((id, label));
+                    known.push(BoardStop::new(db, id, label));
                 }
             }
             let filters: Vec<StopFilter> = known
                 .iter()
-                .map(|(id, _)| StopFilter {
-                    stop_id: id.clone(),
+                .map(|stop| StopFilter {
+                    stop_id: stop.id.clone(),
                     routes: Vec::new(),
                     title: None,
                 })
@@ -697,9 +731,16 @@ impl Pocket {
                 .transpose()?)
         })?;
         Ok(match index {
-            Some(index) => self.boards(generation, &index, &known, now_unix, window_minutes),
+            Some(index) => self.boards(generations, &index, &known, now_unix, window_minutes),
             None => Vec::new(),
         })
+    }
+
+    /// The rider's languages as BCP-47 codes (`es-MX`, `en`), most wanted
+    /// first: service alerts show in the first one the agency wrote them
+    /// in. Call at launch, and when the phone's languages change.
+    pub fn set_languages(&self, languages: Vec<String>) {
+        *lock(&self.languages) = languages;
     }
 
     /// Deletes everything (Change Agency): cancels any setup, then deletes
@@ -734,6 +775,7 @@ impl Pocket {
         *state = None;
         *db = None;
         self.realtime.clear();
+        self.alerts.clear();
         // The links first: without them, a reader isn't set up.
         let shared = [State::tmp_path(&self.shared), State::path(&self.shared)];
         for file in shared
@@ -749,7 +791,33 @@ impl Pocket {
     }
 }
 
+/// A stop to show a board for.
+struct BoardStop {
+    id: String,
+    label: StopLabel,
+    /// The stop as alerts see it.
+    place: Place,
+}
+
+impl BoardStop {
+    fn new(db: &FeedDb, id: String, label: StopLabel) -> BoardStop {
+        // Alerts are extra: failing to read the stop's station and agencies
+        // mustn't fail its arrivals.
+        let place = db.alert_place(&id).unwrap_or_else(|_| Place::stop(&id));
+        BoardStop { id, label, place }
+    }
+}
+
+/// The generations of the Trip Updates and Service Alerts caches.
+type Generations = (u64, u64);
+
 impl Pocket {
+    /// Both caches' generations: read before the schedule a board is built
+    /// from (see [`boards`](Self::boards)).
+    fn generations(&self) -> Generations {
+        (self.realtime.generation(), self.alerts.generation())
+    }
+
     /// A `Pocket` on these directories, with the schedule and links in
     /// `shared` if set up.
     fn open(
@@ -778,6 +846,10 @@ impl Pocket {
             setup_lock: Mutex::new(()),
             cancels: AtomicU64::new(0),
             realtime: realtime::Cache::default(),
+            alerts: Arc::new(realtime::Cache::keeping_for(realtime::CACHE_ALERTS_FOR)),
+            languages: Mutex::default(),
+            last_alerts: Mutex::default(),
+            alerts_late: AtomicBool::new(false),
             secrets,
         })
     }
@@ -901,6 +973,41 @@ impl Pocket {
         }
     }
 
+    /// Starts getting the Service Alerts feed (cached for two minutes) on
+    /// a thread of its own, so a board never waits long for it: what comes
+    /// is the feed, if it downloads, and the cache generation its link was
+    /// read in. A download slower than the board will wait still finishes,
+    /// for the next board. Unlike [`trip_updates`](Self::trip_updates), a
+    /// failure isn't told to anyone: the board just has no alerts. `None`
+    /// if the agency has no Service Alerts link, or for a reader (a widget,
+    /// which shows no alerts, and starts each refresh with nothing cached).
+    fn alerts_soon(&self) -> Option<mpsc::Receiver<AlertsFeed>> {
+        if !self.writable {
+            return None;
+        }
+        // The generation first, as for Trip Updates.
+        let generation = self.alerts.generation();
+        let (link, headers) = lock(&self.state).as_ref().and_then(|s| {
+            let link = s.config.alerts_url.clone()?;
+            Some((link, s.config.headers.clone()))
+        })?;
+        let cache = Arc::clone(&self.alerts);
+        let (tx, rx) = mpsc::channel();
+        std::thread::Builder::new()
+            .name("alerts".into())
+            .spawn(move || {
+                // `None`: the agency changed meanwhile, so no alerts yet.
+                let got = cache.get(generation, &link, Instant::now(), || {
+                    realtime::fetch(&link, &headers)
+                });
+                let feed = got.and_then(|(feed, _)| feed.ok());
+                // Nobody listening: the board went ahead without them.
+                let _ = tx.send(feed.map(|bytes| (bytes, generation)));
+            })
+            .ok()?;
+        Some(rx)
+    }
+
     /// Records `status`, the outcome of an actual fetch (and decode) on the
     /// links of cache generation `generation`, for
     /// [`feed_status`](Self::feed_status). Skipped if a Start Over or setup
@@ -924,53 +1031,92 @@ impl Pocket {
         }
     }
 
-    /// Arrivals at each of `stop_ids`, all in `index`, decoding real-time
-    /// once for them all. `opened_in` is the cache generation read before
-    /// `index`: a feed of a newer one (a setup finished meanwhile) is
-    /// another agency's, so how it decodes against `index` isn't recorded.
+    /// Arrivals at each of `stops`, all in `index`, decoding real-time
+    /// once for them all. `opened_in` is the caches' generations read
+    /// before `index`: a feed of a newer one (a setup finished meanwhile) is
+    /// another agency's, so how it decodes against `index` isn't recorded,
+    /// and its alerts aren't shown.
     fn boards(
         &self,
-        opened_in: u64,
+        opened_in: Generations,
         index: &Index,
-        stops: &[(String, StopLabel)],
+        stops: &[BoardStop],
         now: i64,
         window: u32,
     ) -> Vec<StopArrivals> {
-        let (rt, status) = match self.trip_updates() {
+        // The two feeds at once. Arrivals are what the rider came for, so
+        // once Trip Updates are in, alerts get only a little longer.
+        let alerts_feed = self.alerts_soon();
+        let trip_updates = self.trip_updates();
+        let alerts_feed = alerts_feed.and_then(|feed| {
+            let wait = if self.alerts_late.load(Ordering::Relaxed) {
+                WAIT_FOR_LATE_ALERTS
+            } else {
+                WAIT_FOR_ALERTS
+            };
+            let feed = feed.recv_timeout(wait);
+            self.alerts_late.store(feed.is_err(), Ordering::Relaxed);
+            feed.ok().flatten()
+        });
+        let (rt, status) = match trip_updates {
             None => (Realtime::default(), RealtimeStatus::NotConfigured),
             Some((feed, fetched, generation, link)) => {
                 let decoded = feed.and_then(|bytes| realtime::decode_for(&bytes, index));
                 let status = realtime::status(&decoded);
                 // A feed that downloads but can't be read is unavailable
                 // too, as setup's check says.
-                if fetched && generation == opened_in {
+                if fetched && generation == opened_in.0 {
                     self.record_realtime(generation, &link, &status);
                 }
                 (decoded.unwrap_or_default(), status)
             }
         };
+        let alerts_in =
+            |bytes: &[u8]| realtime::alerts_for(bytes, index, stops.iter().map(|s| &s.place), now);
+        let alerts = alerts_feed
+            .filter(|(_, generation)| *generation == opened_in.1)
+            .and_then(|(bytes, generation)| {
+                let alerts = alerts_in(&bytes)?;
+                *lock(&self.last_alerts) = Some((generation, Instant::now(), bytes));
+                Some(alerts)
+            })
+            // Late, or it can't be fetched or read: the last that could,
+            // if it's this agency's and recent. (Alerts since ended still
+            // aren't shown.)
+            .or_else(|| {
+                let (generation, at, bytes) = lock(&self.last_alerts).clone()?;
+                (generation == opened_in.1 && at.elapsed() < KEEP_LAST_ALERTS_FOR)
+                    .then(|| alerts_in(&bytes))?
+            })
+            .unwrap_or_default();
+        let languages = lock(&self.languages).clone();
         stops
             .iter()
-            .map(|(id, label)| {
+            .map(|stop| {
                 let query = Query {
                     minutes_after: window,
-                    ..Query::new(id, now)
+                    ..Query::new(&stop.id, now)
                 };
                 StopArrivals {
-                    stop_id: id.clone(),
+                    stop_id: stop.id.clone(),
                     stop_name: index
                         .stops
                         .iter()
-                        .find(|s| &s.id == id)
+                        .find(|s| s.id == stop.id)
                         .map(|s| s.name.clone())
                         .unwrap_or_default(),
-                    stop_code: label.code.clone(),
-                    direction: label.direction.clone(),
+                    stop_code: stop.label.code.clone(),
+                    direction: stop.label.direction.clone(),
                     arrivals: oba_pocket_core::arrivals(index, &rt, &query)
                         .iter()
                         .map(|a| ArrivalItem::new(a, now))
                         .collect(),
                     realtime: status.clone(),
+                    alerts: alerts
+                        .iter()
+                        .filter(|a| a.affects(index, &stop.place))
+                        .filter_map(|a| AlertItem::new(a, &languages))
+                        .collect(),
                 }
             })
             .collect()

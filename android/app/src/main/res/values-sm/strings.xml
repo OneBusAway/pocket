@@ -19,6 +19,7 @@
     <string name="feeds_static_label">GTFS tumau (.zip)</string>
     <string name="feeds_realtime_header">Taimi moni (fautuaina)</string>
     <string name="feeds_trip_updates">Suiga o Malaga</string>
+    <string name="feeds_alerts">Lapataʻiga o Auaunaga</string>
     <string name="feeds_realtime_footer">A aunoa ma le taimi moni, e faʻaali e OBA Pocket na o taimi fuataina.</string>
     <string name="feeds_key_header">Ki API (e lē faʻamalosia)</string>
     <string name="feeds_key_name">Igoa o le ki</string>
@@ -91,6 +92,9 @@
     <string name="my_stops_empty">Oomi soʻo se nofoaga taofi i luga o le faʻafanua e vaʻai ai po o afea e sau ai le isi pasi. Teu mea e te tietie ai, ma o le a faʻatali mai mo oe iinei.</string>
     <string name="show_stops_near_me">Faʻaali Nofoaga Taofi Latalata ia te Aʻu</string>
     <string name="saved_stop_action">Faʻaali lenei nofoaga taofi i luga o le faʻafanua</string>
+    <string name="alert_label">Lapataʻiga o auaunaga: %1$s</string>
+    <string name="alert_action">Faʻaali atoa le lapataʻiga</string>
+    <string name="more_information">Nisi Faʻamatalaga</string>
     <string name="want_more_my_stops">E te manaʻo i le fuafuaina o malaga, faʻafanua o pasi i le taimi moni ma faʻailoga?</string>
     <string name="want_more_link">Maua le OneBusAway atoa</string>
     <string name="schedule_ran_out">Na uma lenei faasologa taimi i le %1$s, o lea e ono sese ai taimi. Faafou i Faʻatulagaga.</string>

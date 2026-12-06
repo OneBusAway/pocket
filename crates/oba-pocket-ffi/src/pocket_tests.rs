@@ -3,7 +3,9 @@ use std::time::Duration;
 use super::*;
 use crate::config::{LEGACY_DB_FILE, is_db_file};
 use crate::secret::MemStore;
-use crate::testutil::{MONDAY_2PM, Reply, Server, gtfs_zip, gtfs_zip_file, trip_updates};
+use crate::testutil::{
+    MONDAY_2PM, Reply, Server, alerts_feed, gtfs_zip, gtfs_zip_file, trip_updates,
+};
 use crate::{ArrivalStatus, Header, RealtimeProblem};
 
 /// Records every progress report.
@@ -47,6 +49,7 @@ fn file_config(dir: &tempfile::TempDir) -> FeedConfig {
     FeedConfig {
         static_url: format!("file://{}", gtfs_zip_file(dir.path()).display()),
         trip_updates_url: None,
+        alerts_url: None,
         headers: Vec::new(),
     }
 }
@@ -59,6 +62,7 @@ fn feed_server() -> (Server, FeedConfig) {
     let config = FeedConfig {
         static_url: server.url("/gtfs.zip"),
         trip_updates_url: Some(server.url("/tu.pb")),
+        alerts_url: None,
         headers: vec![crate::Header {
             name: "X-Api-Key".into(),
             value: "k".into(),
@@ -191,6 +195,190 @@ fn arrivals_use_realtime_and_cache_it() {
     pocket.realtime.clear();
     pocket.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
     assert_eq!(server.hits("/tu.pb"), hits_after_setup + 1);
+}
+
+/// [`feed_server`], with the fixture's alerts too.
+fn alerts_server() -> (Server, FeedConfig) {
+    let (server, config) = feed_server();
+    server.reply("/alerts.pb", Reply::ok(alerts_feed()));
+    let config = FeedConfig {
+        alerts_url: Some(server.url("/alerts.pb")),
+        ..config
+    };
+    (server, config)
+}
+
+fn titles(board: &StopArrivals) -> Vec<&str> {
+    board.alerts.iter().map(|a| a.title.as_str()).collect()
+}
+
+#[test]
+fn a_stop_shows_the_alerts_for_it_and_its_buses() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, config) = alerts_server();
+    let pocket = open(&dir);
+    pocket.setup(config, quiet()).unwrap();
+
+    // Stop 1000 is in Westlake Station (1003); routes 7 and E Line call.
+    let board = pocket.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
+    assert_eq!(
+        titles(&board),
+        [
+            "E Line detour",
+            "Stop closed",
+            "Elevator out",
+            "Snow routes"
+        ]
+    );
+    let detour = &board.alerts[0];
+    assert_eq!(detour.id, "detour");
+    assert_eq!(detour.body.as_deref(), Some("Buses use 4th Ave."));
+    assert_eq!(detour.url.as_deref(), Some("https://example.com/detour"));
+    // The alerts feed got the API key too.
+    let requests = lock(&server.requests);
+    let (_, headers) = requests.iter().find(|(p, _)| p == "/alerts.pb").unwrap();
+    assert!(headers.contains(&"x-api-key: k".into()));
+    drop(requests);
+
+    // Each of My Stops gets its own: 1001 isn't closed, nor in the station.
+    let boards = pocket
+        .arrivals_for_stops(vec!["1001".into(), "1000".into()], MONDAY_2PM, 35)
+        .unwrap();
+    assert_eq!(titles(&boards[0]), ["E Line detour", "Snow routes"]);
+    assert_eq!(boards[1].alerts, board.alerts);
+    // Rainier Beach, where the E Line doesn't go.
+    let south = pocket.arrivals("3000".into(), MONDAY_2PM, 35).unwrap();
+    assert_eq!(titles(&south), ["Snow routes"]);
+
+    // One download served them all, and serves the next two minutes.
+    assert_eq!(server.hits("/alerts.pb"), 1);
+
+    // A widget shows no alerts, so it doesn't download them.
+    let widget = Pocket::reader(dir.path().join("data").to_str().unwrap().into(), None).unwrap();
+    let widget = widget.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
+    assert_eq!(widget.arrivals, board.arrivals);
+    assert_eq!(titles(&widget), [""; 0]);
+    assert_eq!(server.hits("/alerts.pb"), 1);
+
+    // In the rider's language, when the agency wrote it.
+    pocket.set_languages(vec!["es-MX".into(), "en".into()]);
+    let board = pocket.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
+    assert_eq!(board.alerts[0].title, "Desvío de la línea E");
+    assert_eq!(board.alerts[1].title, "Stop closed");
+
+    // Once it's over, the closure's alert goes.
+    let later = pocket
+        .arrivals("1000".into(), MONDAY_2PM + 7200, 35)
+        .unwrap();
+    assert!(!titles(&later).contains(&"Stop closed"), "{later:?}");
+}
+
+#[test]
+fn a_board_doesnt_wait_for_slow_alerts() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, config) = alerts_server();
+    // The alerts feed starts, then stalls for longer than a board waits.
+    server.reply(
+        "/alerts.pb",
+        Reply {
+            pieces: 2,
+            pause: Duration::from_secs(3),
+            ..Reply::ok(alerts_feed())
+        },
+    );
+    let pocket = open(&dir);
+    pocket.setup(config, quiet()).unwrap();
+    let asked = Instant::now();
+    let board = pocket.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
+    assert!(
+        asked.elapsed() < Duration::from_secs(2),
+        "{:?}",
+        asked.elapsed()
+    );
+    assert_eq!(board.realtime, RealtimeStatus::Available);
+    assert!(!board.arrivals.is_empty());
+    assert_eq!(titles(&board), [""; 0]);
+    // The download carries on, for the next board.
+    std::thread::sleep(Duration::from_secs(3));
+    let next = pocket.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
+    assert_eq!(titles(&next).len(), 4);
+    assert_eq!(server.hits("/alerts.pb"), 1);
+}
+
+#[test]
+fn alerts_that_cant_be_fetched_are_just_missing() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, config) = alerts_server();
+    let pocket = open(&dir);
+    for broken in [Reply::status(503), Reply::ok(b"<html>".to_vec())] {
+        server.reply("/alerts.pb", broken);
+        pocket.setup(config.clone(), quiet()).unwrap();
+        let board = pocket.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
+        assert_eq!(board.alerts, []);
+        // The buses and their predictions are as they'd be without.
+        assert_eq!(board.realtime, RealtimeStatus::Available);
+        assert!(!board.arrivals.is_empty());
+    }
+    // Alerts already showing stay through a fetch that fails.
+    server.reply("/alerts.pb", Reply::ok(alerts_feed()));
+    pocket.setup(config.clone(), quiet()).unwrap();
+    let board = pocket.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
+    assert_eq!(titles(&board).len(), 4);
+    server.reply("/alerts.pb", Reply::status(503));
+    pocket.alerts.expire();
+    let next = pocket.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
+    assert_eq!(next.alerts, board.alerts);
+    assert_eq!(server.hits("/alerts.pb"), 4);
+    // Though not the ones that have ended since.
+    let later = pocket
+        .arrivals("1000".into(), MONDAY_2PM + 2 * 3600, 35)
+        .unwrap();
+    assert!(
+        !titles(&later).contains(&"Stop closed"),
+        "{:?}",
+        titles(&later)
+    );
+
+    // An agency without alerts never asks for them.
+    let (server, config) = feed_server();
+    pocket.setup(config, quiet()).unwrap();
+    let board = pocket.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
+    assert_eq!(board.alerts, []);
+    assert_eq!(server.hits("/alerts.pb"), 0);
+}
+
+#[test]
+fn changing_agency_forgets_the_last_agencys_alerts() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_server, config) = alerts_server();
+    let pocket = open(&dir);
+    pocket.setup(config.clone(), quiet()).unwrap();
+    let board = pocket.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
+    assert!(!board.alerts.is_empty());
+    // The same schedule, set up again without an alerts link.
+    let without = FeedConfig {
+        alerts_url: Some("  ".into()),
+        ..config
+    };
+    let status = pocket.setup(without, quiet()).unwrap();
+    assert_eq!(status.config.alerts_url, None);
+    let board = pocket.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
+    assert_eq!(board.alerts, []);
+}
+
+#[test]
+fn an_alerts_link_that_isnt_one_fails_setup() {
+    let dir = tempfile::tempdir().unwrap();
+    let pocket = open(&dir);
+    let config = FeedConfig {
+        alerts_url: Some("alerts.pb".into()),
+        ..file_config(&dir)
+    };
+    assert!(matches!(
+        pocket.setup(config, quiet()),
+        Err(PocketError::InvalidUrl { .. })
+    ));
+    assert!(!pocket.is_set_up());
 }
 
 #[test]
@@ -474,6 +662,7 @@ fn update_now_skips_an_unchanged_schedule() {
     let config = FeedConfig {
         static_url: server.url("/gtfs.zip"),
         trip_updates_url: None,
+        alerts_url: None,
         headers: Vec::new(),
     };
     let first = pocket.setup(config.clone(), quiet()).unwrap();

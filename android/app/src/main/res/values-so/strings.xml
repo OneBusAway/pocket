@@ -19,6 +19,7 @@
     <string name="feeds_static_label">GTFS joogto ah (.zip)</string>
     <string name="feeds_realtime_header">Waqtiga dhabta ah (lagu talinayo)</string>
     <string name="feeds_trip_updates">Cusboonaysiinta Safarrada</string>
+    <string name="feeds_alerts">Digniinaha Adeegga</string>
     <string name="feeds_realtime_footer">Waqtiga dhabta ah la\'aantiis, OBA Pocket wuxuu muujiyaa oo kaliya wakhtiyada jadwalka.</string>
     <string name="feeds_key_header">Furaha API (ikhtiyaari)</string>
     <string name="feeds_key_name">Magaca furaha</string>
@@ -92,6 +93,9 @@
     <string name="my_stops_empty">Taabo joogsi kasta oo khariidadda ku yaal si aad u aragto goorta uu yimaado baska xiga. Keydi kuwa aad raacdo, halkan ayay kugu sugi doonaan.</string>
     <string name="show_stops_near_me">Muuji Joogsiyada I Dhow</string>
     <string name="saved_stop_action">Joogsigan ku muuji khariidadda</string>
+    <string name="alert_label">Digniinta adeegga: %1$s</string>
+    <string name="alert_action">Muuji digniinta oo dhan</string>
+    <string name="more_information">Macluumaad Dheeraad ah</string>
     <string name="want_more_my_stops">Ma rabtaa qorsheynta safarka, khariidadaha baska ee tooska ah iyo digniinno?</string>
     <string name="want_more_link">Hel OneBusAway oo dhammaystiran</string>
     <string name="schedule_ran_out">Jadwalkan wuxuu dhammaaday %1$s, markaa waqtiyadu way khaldanaan karaan. Ku cusboonaysii Dejinta.</string>

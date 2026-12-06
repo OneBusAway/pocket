@@ -19,6 +19,7 @@
     <string name="feeds_static_label">Statyczny GTFS (.zip)</string>
     <string name="feeds_realtime_header">Czas rzeczywisty (zalecane)</string>
     <string name="feeds_trip_updates">Aktualizacje kursów (Trip Updates)</string>
+    <string name="feeds_alerts">Komunikaty o utrudnieniach</string>
     <string name="feeds_realtime_footer">Bez danych w czasie rzeczywistym OBA Pocket pokazuje tylko godziny z rozkładu.</string>
     <string name="feeds_key_header">Klucz API (opcjonalnie)</string>
     <string name="feeds_key_name">Nazwa klucza</string>
@@ -94,6 +95,9 @@
     <string name="my_stops_empty">Dotknij dowolnego przystanku na mapie, aby zobaczyć, kiedy przyjedzie najbliższy autobus. Zapisz te, z których korzystasz, a będą czekać na Ciebie tutaj.</string>
     <string name="show_stops_near_me">Pokaż przystanki w pobliżu</string>
     <string name="saved_stop_action">Pokaż ten przystanek na mapie</string>
+    <string name="alert_label">Komunikat o utrudnieniach: %1$s</string>
+    <string name="alert_action">Pokaż cały komunikat</string>
+    <string name="more_information">Więcej informacji</string>
     <string name="want_more_my_stops">Chcesz planować podróże, widzieć autobusy na mapie na żywo i dostawać alerty?</string>
     <string name="want_more_link">Pobierz pełną wersję OneBusAway</string>
     <string name="schedule_ran_out">Ten rozkład skończył się %1$s, więc godziny mogą być błędne. Zaktualizuj go w Ustawieniach.</string>

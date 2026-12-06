@@ -19,6 +19,7 @@
     <string name="feeds_static_label">GTFS estático (.zip)</string>
     <string name="feeds_realtime_header">Tempo real (recomendado)</string>
     <string name="feeds_trip_updates">Atualizações de viagem (Trip Updates)</string>
+    <string name="feeds_alerts">Alertas de serviço</string>
     <string name="feeds_realtime_footer">Sem tempo real, o OBA Pocket mostra apenas os horários programados.</string>
     <string name="feeds_key_header">Chave de API (opcional)</string>
     <string name="feeds_key_name">Nome da chave</string>
@@ -93,6 +94,9 @@
     <string name="my_stops_empty">Toque em qualquer parada no mapa para ver quando chega o próximo ônibus. Salve as que você usa e elas ficarão aqui esperando por você.</string>
     <string name="show_stops_near_me">Mostrar paradas perto de mim</string>
     <string name="saved_stop_action">Ver esta parada no mapa</string>
+    <string name="alert_label">Alerta de serviço: %1$s</string>
+    <string name="alert_action">Mostrar o alerta completo</string>
+    <string name="more_information">Mais informações</string>
     <string name="want_more_my_stops">Quer planejamento de viagem, mapas de ônibus em tempo real e alertas?</string>
     <string name="want_more_link">Obter o OneBusAway completo</string>
     <string name="schedule_ran_out">Este horário terminou em %1$s, então os horários podem estar errados. Atualize-o em Ajustes.</string>

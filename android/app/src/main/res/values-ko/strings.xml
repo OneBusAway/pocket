@@ -19,6 +19,7 @@
     <string name="feeds_static_label">정적 GTFS(.zip)</string>
     <string name="feeds_realtime_header">실시간(권장)</string>
     <string name="feeds_trip_updates">운행 업데이트(Trip Updates)</string>
+    <string name="feeds_alerts">서비스 알림</string>
     <string name="feeds_realtime_footer">실시간 정보가 없으면 OBA Pocket은 시간표 기준 시간만 표시합니다.</string>
     <string name="feeds_key_header">API 키(선택 사항)</string>
     <string name="feeds_key_name">키 이름</string>
@@ -91,6 +92,9 @@
     <string name="my_stops_empty">지도에서 정류장을 누르면 다음 버스가 언제 오는지 볼 수 있습니다. 자주 이용하는 정류장을 저장하면 여기에 표시됩니다.</string>
     <string name="show_stops_near_me">주변 정류장 보기</string>
     <string name="saved_stop_action">이 정류장을 지도에서 보기</string>
+    <string name="alert_label">서비스 알림: %1$s</string>
+    <string name="alert_action">알림 전체 보기</string>
+    <string name="more_information">자세한 정보</string>
     <string name="want_more_my_stops">경로 계획, 실시간 버스 지도, 알림이 필요하세요?</string>
     <string name="want_more_link">OneBusAway 정식 앱 받기</string>
     <string name="schedule_ran_out">이 시간표는 %1$s에 끝나서 시간이 틀릴 수 있습니다. 설정에서 업데이트하세요.</string>

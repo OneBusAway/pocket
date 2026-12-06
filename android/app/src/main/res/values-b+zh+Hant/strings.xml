@@ -19,6 +19,7 @@
     <string name="feeds_static_label">靜態 GTFS (.zip)</string>
     <string name="feeds_realtime_header">即時資料（建議）</string>
     <string name="feeds_trip_updates">班次更新（Trip Updates）</string>
+    <string name="feeds_alerts">服務提醒</string>
     <string name="feeds_realtime_footer">沒有即時資料時，OBA Pocket 只會顯示預定時間。</string>
     <string name="feeds_key_header">API 金鑰（選填）</string>
     <string name="feeds_key_name">金鑰名稱</string>
@@ -91,6 +92,9 @@
     <string name="my_stops_empty">點一下地圖上的任一站牌，即可查看下一班車何時到站。儲存您常搭車的站牌，它們會在這裡等您。</string>
     <string name="show_stops_near_me">顯示我附近的站牌</string>
     <string name="saved_stop_action">在地圖上顯示此站牌</string>
+    <string name="alert_label">服務提醒：%1$s</string>
+    <string name="alert_action">顯示完整提醒</string>
+    <string name="more_information">更多資訊</string>
     <string name="want_more_my_stops">想要行程規劃、即時公車地圖和通知嗎？</string>
     <string name="want_more_link">取得完整版 OneBusAway</string>
     <string name="schedule_ran_out">此時刻表已於%1$s到期，時間可能不準確。請在「設定」中更新。</string>

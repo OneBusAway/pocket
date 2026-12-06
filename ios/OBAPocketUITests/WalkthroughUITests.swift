@@ -34,6 +34,8 @@ final class WalkthroughUITests: XCTestCase {
         // The selected stop, its pin selected.
         XCTAssertTrue(app.staticTexts["Eastbound · Stop 1108"].waitForExistence(timeout: 5))
         XCTAssertTrue(pin.isSelected)
+        // The stop's service alert, above its buses.
+        XCTAssertEqual(app.buttons["alert-demo"].label, "Service alert: Route 11 is on detour near E Madison St")
         let capitolHill = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH '10 to Capitol Hill, in 4 minutes'")).firstMatch
         XCTAssertTrue(capitolHill.waitForExistence(timeout: 5))
         app.buttons["Save Stop"].tap()
@@ -57,6 +59,8 @@ final class WalkthroughUITests: XCTestCase {
         app.buttons["Close"].tap()
         XCTAssertTrue(app.staticTexts["Pike St & 4th Ave"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["None saved yet"].exists)
+        // With its alert, in a line.
+        XCTAssertTrue(app.buttons["saved-stop-1108"].label.contains("Service alert: Route 11 is on detour near E Madison St"))
         // Its pin no longer selected, still saved.
         XCTAssertFalse(pin.isSelected)
         XCTAssertEqual(pin.value as? String, "Eastbound · Stop 1108, saved")
@@ -181,6 +185,13 @@ final class WalkthroughUITests: XCTestCase {
         // off at its bottom edge (see isKnownFalsePositive).
         pullPanelUp(by: save, in: app)
         try audit(app, "Selected stop")
+        // Its service alert, in full.
+        reveal(app.buttons["alert-demo"], in: app).tap()
+        let alertDone = app.buttons["alert-done"]
+        XCTAssertTrue(alertDone.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["alert-link"].exists)
+        try audit(app, "Service alert")
+        alertDone.tap()
         reveal(save, in: app).tap()
         XCTAssertTrue(save.isSelected)
 
@@ -236,10 +247,11 @@ final class WalkthroughUITests: XCTestCase {
         let header = [app.buttons["my-stops"], app.buttons["close-stop"]].first { $0.exists }
         let places = Places(
             navigationBars: app.navigationBars.allElementsBoundByIndex.map(\.frame),
-            barButtons: ["settings-done", "feeds-cancel"].map { app.buttons[$0] }.filter(\.exists).map(\.frame),
+            barButtons: ["settings-done", "feeds-cancel", "alert-done"].map { app.buttons[$0] }.filter(\.exists).map(\.frame),
             window: window,
             isSelectedStop: screen.hasPrefix("Selected stop"),
-            showsMap: screen == "Map" || screen == "My Stops" || screen.hasPrefix("Selected stop"),
+            // A service alert's sheet covers half the screen: the map is above it.
+            showsMap: screen == "Map" || screen == "My Stops" || screen.hasPrefix("Selected stop") || screen == "Service alert",
             isForm: screen == "Settings" || screen == "Your Agency's Feeds",
             panel: header.map { CGRect(x: window.minX, y: $0.frame.minY - 30, width: window.width, height: window.maxY - $0.frame.minY + 30) }
         )
@@ -271,7 +283,7 @@ final class WalkthroughUITests: XCTestCase {
     private struct Places {
         let navigationBars: [CGRect]
         /// The app's own buttons in navigation bars (Settings' Done, the
-        /// feed form's Cancel).
+        /// feed form's Cancel, a service alert's Done).
         let barButtons: [CGRect]
         let window: CGRect
         /// A stop's buses in the panel under the map.
@@ -315,7 +327,7 @@ final class WalkthroughUITests: XCTestCase {
         // The audit has sampled the bar's Liquid Glass behind its buttons
         // and reported black-on-near-white text (Cancel) as failing
         // contrast; checked by eye in screenshots, in light, dark and
-        // Increase Contrast. Only the app's own two bar buttons, or their
+        // Increase Contrast. Only the app’s own bar buttons, or their
         // text, matched by where they are (the audit may report the label
         // without the button's identifier): anything else in a bar is still
         // checked. Not reported on the iOS 27.2 simulator; drop it once CI's

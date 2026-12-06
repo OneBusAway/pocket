@@ -35,8 +35,14 @@ pub struct FeedConfig {
     pub static_url: String,
     /// GTFS-Realtime Trip Updates, for predicted times.
     pub trip_updates_url: Option<String>,
-    /// Sent with every request to the feeds above.
+    /// Sent with every request to these feeds.
     pub headers: Vec<Header>,
+    /// GTFS-Realtime Service Alerts: detours, closed stops, and the like.
+    /// Last, and optional to give, so code written before it existed still
+    /// builds a `FeedConfig`.
+    #[serde(default)]
+    #[uniffi(default = None)]
+    pub alerts_url: Option<String>,
 }
 
 /// King County Metro (Seattle), the preset on the Welcome screen.
@@ -47,7 +53,27 @@ pub fn seattle_preset() -> FeedConfig {
         trip_updates_url: Some(
             "https://s3.amazonaws.com/kcm-alerts-realtime-prod/tripupdates.pb".into(),
         ),
+        alerts_url: Some("https://s3.amazonaws.com/kcm-alerts-realtime-prod/alerts.pb".into()),
         headers: Vec::new(),
+    }
+}
+
+impl FeedConfig {
+    /// The preset as it was saved before it had a Service Alerts link:
+    /// those riders get the link without setting up again. Only for links
+    /// saved before there was one to give: a rider who since left it blank
+    /// meant to.
+    fn with_the_presets_alerts(self) -> FeedConfig {
+        let preset = seattle_preset();
+        let saved_before_alerts = FeedConfig {
+            alerts_url: None,
+            ..preset.clone()
+        };
+        if self == saved_before_alerts {
+            preset
+        } else {
+            self
+        }
     }
 }
 
@@ -179,7 +205,12 @@ impl State {
     /// The state in `text` (`state.json`'s bytes), with its headers'
     /// values from `secrets`.
     pub fn parse(text: &[u8], secrets: Option<&dyn SecretStore>) -> Result<State, NoState> {
-        let mut state: State = serde_json::from_slice(text).map_err(|_| NoState::Mismatched)?;
+        let saved: serde_json::Value =
+            serde_json::from_slice(text).map_err(|_| NoState::Mismatched)?;
+        let saved_before_alerts = saved
+            .get("config")
+            .is_some_and(|config| config.get("alerts_url").is_none());
+        let mut state: State = serde_json::from_value(saved).map_err(|_| NoState::Mismatched)?;
         if state.secret_headers {
             // A locked phone's Keychain can't be read: try again later. With
             // no store at all, the keys never can be.
@@ -202,6 +233,9 @@ impl State {
                 header.value = value;
             }
         }
+        if saved_before_alerts {
+            state.config = state.config.with_the_presets_alerts();
+        }
         Ok(state)
     }
 
@@ -215,10 +249,17 @@ impl State {
     /// field by field, so adding to or dropping from `FeedConfig` doesn't
     /// orphan keys already saved. A new link that gets the headers belongs
     /// here too (which does orphan them: the store holds this exact string).
+    /// The Service Alerts link, added later, is named only when there is
+    /// one, so keys saved before it still belong to their links.
     fn owner(&self) -> Option<String> {
         let c = &self.config;
         let names: Vec<&str> = c.headers.iter().map(|h| h.name.as_str()).collect();
-        serde_json::to_string(&(&c.static_url, &c.trip_updates_url, names, &self.source_hash)).ok()
+        let before_alerts = (&c.static_url, &c.trip_updates_url, names, &self.source_hash);
+        match &c.alerts_url {
+            None => serde_json::to_string(&before_alerts),
+            Some(alerts) => serde_json::to_string(&(before_alerts, alerts)),
+        }
+        .ok()
     }
 
     /// True if this state's headers were loaded from `state.json` but
@@ -336,6 +377,68 @@ mod tests {
         };
         state.save(dir.path(), None).unwrap();
         assert_eq!(State::load(dir.path(), None), Some(state));
+    }
+
+    #[test]
+    fn the_preset_saved_before_it_had_alerts_gets_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = |config| State {
+            config,
+            last_realtime: None,
+            source_hash: None,
+            secret_headers: false,
+            schedule_validators: Validators::default(),
+            db_file: None,
+        };
+        let before = FeedConfig {
+            alerts_url: None,
+            ..seattle_preset()
+        };
+        // As the version before alerts wrote it: no such field.
+        let save_as_before = |config: &FeedConfig| {
+            state(config.clone()).save(dir.path(), None).unwrap();
+            let path = State::path(dir.path());
+            let mut file: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            let had = file["config"].as_object_mut().unwrap().remove("alerts_url");
+            assert_eq!(had, Some(serde_json::Value::Null));
+            std::fs::write(&path, file.to_string()).unwrap();
+        };
+        save_as_before(&before);
+        let loaded = State::load(dir.path(), None).unwrap();
+        assert_eq!(loaded.config, seattle_preset());
+        // Another agency's links without alerts stay without.
+        let other = FeedConfig {
+            static_url: "https://example.com/gtfs.zip".into(),
+            ..before.clone()
+        };
+        save_as_before(&other);
+        assert_eq!(State::load(dir.path(), None).unwrap().config, other);
+        // And so do the preset's own, set up since by a rider who left
+        // Service Alerts blank.
+        state(before.clone()).save(dir.path(), None).unwrap();
+        assert_eq!(State::load(dir.path(), None).unwrap().config, before);
+    }
+
+    #[test]
+    fn keys_for_links_with_alerts_name_the_alerts_link_too() {
+        // The alerts feed gets the keys, so they belong to that link as
+        // well. Links without one keep the owner they had before it
+        // existed: `keys_still_load_when_state_json_gains_or_loses_a_field`
+        // pins that.
+        let dir = tempfile::tempdir().unwrap();
+        let store = MemStore::default();
+        with_key().save(dir.path(), Some(&store)).unwrap();
+        let saved: SavedValues =
+            serde_json::from_str(&store.get(HEADER_VALUES.into()).unwrap().unwrap()).unwrap();
+        assert_eq!(
+            saved.owner,
+            r#"[["https://metro.kingcounty.gov/GTFS/google_transit.zip","https://s3.amazonaws.com/kcm-alerts-realtime-prod/tripupdates.pb",["x-api-key"],"abc"],"https://s3.amazonaws.com/kcm-alerts-realtime-prod/alerts.pb"]"#
+        );
+        assert_eq!(
+            State::load(dir.path(), Some(&store)).map(|s| s.config),
+            Some(with_key().config)
+        );
     }
 
     fn with_key() -> State {
@@ -491,7 +594,10 @@ mod tests {
     fn keys_still_load_when_state_json_gains_or_loses_a_field() {
         let dir = tempfile::tempdir().unwrap();
         let store = MemStore::default();
-        with_key().save(dir.path(), Some(&store)).unwrap();
+        // Links from before there was a Service Alerts link.
+        let mut state = with_key();
+        state.config.alerts_url = None;
+        state.save(dir.path(), Some(&store)).unwrap();
         // As if written by a version with another field in its links.
         let path = State::path(dir.path());
         let mut json: serde_json::Value =
@@ -500,7 +606,7 @@ mod tests {
         std::fs::write(&path, json.to_string()).unwrap();
         assert_eq!(
             State::load(dir.path(), Some(&store)).map(|s| s.config),
-            Some(with_key().config)
+            Some(state.config)
         );
         // serde drops the unknown field before `owner` runs, so the load
         // above passes whatever `owner` serializes. Pin its format too:

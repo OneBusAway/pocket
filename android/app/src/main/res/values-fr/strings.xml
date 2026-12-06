@@ -19,6 +19,7 @@
     <string name="feeds_static_label">GTFS statique (.zip)</string>
     <string name="feeds_realtime_header">Temps réel (recommandé)</string>
     <string name="feeds_trip_updates">Mises à jour des trajets</string>
+    <string name="feeds_alerts">Alertes de service</string>
     <string name="feeds_realtime_footer">Sans temps réel, OBA Pocket n’affiche que les horaires prévus.</string>
     <string name="feeds_key_header">Clé API (facultative)</string>
     <string name="feeds_key_name">Nom de la clé</string>
@@ -93,6 +94,9 @@
     <string name="my_stops_empty">Touchez un arrêt sur la carte pour voir quand passe son prochain bus. Enregistrez ceux que vous utilisez : ils vous attendront ici.</string>
     <string name="show_stops_near_me">Afficher les arrêts proches</string>
     <string name="saved_stop_action">Afficher cet arrêt sur la carte</string>
+    <string name="alert_label">Alerte de service : %1$s</string>
+    <string name="alert_action">Afficher l’alerte en entier</string>
+    <string name="more_information">Plus d’informations</string>
     <string name="want_more_my_stops">Envie de calculer vos itinéraires, de suivre les bus en temps réel et de recevoir des alertes ?</string>
     <string name="want_more_link">Obtenir l’app OneBusAway complète</string>
     <string name="schedule_ran_out">Ces horaires ont pris fin le %1$s : les heures peuvent être fausses. Mettez-les à jour dans Réglages.</string>

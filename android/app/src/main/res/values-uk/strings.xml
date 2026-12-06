@@ -19,6 +19,7 @@
     <string name="feeds_static_label">Статичний GTFS (.zip)</string>
     <string name="feeds_realtime_header">Реальний час (рекомендовано)</string>
     <string name="feeds_trip_updates">Оновлення рейсів (Trip Updates)</string>
+    <string name="feeds_alerts">Сповіщення про зміни в русі</string>
     <string name="feeds_realtime_footer">Без даних у реальному часі OBA Pocket показує лише час за розкладом.</string>
     <string name="feeds_key_header">Ключ API (необов’язково)</string>
     <string name="feeds_key_name">Назва ключа</string>
@@ -94,6 +95,9 @@
     <string name="my_stops_empty">Натисніть будь-яку зупинку на карті, щоб побачити, коли прийде наступний автобус. Збережіть ті, якими користуєтеся, і вони чекатимуть на вас тут.</string>
     <string name="show_stops_near_me">Показати зупинки поруч</string>
     <string name="saved_stop_action">Показати цю зупинку на карті</string>
+    <string name="alert_label">Сповіщення про зміни в русі: %1$s</string>
+    <string name="alert_action">Показати сповіщення повністю</string>
+    <string name="more_information">Докладніше</string>
     <string name="want_more_my_stops">Потрібні планування поїздок, карти автобусів онлайн і сповіщення?</string>
     <string name="want_more_link">Отримати повну версію OneBusAway</string>
     <string name="schedule_ran_out">Цей розклад закінчився %1$s, тож час може бути неправильним. Оновіть його в Налаштуваннях.</string>

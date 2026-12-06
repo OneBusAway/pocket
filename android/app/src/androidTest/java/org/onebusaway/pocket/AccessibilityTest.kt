@@ -85,6 +85,11 @@ class AccessibilityTest {
         rule.onNodeWithTag("result-431").performClick()
         rule.waitForTag("arrival-row")
         checkScreen("Stop")
+        // Its service alert, in full.
+        rule.onNodeWithTag("alert-demo").performClick()
+        rule.waitForTag("alert-done")
+        checkScreen("Service alert")
+        rule.onNodeWithTag("alert-done").performClick()
 
         // Each bus is one sentence: route, destination, and when.
         val rows = rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.TestTag, "arrival-row")).fetchSemanticsNodes()

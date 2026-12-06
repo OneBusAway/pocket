@@ -19,6 +19,7 @@
     <string name="feeds_static_label">GTFS ثابت (.zip)</string>
     <string name="feeds_realtime_header">لحظه‌ای (توصیه‌شده)</string>
     <string name="feeds_trip_updates">به‌روزرسانی سفرها</string>
+    <string name="feeds_alerts">هشدارهای خدمات</string>
     <string name="feeds_realtime_footer">بدون اطلاعات لحظه‌ای، OBA Pocket فقط زمان‌های برنامه‌ریزی شده را نشان می‌دهد.</string>
     <string name="feeds_key_header">کلید API (اختیاری)</string>
     <string name="feeds_key_name">نام کلید</string>
@@ -92,6 +93,9 @@
     <string name="my_stops_empty">روی هر ایستگاهی در نقشه ضربه بزنید تا ببینید اتوبوس بعدی آن کی می‌رسد. ایستگاه‌هایی را که استفاده می‌کنید ذخیره کنید تا اینجا منتظرتان باشند.</string>
     <string name="show_stops_near_me">نمایش ایستگاه‌های نزدیک من</string>
     <string name="saved_stop_action">نمایش این ایستگاه روی نقشه</string>
+    <string name="alert_label">هشدار خدمات: %1$s</string>
+    <string name="alert_action">نمایش کل هشدار</string>
+    <string name="more_information">اطلاعات بیشتر</string>
     <string name="want_more_my_stops">برنامه‌ریزی سفر، نقشه لحظه‌ای اتوبوس‌ها و هشدارها می‌خواهید؟</string>
     <string name="want_more_link">دریافت نسخه کامل OneBusAway</string>
     <string name="schedule_ran_out">این جدول زمانی در %1$s تمام شد، پس ممکن است زمان‌ها درست نباشند. آن را در تنظیمات به‌روز کنید.</string>

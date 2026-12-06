@@ -57,12 +57,14 @@ final class LivePocketService: PocketService {
             sharedDir: shared.path(percentEncoded: false),
             secrets: Self.keychain
         )
+        pocket.setLanguages(languages: Locale.preferredLanguages)
     }
 
     /// The widget's: reads the schedule in `shared`, never writing or
     /// locking anything there. Make a new one to see an update.
     init(readingFrom shared: URL) throws {
         pocket = try Pocket.reader(sharedDir: shared.path(percentEncoded: false), secrets: Self.keychain)
+        pocket.setLanguages(languages: Locale.preferredLanguages)
     }
 
     @concurrent func setupState() async -> SetupState { pocket.setupState() }

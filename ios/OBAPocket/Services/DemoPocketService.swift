@@ -51,6 +51,16 @@ final class DemoPocketService: PocketService {
         ]),
     ]
 
+    /// A made-up detour at Pike St & 4th Ave, in the agency's words.
+    private static let alerts: [String: [AlertItem]] = [
+        "1108": [AlertItem(
+            id: "demo",
+            title: "Route 11 is on detour near E Madison St",
+            body: "Until further notice, Route 11 buses toward Madison Park use E Union St between 12th Ave and 14th Ave. Board at the stop on E Union St & 13th Ave.",
+            url: "https://onebusaway.org"
+        )],
+    ]
+
     /// Two months from today, so the made-up schedule never runs out.
     private static func demoLastServiceDate() -> Int64 {
         ScheduleAge.dateKey(.now.addingTimeInterval(60 * 86_400), in: Calendar(identifier: .gregorian))
@@ -132,7 +142,8 @@ final class DemoPocketService: PocketService {
         return StopArrivals(
             stopId: stop.id, stopName: stop.name, stopCode: stop.code, direction: stop.direction,
             arrivals: DemoSeattle.arrivals(buses, now: now),
-            realtime: .available
+            realtime: .available,
+            alerts: Self.alerts[stop.id] ?? []
         )
     }
 

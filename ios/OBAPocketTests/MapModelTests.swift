@@ -277,6 +277,27 @@ struct MapModelTests {
         #expect(map.selectedRealtimeNote == nil)
     }
 
+    @Test func theSelectedStopShowsItsAlertsUntilItsClosed() async {
+        let detour = AlertItem(id: "a1", title: "E Line detour", body: "Buses use 4th Ave.", url: nil)
+        let closed = AlertItem(id: "a2", title: "Stop closed", body: nil, url: "https://example.org/closed")
+        service.state.withLock { $0.alerts["431"] = [detour, closed] }
+        let map = model()
+        map.select(pike)
+        await map.pendingSelection?.value
+        #expect(map.selectedAlerts == [detour, closed])
+        // The next refresh finds one over.
+        service.state.withLock { $0.alerts["431"] = [closed] }
+        await map.refresh()
+        #expect(map.selectedAlerts == [closed])
+        // Another stop doesn't start with this one's.
+        map.select(fourth)
+        #expect(map.selectedAlerts.isEmpty)
+        await map.pendingSelection?.value
+        #expect(map.selectedAlerts.isEmpty)
+        map.closeSelection()
+        #expect(map.selectedAlerts.isEmpty)
+    }
+
     @Test func withoutRealtimeTheSelectedStopSaysWhy() async {
         service.state.withLock {
             $0.arrivals["431"] = [item(minutes: 4)]
@@ -416,6 +437,20 @@ struct MapModelTests {
         await map.refreshBoard()
         #expect(map.board.first?.subtitle == "Southbound · Stop 431")
         #expect(service.state.withLock { $0.stopLookups }.isEmpty)
+    }
+
+    @Test func myStopsShowsAStopsFirstAlertInALine() async {
+        saved.toggle("431")
+        saved.toggle("1108")
+        service.state.withLock {
+            $0.alerts["431"] = [
+                AlertItem(id: "a1", title: "E Line detour", body: nil, url: nil),
+                AlertItem(id: "a2", title: "Stop closed", body: nil, url: nil),
+            ]
+        }
+        let map = model()
+        await map.refreshBoard()
+        #expect(map.board.map(\.alert) == ["E Line detour", nil])
     }
 
     @Test func savingAStopFetchesOnlyItAndUnsavingFetchesNothing() async {

@@ -19,6 +19,7 @@
     <string name="feeds_static_label">GTFS الثابت (.zip)</string>
     <string name="feeds_realtime_header">الوقت الحقيقي (موصى به)</string>
     <string name="feeds_trip_updates">تحديثات الرحلات</string>
+    <string name="feeds_alerts">تنبيهات الخدمة</string>
     <string name="feeds_realtime_footer">بدون البيانات في الوقت الحقيقي، يعرض OBA Pocket المواعيد المجدولة فقط.</string>
     <string name="feeds_key_header">مفتاح API (اختياري)</string>
     <string name="feeds_key_name">اسم المفتاح</string>
@@ -96,6 +97,9 @@
     <string name="my_stops_empty">اضغط على أي محطة في الخريطة لمعرفة موعد حافلتها التالية. احفظ المحطات التي تستخدمها، وستجدها هنا.</string>
     <string name="show_stops_near_me">عرض المحطات القريبة مني</string>
     <string name="saved_stop_action">اعرض هذه المحطة على الخريطة</string>
+    <string name="alert_label">تنبيه الخدمة: %1$s</string>
+    <string name="alert_action">عرض التنبيه كاملاً</string>
+    <string name="more_information">مزيد من المعلومات</string>
     <string name="want_more_my_stops">هل تريد تخطيط الرحلات وخرائط الحافلات المباشرة والتنبيهات؟</string>
     <string name="want_more_link">احصل على OneBusAway الكامل</string>
     <string name="schedule_ran_out">انتهى هذا الجدول في %1$s، لذا قد تكون الأوقات غير صحيحة. حدّثه في الإعدادات.</string>

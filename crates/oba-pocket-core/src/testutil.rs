@@ -160,11 +160,14 @@ pub mod rt {
     pub struct FeedEntity {
         #[prost(string, tag = "1")]
         pub id: String,
+        #[prost(bool, optional, tag = "2")]
+        pub is_deleted: Option<bool>,
         #[prost(message, optional, tag = "3")]
         pub trip_update: Option<TripUpdate>,
         #[prost(message, optional, tag = "4")]
         pub vehicle: Option<VehiclePosition>,
-        /// Stand-in for an Alert: opaque bytes the decoder must skip.
+        /// An encoded [`Alert`] ([`alert_entity`]), or any bytes for a decoder
+        /// that must skip it.
         #[prost(bytes = "vec", optional, tag = "5")]
         pub alert: Option<Vec<u8>>,
     }
@@ -250,6 +253,80 @@ pub mod rt {
         pub stop_id: Option<String>,
         #[prost(message, optional, tag = "8")]
         pub vehicle: Option<VehicleDescriptor>,
+    }
+
+    #[derive(Clone, PartialEq, prost::Message)]
+    pub struct Alert {
+        #[prost(message, repeated, tag = "1")]
+        pub active_period: Vec<TimeRange>,
+        #[prost(message, repeated, tag = "5")]
+        pub informed_entity: Vec<EntitySelector>,
+        #[prost(int32, optional, tag = "6")]
+        pub cause: Option<i32>,
+        #[prost(int32, optional, tag = "7")]
+        pub effect: Option<i32>,
+        #[prost(message, optional, tag = "8")]
+        pub url: Option<TranslatedString>,
+        #[prost(message, optional, tag = "10")]
+        pub header_text: Option<TranslatedString>,
+        #[prost(message, optional, tag = "11")]
+        pub description_text: Option<TranslatedString>,
+    }
+    #[derive(Clone, PartialEq, prost::Message)]
+    pub struct TimeRange {
+        #[prost(uint64, optional, tag = "1")]
+        pub start: Option<u64>,
+        #[prost(uint64, optional, tag = "2")]
+        pub end: Option<u64>,
+    }
+    #[derive(Clone, PartialEq, prost::Message)]
+    pub struct EntitySelector {
+        #[prost(string, optional, tag = "1")]
+        pub agency_id: Option<String>,
+        #[prost(string, optional, tag = "2")]
+        pub route_id: Option<String>,
+        #[prost(int32, optional, tag = "3")]
+        pub route_type: Option<i32>,
+        #[prost(message, optional, tag = "4")]
+        pub trip: Option<TripDescriptor>,
+        #[prost(string, optional, tag = "5")]
+        pub stop_id: Option<String>,
+        #[prost(uint32, optional, tag = "6")]
+        pub direction_id: Option<u32>,
+    }
+    #[derive(Clone, PartialEq, prost::Message)]
+    pub struct TranslatedString {
+        #[prost(message, repeated, tag = "1")]
+        pub translation: Vec<Translation>,
+    }
+    #[derive(Clone, PartialEq, prost::Message)]
+    pub struct Translation {
+        #[prost(string, tag = "1")]
+        pub text: String,
+        #[prost(string, optional, tag = "2")]
+        pub language: Option<String>,
+    }
+
+    /// A `TranslatedString` of (language, text) pairs; `""` is no language.
+    pub fn text(translations: &[(&str, &str)]) -> Option<TranslatedString> {
+        Some(TranslatedString {
+            translation: translations
+                .iter()
+                .map(|(language, text)| Translation {
+                    text: (*text).into(),
+                    language: (!language.is_empty()).then(|| (*language).into()),
+                })
+                .collect(),
+        })
+    }
+
+    pub fn alert_entity(id: &str, alert: Alert) -> FeedEntity {
+        use prost::Message;
+        FeedEntity {
+            id: id.into(),
+            alert: Some(alert.encode_to_vec()),
+            ..Default::default()
+        }
     }
 
     pub fn trip(id: &str, start_date: Option<&str>) -> TripDescriptor {

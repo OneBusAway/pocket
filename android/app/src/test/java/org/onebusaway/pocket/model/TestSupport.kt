@@ -7,6 +7,7 @@ import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlinx.coroutines.CompletableDeferred
 import org.onebusaway.pocket.R
+import org.onebusaway.pocket.core.AlertItem
 import org.onebusaway.pocket.core.ArrivalItem
 import org.onebusaway.pocket.core.ArrivalStatus
 import org.onebusaway.pocket.core.FeedConfig
@@ -125,6 +126,7 @@ class FakePocketService(stops: List<StopSummary> = emptyList(), setUp: Boolean =
     val searches = mutableListOf<String>()
     val arrivals = mutableMapOf<String, List<ArrivalItem>>()
     var realtime: RealtimeStatus = RealtimeStatus.Available
+    val alerts = mutableMapOf<String, List<AlertItem>>()
     val arrivalCalls = mutableListOf<String>()
     val multiArrivalCalls = mutableListOf<List<String>>()
     val stopLookups = mutableListOf<String>()
@@ -200,7 +202,7 @@ class FakePocketService(stops: List<StopSummary> = emptyList(), setUp: Boolean =
         failIfAsked()
         arrivalCalls += stopId
         val stop = stops.firstOrNull { it.id == stopId }
-        return StopArrivals(stopId, stop?.name ?: stopId, stop?.code, stop?.direction, arrivals[stopId].orEmpty(), realtime)
+        return StopArrivals(stopId, stop?.name ?: stopId, stop?.code, stop?.direction, arrivals[stopId].orEmpty(), realtime, alerts[stopId].orEmpty())
     }
 
     override suspend fun arrivals(stopIds: List<String>, now: Instant, windowMinutes: UInt): List<StopArrivals> {
@@ -209,7 +211,7 @@ class FakePocketService(stops: List<StopSummary> = emptyList(), setUp: Boolean =
         if (stopIds.any { it in failingStops }) throw org.onebusaway.pocket.core.PocketException.Storage("disk full")
         return stopIds.mapNotNull { id ->
             val stop = stops.firstOrNull { it.id == id } ?: return@mapNotNull null
-            StopArrivals(id, stop.name, stop.code, stop.direction, arrivals[id].orEmpty(), realtime)
+            StopArrivals(id, stop.name, stop.code, stop.direction, arrivals[id].orEmpty(), realtime, alerts[id].orEmpty())
         }
     }
 

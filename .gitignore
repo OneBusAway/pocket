@@ -21,3 +21,5 @@ xcuserdata/
 /android/build/
 /android/app/build/
 /android/local.properties
+# The Google Play upload key's passwords.
+/android/keystore.properties

@@ -19,6 +19,7 @@
     <string name="feeds_static_label">ቀዋሚ GTFS (.zip)</string>
     <string name="feeds_realtime_header">ብቐጥታ (ዝምከር)</string>
     <string name="feeds_trip_updates">ምምሕያሽ ጉዕዞታት</string>
+    <string name="feeds_alerts">መጠንቀቕታታት ኣገልግሎት</string>
     <string name="feeds_realtime_footer">ብዘይ ናይ ብቐጥታ ሓበሬታ፣ OBA Pocket ዝተመደበ ሰዓታት ጥራይ የርኢ።</string>
     <string name="feeds_key_header">API መፍትሕ (ኣማራጺ)</string>
     <string name="feeds_key_name">ስም መፍትሕ</string>
@@ -92,6 +93,9 @@
     <string name="my_stops_empty">ዝቕጽል ኣውቶቡስ መዓስ ከም ትመጽእ ንምርኣይ ኣብ ካርታ ዝኾነ መዕረፊ ጠውቕ። እትጥቀመሎም ዓቅቦም፣ ኣብዚ ክጽበዩኻ እዮም።</string>
     <string name="show_stops_near_me">ኣብ ጥቓይ ዘለዉ መዕረፍታት ኣርኢ</string>
     <string name="saved_stop_action">ነዚ መዕረፊ ኣብ ካርታ ኣርኢ</string>
+    <string name="alert_label">መጠንቀቕታ ኣገልግሎት፦ %1$s</string>
+    <string name="alert_action">ምሉእ መጠንቀቕታ ኣርኢ</string>
+    <string name="more_information">ተወሳኺ ሓበሬታ</string>
     <string name="want_more_my_stops">መደብ ጉዕዞ፣ ብቐጥታ ካርታ ኣውቶቡሳትን መጠንቀቕታታትን ትደሊ ዲኻ?</string>
     <string name="want_more_link">ምሉእ OneBusAway ርከብ</string>
     <string name="schedule_ran_out">እዚ ሰሌዳ ግዜ ብ%1$s ተወዲኡ እዩ፣ ስለዚ ሰዓታት ጌጋ ክኾኑ ይኽእሉ እዮም። ኣብ ቅጥዕታት ኣሐድሶ።</string>

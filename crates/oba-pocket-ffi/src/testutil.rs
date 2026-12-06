@@ -63,6 +63,54 @@ pub fn trip_updates() -> Vec<u8> {
     feed
 }
 
+/// The fixture feed's service alerts:
+///
+/// - `detour`: route 200 (the E Line), in English and Spanish, with a link;
+/// - `closed`: stop 1000, from an hour before [`MONDAY_2PM`] to an hour after;
+/// - `elevator`: Westlake Station (1003), stop 1000's station;
+/// - `snow`: all of agency 1;
+/// - `other-agency` and `elsewhere`: an agency and a route that don't run
+///   at any stop;
+/// - `over`: stop 1000, ended yesterday.
+pub fn alerts_feed() -> Vec<u8> {
+    use pb::Informed::{Agency, Route, Stop};
+    let mut feed = pb::header(MONDAY_2PM - 30);
+    let en = |text: &'static str| vec![("en", text)];
+    let alert = |id, informed, header: Vec<(&'static str, &'static str)>| pb::Alert {
+        id,
+        informed,
+        header,
+        ..Default::default()
+    };
+    let alerts = [
+        pb::Alert {
+            description: en("Buses use 4th Ave."),
+            url: en("https://example.com/detour"),
+            ..alert(
+                "detour",
+                vec![Route("200")],
+                vec![("en", "E Line detour"), ("es", "Desvío de la línea E")],
+            )
+        },
+        pb::Alert {
+            active: Some((MONDAY_2PM - 3600, MONDAY_2PM + 3600)),
+            ..alert("closed", vec![Stop("1000")], en("Stop closed"))
+        },
+        alert("elevator", vec![Stop("1003")], en("Elevator out")),
+        alert("snow", vec![Agency("1")], en("Snow routes")),
+        alert("other-agency", vec![Agency("2")], en("Ferries delayed")),
+        alert("elsewhere", vec![Route("999")], en("Route 999 canceled")),
+        pb::Alert {
+            active: Some((MONDAY_2PM - 2 * 86_400, MONDAY_2PM - 86_400)),
+            ..alert("over", vec![Stop("1000")], en("Parade reroute"))
+        },
+    ];
+    for alert in alerts {
+        feed.extend(alert.entity());
+    }
+    feed
+}
+
 /// The fixture feed, zipped.
 pub fn gtfs_zip() -> Vec<u8> {
     gtfs_zip_with(|_, body| body.to_owned())
@@ -297,6 +345,68 @@ mod pb {
         let mut out = Vec::new();
         field_bytes(2, &e, &mut out);
         out
+    }
+
+    /// What an alert is about: one field of an `EntitySelector`.
+    #[derive(Debug, Clone, Copy)]
+    pub enum Informed {
+        Agency(&'static str),
+        Route(&'static str),
+        Stop(&'static str),
+    }
+
+    /// An `Alert`, with its texts as (language, text) pairs.
+    #[derive(Debug, Default)]
+    pub struct Alert {
+        pub id: &'static str,
+        /// One `active_period`: (start, end).
+        pub active: Option<(i64, i64)>,
+        pub informed: Vec<Informed>,
+        pub header: Vec<(&'static str, &'static str)>,
+        pub description: Vec<(&'static str, &'static str)>,
+        pub url: Vec<(&'static str, &'static str)>,
+    }
+
+    impl Alert {
+        /// `FeedMessage.entity` (field 2) holding this alert (field 5).
+        pub fn entity(&self) -> Vec<u8> {
+            let mut alert = Vec::new();
+            if let Some((start, end)) = self.active {
+                let mut range = Vec::new();
+                field_varint(1, start as u64, &mut range);
+                field_varint(2, end as u64, &mut range);
+                field_bytes(1, &range, &mut alert);
+            }
+            for informed in &self.informed {
+                let (field, id) = match informed {
+                    Informed::Agency(id) => (1, id),
+                    Informed::Route(id) => (2, id),
+                    Informed::Stop(id) => (5, id),
+                };
+                let mut selector = Vec::new();
+                field_bytes(field, id.as_bytes(), &mut selector);
+                field_bytes(5, &selector, &mut alert);
+            }
+            for (field, text) in [(8, &self.url), (10, &self.header), (11, &self.description)] {
+                if text.is_empty() {
+                    continue;
+                }
+                let mut translated = Vec::new();
+                for (language, words) in text {
+                    let mut translation = Vec::new();
+                    field_bytes(1, words.as_bytes(), &mut translation);
+                    field_bytes(2, language.as_bytes(), &mut translation);
+                    field_bytes(1, &translation, &mut translated);
+                }
+                field_bytes(field, &translated, &mut alert);
+            }
+            let mut e = Vec::new();
+            field_bytes(1, self.id.as_bytes(), &mut e);
+            field_bytes(5, &alert, &mut e);
+            let mut out = Vec::new();
+            field_bytes(2, &e, &mut out);
+            out
+        }
     }
 
     /// A `TripUpdate` with a schedule relationship (3 = canceled) and

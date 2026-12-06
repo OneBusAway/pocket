@@ -19,6 +19,7 @@
     <string name="feeds_static_label">GTFS estatik (.zip)</string>
     <string name="feeds_realtime_header">Tan reyèl (rekòmande)</string>
     <string name="feeds_trip_updates">Mizajou Vwayaj</string>
+    <string name="feeds_alerts">Alèt Sèvis</string>
     <string name="feeds_realtime_footer">San tan reyèl, OBA Pocket montre sèlman lè pwograme yo.</string>
     <string name="feeds_key_header">Kle API (opsyonèl)</string>
     <string name="feeds_key_name">Non kle a</string>
@@ -91,6 +92,9 @@
     <string name="my_stops_empty">Peze nenpòt arè sou kat la pou wè ki lè pwochen bis li ap vini. Anrejistre arè ou itilize yo, epi y ap tann ou isit la.</string>
     <string name="show_stops_near_me">Montre Arè Toupre Mwen</string>
     <string name="saved_stop_action">Montre arè sa a sou kat la</string>
+    <string name="alert_label">Alèt sèvis: %1$s</string>
+    <string name="alert_action">Montre tout alèt la</string>
+    <string name="more_information">Plis Enfòmasyon</string>
     <string name="want_more_my_stops">Ou vle planifikasyon vwayaj, kat bis an tan reyèl ak alèt?</string>
     <string name="want_more_link">Jwenn OneBusAway konplè a</string>
     <string name="schedule_ran_out">Orè sa a te fini %1$s, kidonk lè yo ka pa bon. Mete l ajou nan Paramèt.</string>

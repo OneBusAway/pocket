@@ -127,7 +127,7 @@ struct SettingsView: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Done", comment: "Button: close Settings.")
+                        Text("Done", comment: "Button: close this screen (Settings, a service alert).")
                     }
                     .accessibilityIdentifier("settings-done")
                 }

@@ -10,10 +10,16 @@ struct BoardStop: Identifiable, Equatable {
     let title: String
     let subtitle: String
     let rows: [ArrivalRow]
+    /// A service alert for the stop or its buses, in a line (the first, if
+    /// there are several): opening the stop shows them all.
+    var alert: String?
     /// Saved, but no longer in the schedule: the card says so, with a
     /// button that removes it.
     var isGone = false
 }
+
+/// Shown in full one at a time, by its feed ID.
+extension AlertItem: @retroactive Identifiable {}
 
 /// The home screen: the stop map, search, the selected stop, and My Stops.
 @MainActor
@@ -67,6 +73,8 @@ final class MapModel {
     private(set) var selectedRealtimeNote: String?
     /// The selected stop's route shown, or `nil` for all.
     var selectedFilter: String?
+    /// Service alerts for the selected stop and its buses.
+    private(set) var selectedAlerts: [AlertItem] = []
 
     private(set) var board: [BoardStop] = []
     private(set) var boardStatus: String
@@ -341,6 +349,7 @@ final class MapModel {
         selectionProblem = nil
         selectedRealtimeNote = nil
         selectedFilter = nil
+        selectedAlerts = []
     }
 
     /// A saved stop tapped in My Stops: centre on it and select it.
@@ -395,6 +404,7 @@ final class MapModel {
         guard selected?.id == id, asOf >= selectionAsOf else { return }
         selectionAsOf = asOf
         selectedRows = board.arrivals.map(formatter.row)
+        selectedAlerts = board.alerts
         if let selectedFilter, !selectedRoutes.contains(selectedFilter) { self.selectedFilter = nil }
         if case let .unavailable(reason) = board.realtime {
             selectedRealtimeNote = realtimeProblem(reason, locale: locale)
@@ -550,7 +560,8 @@ final class MapModel {
             id: id,
             title: arrivals.stopName,
             subtitle: stopMeta(number: arrivals.stopCode ?? id, direction: arrivals.direction, locale: locale),
-            rows: arrivals.arrivals.map(formatter.row)
+            rows: arrivals.arrivals.map(formatter.row),
+            alert: arrivals.alerts.first?.title
         )
     }
 

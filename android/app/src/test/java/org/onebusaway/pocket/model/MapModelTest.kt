@@ -12,6 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.onebusaway.pocket.core.AlertItem
 import org.onebusaway.pocket.core.ArrivalStatus
 import org.onebusaway.pocket.core.MapRegion
 import org.onebusaway.pocket.core.PocketException
@@ -221,6 +222,38 @@ class MapModelTest {
         assertEquals("now", map.now.selectedRows!!.first().minutes)
         assertEquals("Southbound · Stop 431", map.selectedMeta())
         assertNull(map.now.selectedRealtimeNote)
+    }
+
+    @Test fun theSelectedStopShowsItsAlertsUntilItsClosed() = runTest {
+        val detour = AlertItem("a1", "E Line detour", "Buses use 4th Ave.", null)
+        val closed = AlertItem("a2", "Stop closed", null, "https://example.org/closed")
+        service.alerts["431"] = listOf(detour, closed)
+        val map = model()
+        map.select(pike)
+        advanceUntilIdle()
+        assertEquals(listOf(detour, closed), map.now.selectedAlerts)
+        // The next refresh finds one over.
+        service.alerts["431"] = listOf(closed)
+        map.refresh()
+        assertEquals(listOf(closed), map.now.selectedAlerts)
+        // Another stop doesn't start with this one's.
+        map.select(fourth)
+        assertEquals(emptyList<AlertItem>(), map.now.selectedAlerts)
+        advanceUntilIdle()
+        assertEquals(emptyList<AlertItem>(), map.now.selectedAlerts)
+        map.select(pike)
+        advanceUntilIdle()
+        map.closeSelection()
+        assertEquals(emptyList<AlertItem>(), map.now.selectedAlerts)
+    }
+
+    @Test fun myStopsShowsAStopsFirstAlertInALine() = runTest {
+        saved.toggle("431")
+        saved.toggle("1108")
+        service.alerts["431"] = listOf(AlertItem("a1", "E Line detour", null, null), AlertItem("a2", "Stop closed", null, null))
+        val map = model()
+        map.refreshBoard()
+        assertEquals(listOf("E Line detour", null), map.now.board.map { it.alert })
     }
 
     @Test fun withoutRealtimeTheSelectedStopSaysWhy() = runTest {

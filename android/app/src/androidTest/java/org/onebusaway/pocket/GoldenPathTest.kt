@@ -3,6 +3,7 @@ package org.onebusaway.pocket
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -47,6 +48,13 @@ class GoldenPathTest {
         rule.waitForTag("selected-stop-name")
         rule.onNodeWithTag("selected-stop-name").assertTextContains("3rd Ave & Pike St")
         rule.waitForTag("arrival-row")
+        // Its service alert, which opens in full.
+        rule.onNodeWithContentDescription("Service alert: Route 21 is on detour near 35th Ave SW").assertIsDisplayed()
+        rule.onNodeWithTag("alert-demo").performClick()
+        rule.waitForTag("alert-detail")
+        rule.onNodeWithText("Until further notice", substring = true).assertIsDisplayed()
+        rule.onNodeWithTag("alert-link").assertIsDisplayed()
+        rule.onNodeWithTag("alert-done").performClick()
         rule.onNodeWithTag("save-stop").performClick()
         rule.waitForIdle()
         assertEquals(listOf("431"), app.savedStops.ids.value)

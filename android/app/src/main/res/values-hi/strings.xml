@@ -19,6 +19,7 @@
     <string name="feeds_static_label">स्टैटिक GTFS (.zip)</string>
     <string name="feeds_realtime_header">वास्तविक समय (अनुशंसित)</string>
     <string name="feeds_trip_updates">यात्रा अपडेट</string>
+    <string name="feeds_alerts">सेवा अलर्ट</string>
     <string name="feeds_realtime_footer">वास्तविक समय के बिना, OBA Pocket सिर्फ़ निर्धारित समय दिखाता है।</string>
     <string name="feeds_key_header">API कुंजी (वैकल्पिक)</string>
     <string name="feeds_key_name">कुंजी का नाम</string>
@@ -92,6 +93,9 @@
     <string name="my_stops_empty">मानचित्र पर किसी भी स्टॉप पर टैप करके देखें कि उसकी अगली बस कब आएगी। जिन स्टॉप से आप सफ़र करते हैं उन्हें सहेजें, वे यहां आपका इंतज़ार करेंगे।</string>
     <string name="show_stops_near_me">मेरे पास के स्टॉप दिखाएं</string>
     <string name="saved_stop_action">इस स्टॉप को मानचित्र पर दिखाएं</string>
+    <string name="alert_label">सेवा अलर्ट: %1$s</string>
+    <string name="alert_action">पूरा अलर्ट दिखाएँ</string>
+    <string name="more_information">अधिक जानकारी</string>
     <string name="want_more_my_stops">यात्रा योजना, लाइव बस मानचित्र और अलर्ट चाहिए?</string>
     <string name="want_more_link">पूरा OneBusAway पाएं</string>
     <string name="schedule_ran_out">यह समय-सारणी %1$s को समाप्त हो गई, इसलिए समय गलत हो सकते हैं। इसे सेटिंग्स में अपडेट करें।</string>

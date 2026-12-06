@@ -35,6 +35,9 @@ interface PocketService {
     /** King County Metro (Seattle), the ready-made agency on Welcome. */
     fun seattlePreset(): FeedConfig
 
+    /** The rider's languages, most wanted first (BCP 47), for what the agency writes in several. */
+    fun setLanguages(tags: List<String>) {}
+
     suspend fun isSetUp(): Boolean
 
     suspend fun savedConfig(): FeedConfig?
@@ -71,6 +74,8 @@ interface PocketService {
 /** [PocketService] backed by the Rust core. Each call runs on [Dispatchers.IO], since [Pocket]'s methods block. */
 class LivePocketService(private val pocket: Pocket) : PocketService {
     override fun seattlePreset(): FeedConfig = org.onebusaway.pocket.core.seattlePreset()
+
+    override fun setLanguages(tags: List<String>) = pocket.setLanguages(tags)
 
     override suspend fun isSetUp(): Boolean = io { pocket.isSetUp() }
 

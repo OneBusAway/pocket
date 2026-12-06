@@ -19,6 +19,7 @@
     <string name="feeds_static_label">GTFS dhaabbataa (.zip)</string>
     <string name="feeds_realtime_header">Yeroo qabatamaa (ni gorfama)</string>
     <string name="feeds_trip_updates">Haaromsa Imalaa (Trip Updates)</string>
+    <string name="feeds_alerts">Akeekkachiisa Tajaajilaa</string>
     <string name="feeds_realtime_footer">Yeroo qabatamaa malee, OBA Pocket yeroo sagantaa\'e qofa agarsiisa.</string>
     <string name="feeds_key_header">Furtuu API (dirqama miti)</string>
     <string name="feeds_key_name">Maqaa furtuu</string>
@@ -92,6 +93,9 @@
     <string name="my_stops_empty">Yeroo awtobisiin itti aanu dhufu ilaaluuf dhaabbii kamiyyuu kaartaa irratti tuqi. Kanneen itti fayyadamtu olkaa\'i, as si eegu.</string>
     <string name="show_stops_near_me">Dhaabbiiwwan Natti Dhihoo Agarsiisi</string>
     <string name="saved_stop_action">Dhaabbii kana kaartaa irratti agarsiisi</string>
+    <string name="alert_label">Akeekkachiisa tajaajilaa: %1$s</string>
+    <string name="alert_action">Akeekkachiisa guutuu agarsiisi</string>
+    <string name="more_information">Odeeffannoo Dabalataa</string>
     <string name="want_more_my_stops">Karoora imalaa, kaartaa awtobisii yeroo qabatamaa fi beeksisa barbaaddaa?</string>
     <string name="want_more_link">OneBusAway guutuu argadhu</string>
     <string name="schedule_ran_out">Sagantaan kun %1$s irratti xumurameera, kanaaf saʼaatiin dogoggora taʼuu dandaʼa. Qindaa\'ina keessatti haaromsi.</string>

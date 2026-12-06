@@ -19,7 +19,9 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,15 +29,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -45,9 +54,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import org.onebusaway.pocket.R
+import org.onebusaway.pocket.core.AlertItem
 import org.onebusaway.pocket.core.StopSummary
 import org.onebusaway.pocket.model.ArrivalWindow
 import org.onebusaway.pocket.model.BoardStop
@@ -55,6 +66,7 @@ import org.onebusaway.pocket.model.MapModel
 import org.onebusaway.pocket.ui.PanelCard
 import org.onebusaway.pocket.ui.PrimaryButton
 import org.onebusaway.pocket.ui.isLargeText
+import org.onebusaway.pocket.ui.openLink
 import org.onebusaway.pocket.ui.theme.pocketColors
 
 /** The panel's header: always in sight, at the top of the panel. */
@@ -154,6 +166,7 @@ private fun BoardCard(stop: BoardStop, rows: List<org.onebusaway.pocket.model.Ar
             Column(Modifier.weight(1f)) {
                 Text(stop.title, style = MaterialTheme.typography.titleMedium)
                 Text(stop.subtitle, style = MaterialTheme.typography.bodySmall, color = pocketColors.secondaryText)
+                stop.alert?.let { AlertLine(it, maxLines = 2, modifier = Modifier.padding(top = 2.dp)) }
             }
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -255,13 +268,30 @@ private fun SaveStopButton(isSaved: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Keeps the alert being read when the activity is made again. Nothing saved: none was open. */
+private val AlertSaver = listSaver<AlertItem?, String?>(
+    save = { alert -> alert?.let { listOf(it.id, it.title, it.body, it.url) } ?: emptyList() },
+    restore = { saved ->
+        val id = saved.getOrNull(0)
+        val title = saved.getOrNull(1)
+        if (id == null || title == null) null else AlertItem(id, title, saved.getOrNull(2), saved.getOrNull(3))
+    },
+)
+
 /** Every bus in the next 35 minutes, for the stop the rider tapped. */
 @Composable
 fun SelectedStopContent(state: MapModel.State, onFilter: (String?) -> Unit, openSettings: () -> Unit, wantMore: () -> Unit) {
     val routes = state.selectedRoutes
     val rows = state.filteredSelectedRows
+    // Kept as it was opened, as on iPhone, and here rather than in the
+    // alerts' card: a refresh that drops the alert (or finds none at all,
+    // which takes the card away) mustn't close it while it's being read.
+    // Nor must turning the phone, which makes the activity again.
+    var readingAlert by rememberSaveable(stateSaver = AlertSaver) { mutableStateOf<AlertItem?>(null) }
+    readingAlert?.let { alert -> AlertDetail(alert) { readingAlert = null } }
     PanelColumn {
         state.scheduleNote?.let { ScheduleNote(it, openSettings) }
+        if (state.selectedAlerts.isNotEmpty()) AlertsCard(state.selectedAlerts) { readingAlert = it }
         if (routes.size > 1) RouteFilter(routes, state.selectedFilter, onFilter)
         PanelCard {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
@@ -302,6 +332,83 @@ fun SelectedStopContent(state: MapModel.State, onFilter: (String?) -> Unit, open
             WantMoreLink(R.string.want_more_stop, wantMore)
         }
     }
+}
+
+/** A service alert in a line: a warning sign and the agency's words. */
+@Composable
+private fun AlertLine(title: String, maxLines: Int, modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.alert_label, title)
+    Row(
+        modifier.clearAndSetSemantics { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Default.Warning, contentDescription = null, tint = pocketColors.early, modifier = Modifier.size(20.dp))
+        Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** The selected stop's service alerts, above its buses: each opens in full. */
+@Composable
+private fun AlertsCard(alerts: List<AlertItem>, read: (AlertItem) -> Unit) {
+    val action = stringResource(R.string.alert_action)
+    PanelCard {
+        alerts.forEachIndexed { index, alert ->
+            if (index > 0) HorizontalDivider()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(onClickLabel = action, role = Role.Button) { read(alert) }
+                    .testTag("alert-${alert.id}")
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AlertLine(alert.title, maxLines = 3, modifier = Modifier.weight(1f))
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = pocketColors.secondaryText,
+                )
+            }
+        }
+    }
+}
+
+/** A service alert in full: the agency's words, and its link for more. */
+@Composable
+private fun AlertDetail(alert: AlertItem, close: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = close,
+        modifier = Modifier.testTag("alert-detail"),
+        // Both in the part that scrolls: an agency may put the whole alert
+        // in its title, and Done must stay in reach.
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    alert.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+                alert.body?.let { Text(it) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = close, modifier = Modifier.testTag("alert-done")) { Text(stringResource(R.string.done)) }
+        },
+        dismissButton = alert.url?.let { url ->
+            {
+                TextButton(onClick = { context.openLink(url) }, modifier = Modifier.testTag("alert-link")) {
+                    Text(stringResource(R.string.more_information))
+                }
+            }
+        },
+    )
 }
 
 /** The panel's scrolling content, with the room under it the navigation bar takes. */

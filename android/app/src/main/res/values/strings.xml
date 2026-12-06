@@ -39,6 +39,8 @@
     <string name="feeds_static_label">Static GTFS (.zip)</string>
     <string name="feeds_realtime_header">Real-time (recommended)</string>
     <string name="feeds_trip_updates">Trip Updates</string>
+    <!-- Feed form field: the GTFS-realtime service alerts link (detours, closed stops). -->
+    <string name="feeds_alerts">Service Alerts</string>
     <string name="feeds_realtime_footer">Without real-time, OBA Pocket shows scheduled times only.</string>
     <string name="feeds_key_header">API key (optional)</string>
     <!-- The name of the HTTP header that carries an API key. -->
@@ -143,6 +145,12 @@
     <string name="my_stops_empty">Tap any stop on the map to see when its next bus comes. Save the ones you ride, and they’ll wait for you here.</string>
     <string name="show_stops_near_me">Show Stops Near Me</string>
     <string name="saved_stop_action">Show this stop on the map</string>
+    <!-- What TalkBack reads for a service alert. The variable is the alert, in the transit agency's words, such as "Stop closed for construction". -->
+    <string name="alert_label">Service alert: %1$s</string>
+    <!-- TalkBack: what tapping a service alert does. -->
+    <string name="alert_action">Show the whole alert</string>
+    <!-- Button under a service alert: opens the transit agency's web page about it. -->
+    <string name="more_information">More Information</string>
     <string name="want_more_my_stops">Want trip planning, live bus maps and alerts?</string>
     <string name="want_more_link">Get the full OneBusAway</string>
     <!-- On the map, once the downloaded schedule's last day has passed. The variable is a date, such as Nov 30. -->

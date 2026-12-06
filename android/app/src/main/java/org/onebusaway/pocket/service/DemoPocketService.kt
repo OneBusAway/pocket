@@ -3,6 +3,7 @@ package org.onebusaway.pocket.service
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlinx.coroutines.delay
+import org.onebusaway.pocket.core.AlertItem
 import org.onebusaway.pocket.core.ArrivalItem
 import org.onebusaway.pocket.core.ArrivalStatus
 import org.onebusaway.pocket.core.FeedConfig
@@ -90,6 +91,7 @@ class DemoPocketService(setUp: Boolean = false, private val stepDelayMs: Long = 
             stop.direction,
             buses.mapIndexed { index, bus -> item(bus, index, now) },
             RealtimeStatus.Available,
+            ALERTS[stop.id].orEmpty(),
         )
     }
 
@@ -107,6 +109,18 @@ class DemoPocketService(setUp: Boolean = false, private val stepDelayMs: Long = 
             emptyList(),
         )
         const val RAPID_RIDE = "B21E28"
+
+        /** A made-up detour at 3rd Ave & Pike St, in the agency's words. */
+        val ALERTS = mapOf(
+            "431" to listOf(
+                AlertItem(
+                    "demo",
+                    "Route 21 is on detour near 35th Ave SW",
+                    "Until further notice, Route 21 buses toward Westwood Village use SW Avalon Way between SW Genesee St and SW Alaska St. Board at the stop on SW Avalon Way & SW Yancy St.",
+                    "https://onebusaway.org",
+                ),
+            ),
+        )
 
         fun stop(id: String, name: String, lat: Double, lon: Double, direction: String, routes: List<String>) =
             StopSummary(id, id, name, lat, lon, direction, routes)

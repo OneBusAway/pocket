@@ -21,8 +21,10 @@ struct FeedFormTests {
         var form = FeedForm()
         form.staticURL = "metro.example.org/gtfs.zip"
         form.tripUpdatesURL = "ftp://example.org/tu.pb"
+        form.alertsURL = "alerts.pb"
         #expect(form.errors[.staticURL] == "Links start with https:// or http://.")
         #expect(form.errors[.tripUpdatesURL] == "Links start with https:// or http://.")
+        #expect(form.errors[.alertsURL] == "Links start with https:// or http://.")
         #expect(form.config == nil)
     }
 
@@ -36,6 +38,15 @@ struct FeedFormTests {
             tripUpdatesUrl: "https://metro.example.org/tu.pb",
             headers: []
         ))
+    }
+
+    @Test func theAlertsLinkIsOptional() {
+        var form = FeedForm()
+        form.staticURL = "https://metro.example.org/gtfs.zip"
+        #expect(form.config?.alertsUrl == nil)
+        form.alertsURL = " https://metro.example.org/alerts.pb "
+        #expect(form.errors.isEmpty)
+        #expect(form.config?.alertsUrl == "https://metro.example.org/alerts.pb")
     }
 
     @Test func anAPIKeyNeedsBothItsNameAndValue() {

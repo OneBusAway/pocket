@@ -19,6 +19,7 @@
     <string name="feeds_static_label">GTFS ແບບຄົງທີ່ (.zip)</string>
     <string name="feeds_realtime_header">ເວລາຈິງ (ແນະນຳ)</string>
     <string name="feeds_trip_updates">ອັບເດດການເດີນທາງ (Trip Updates)</string>
+    <string name="feeds_alerts">ການແຈ້ງເຕືອນການບໍລິການ</string>
     <string name="feeds_realtime_footer">ຖ້າບໍ່ມີເວລາຈິງ, OBA Pocket ຈະສະແດງແຕ່ເວລາຕາມກຳນົດເທົ່ານັ້ນ.</string>
     <string name="feeds_key_header">ກະແຈ API (ບໍ່ບັງຄັບ)</string>
     <string name="feeds_key_name">ຊື່ກະແຈ</string>
@@ -91,6 +92,9 @@
     <string name="my_stops_empty">ກົດປ້າຍໃດກໍໄດ້ເທິງແຜນທີ່ ເພື່ອເບິ່ງວ່າລົດເມຄັນຕໍ່ໄປຈະມາເມື່ອໃດ. ບັນທຶກປ້າຍທີ່ທ່ານຂີ່ປະຈຳ ແລ້ວມັນຈະສະແດງຢູ່ບ່ອນນີ້.</string>
     <string name="show_stops_near_me">ສະແດງປ້າຍໃກ້ຂ້ອຍ</string>
     <string name="saved_stop_action">ສະແດງປ້າຍນີ້ເທິງແຜນທີ່</string>
+    <string name="alert_label">ການແຈ້ງເຕືອນການບໍລິການ: %1$s</string>
+    <string name="alert_action">ສະແດງການແຈ້ງເຕືອນທັງໝົດ</string>
+    <string name="more_information">ຂໍ້ມູນເພີ່ມເຕີມ</string>
     <string name="want_more_my_stops">ຢາກໄດ້ການວາງແຜນການເດີນທາງ, ແຜນທີ່ລົດເມແບບເວລາຈິງ ແລະ ການແຈ້ງເຕືອນບໍ?</string>
     <string name="want_more_link">ຮັບ OneBusAway ສະບັບເຕັມ</string>
     <string name="schedule_ran_out">ຕາຕະລາງນີ້ໝົດອາຍຸແລ້ວເມື່ອ %1$s ດັ່ງນັ້ນເວລາອາດບໍ່ຖືກຕ້ອງ. ອັບເດດມັນໃນ ການຕັ້ງຄ່າ.</string>

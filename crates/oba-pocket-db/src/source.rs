@@ -10,6 +10,7 @@
 use std::collections::HashSet;
 use std::fmt::Write;
 
+use oba_pocket_core::alerts::Place;
 use oba_pocket_core::{Error as CoreError, GtfsSource, Index, StopFilter, build_index};
 use rusqlite::types::ValueRef;
 use rusqlite::{OptionalExtension, Row, params_from_iter};
@@ -53,6 +54,34 @@ impl FeedDb {
                 })
             })
             .optional()?)
+    }
+
+    /// The stop as service alerts see it: its station, and the agencies
+    /// whose routes call there. Empty for a stop that isn't in the feed.
+    pub fn alert_place(&self, stop_id: &str) -> Result<Place, Error> {
+        let station = self
+            .conn
+            .prepare_cached("SELECT parent_station FROM stops WHERE stop_id = ?1")?
+            .query_row([stop_id], |r| r.get::<_, Option<String>>(0))
+            .optional()?
+            .flatten()
+            .filter(|s| !s.is_empty());
+        let agencies = self
+            .conn
+            .prepare_cached(
+                "SELECT DISTINCT r.agency_id FROM stops s
+                 JOIN stop_routes sr ON sr.stop = s.id
+                 JOIN routes r ON r.id = sr.route
+                 WHERE s.stop_id = ?1 AND r.agency_id IS NOT NULL AND r.agency_id != ''
+                 ORDER BY r.agency_id",
+            )?
+            .query_map([stop_id], |r| r.get(0))?
+            .collect::<Result<_, _>>()?;
+        Ok(Place {
+            stop_id: stop_id.into(),
+            station,
+            agencies,
+        })
     }
 
     /// A compact index for `filters`, as
@@ -448,6 +477,23 @@ mod tests {
         let rt = Realtime::default();
         let found = arrivals(&ix, &rt, &q);
         assert_eq!(found[0].headsign, "Galaxy via 3rd");
+    }
+
+    #[test]
+    fn alert_place_has_the_stops_station_and_agencies() {
+        let (_dir, db) = fixture_db();
+        assert_eq!(
+            db.alert_place("1000").unwrap(),
+            Place {
+                stop_id: "1000".into(),
+                station: Some("1003".into()),
+                agencies: vec!["1".into()],
+            }
+        );
+        assert_eq!(db.alert_place("1001").unwrap().station, None);
+        // The station itself, where no route calls, and a stop not in the feed.
+        assert_eq!(db.alert_place("1003").unwrap(), Place::stop("1003"));
+        assert_eq!(db.alert_place("nowhere").unwrap(), Place::stop("nowhere"));
     }
 
     #[test]

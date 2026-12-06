@@ -110,7 +110,7 @@ The stop-plus-routes filter is the natural "taste" boundary.
 - Optional route filter per stop
 - Scheduled + real-time predictions, minutes away, early/late status
 - Canceled trips and skipped stops
-- Service alerts for saved stops/routes (later)
+- Service alerts for a stop and the routes that call there (phones: shown on the stop's panel and in My Stops)
 - Bring-your-own feed URLs, with an optional feed catalog for discovery
 
 ### Out of scope (point to a real OBA deployment)

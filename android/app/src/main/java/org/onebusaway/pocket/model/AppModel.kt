@@ -260,6 +260,9 @@ class AppModel(
         }
     }
 
+    /** The rider's languages, most wanted first (BCP 47): what service alerts are shown in. */
+    fun setLanguages(tags: List<String>) = service.setLanguages(tags)
+
     /**
      * The rider chose another language (or clock setting): text already
      * written in the old one (times, "2 minutes ago") is written again.

@@ -9,11 +9,12 @@ import org.onebusaway.pocket.core.Header
 data class FeedForm(
     val staticUrl: String = "",
     val tripUpdatesUrl: String = "",
+    val alertsUrl: String = "",
     val headerName: String = "",
     val headerValue: String = "",
 ) {
     /** In the form's order. */
-    enum class Field { StaticUrl, TripUpdatesUrl, HeaderName, HeaderValue }
+    enum class Field { StaticUrl, TripUpdatesUrl, AlertsUrl, HeaderName, HeaderValue }
 
     /** Each problem, by field, as a string resource. */
     val errors: Map<Field, Int>
@@ -26,6 +27,9 @@ data class FeedForm(
             }
             if (tripUpdatesUrl.isNotBlank() && !isWebAddress(tripUpdatesUrl)) {
                 errors[Field.TripUpdatesUrl] = R.string.feed_error_not_a_link
+            }
+            if (alertsUrl.isNotBlank() && !isWebAddress(alertsUrl)) {
+                errors[Field.AlertsUrl] = R.string.feed_error_not_a_link
             }
             val hasName = headerName.isNotBlank()
             val hasValue = headerValue.isNotBlank()
@@ -40,7 +44,7 @@ data class FeedForm(
             if (errors.isNotEmpty()) return null
             fun optional(link: String) = link.trim().ifEmpty { null }
             val headers = if (headerName.isBlank()) emptyList() else listOf(Header(headerName.trim(), headerValue.trim()))
-            return FeedConfig(staticUrl.trim(), optional(tripUpdatesUrl), headers)
+            return FeedConfig(staticUrl.trim(), optional(tripUpdatesUrl), headers, optional(alertsUrl))
         }
 
     private fun isWebAddress(text: String): Boolean {
