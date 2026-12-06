@@ -15,7 +15,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 use oba_pocket_core::display::{KEEP_PER_ROUTE, Snapshot};
 use oba_pocket_core::lcd::{self, Geometry};
@@ -137,6 +137,13 @@ fn run(cli: Cli) -> Result<()> {
         return run_db(command, &cli, &config, &cache_dir);
     }
 
+    // Before the schedule is downloaded: a parity check that doesn't know
+    // its agency shouldn't take a minute to say so.
+    let parity_target = match &cli.command {
+        Some(Command::Parity(args)) => Some(parity::Target::new(args, config.parity.as_ref())?),
+        _ => None,
+    };
+
     let filters: Vec<StopFilter> = config
         .stops
         .iter()
@@ -179,11 +186,19 @@ fn run(cli: Cli) -> Result<()> {
     if let Some(command) = &cli.command {
         let index = &schedule.index;
         let now = cli.now.unwrap_or_else(unix_now);
-        let realtime = fetch_realtime(&config, index);
+        let (realtime, failures) = realtime_feeds(&config, index);
         let per_stop = arrivals::for_stops(index, &realtime, now, window.0, window.1);
+        if matches!(command, Command::Parity(_)) && !failures.is_empty() {
+            // The schedule alone against the server's predictions would
+            // read as a prediction bug, or pass without checking one.
+            let why: Vec<String> = failures.iter().map(|f| format!("{f:#}")).collect();
+            bail!("parity needs the real-time feeds: {}", why.join("; "));
+        }
+        failures.iter().for_each(warn_no_realtime);
         match command {
             Command::Parity(args) => {
-                return parity::run(args, index, &filters, &per_stop, now, window);
+                let target = parity_target.as_ref().expect("resolved above");
+                return parity::run(args, target, index, &filters, &per_stop, now, window);
             }
             Command::Screen {
                 path,
@@ -341,7 +356,19 @@ fn board(
 /// Fetches and decodes the configured real-time feeds. Failures are reported
 /// and the board falls back to the schedule.
 fn fetch_realtime(config: &Config, index: &Index) -> Realtime {
+    let (rt, failures) = realtime_feeds(config, index);
+    failures.iter().for_each(warn_no_realtime);
+    rt
+}
+
+fn warn_no_realtime(failure: &anyhow::Error) {
+    eprintln!("warning: no real-time data, showing schedule: {failure:#}");
+}
+
+/// The configured real-time feeds, decoded, and why any of them couldn't be.
+fn realtime_feeds(config: &Config, index: &Index) -> (Realtime, Vec<anyhow::Error>) {
     let mut rt = Realtime::default();
+    let mut failures = Vec::new();
     let feeds = [&config.feeds.trip_updates, &config.feeds.vehicle_positions];
     for src in feeds.into_iter().flatten() {
         // Decode while downloading: the body is never held in memory whole.
@@ -351,11 +378,9 @@ fn fetch_realtime(config: &Config, index: &Index) -> Realtime {
             rt.decode_feed_for(oba_pocket_core::file::ReadSource(body), index)
                 .with_context(|| format!("decoding {src}"))
         });
-        if let Err(e) = result {
-            eprintln!("warning: no real-time data, showing schedule: {e:#}");
-        }
+        failures.extend(result.err());
     }
-    rt
+    (rt, failures)
 }
 
 fn unix_now() -> i64 {

@@ -135,6 +135,10 @@ depends = ["android-core"]
 dir = "android"
 run = "./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest"
 
+[tasks.parity]
+description = "Check arrivals against the production OneBusAway server for every agency in parity/ (needs the network). Arguments go to `oba-pocket parity`."
+run = "scripts/parity.sh"
+
 [tasks.ci]
 description = "The Rust checks CI runs (the phone apps have their own: ios-test, ios-app-test, android-check, android-test)"
 depends = ["fmt", "lint", "test", "nostd", "deny", "deny-firmware"]

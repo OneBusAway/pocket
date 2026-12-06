@@ -13,6 +13,18 @@ pub struct Config {
     #[serde(default)]
     pub window: Window,
     pub stops: Vec<StopConfig>,
+    /// What `oba-pocket parity` compares these stops with.
+    pub parity: Option<Parity>,
+}
+
+/// The OneBusAway server that serves these feeds, for `oba-pocket parity`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Parity {
+    /// The server; Puget Sound's if left out.
+    pub server: Option<String>,
+    /// The server's agency ID, which prefixes its stop and trip IDs.
+    pub agency_id: String,
 }
 
 /// Feed locations. Each is an `http(s)://` URL or a local file path.
@@ -117,6 +129,35 @@ mod tests {
         assert!(c.stops[1].routes.is_empty());
         assert_eq!(c.stops[0].title, None);
         assert_eq!(c.stops[1].title.as_deref(), Some("Main St (northbound)"));
+    }
+
+    #[test]
+    fn names_the_onebusaway_server_to_check_against() {
+        let stops = "[feeds]\nstatic = \"g.zip\"\n[[stops]]\nstop_id = \"1\"\n";
+        assert_eq!(Config::parse(stops).unwrap().parity, None);
+        let c = Config::parse(&format!("{stops}[parity]\nagency_id = \"29\"\n")).unwrap();
+        assert_eq!(
+            c.parity,
+            Some(Parity {
+                server: None,
+                agency_id: "29".into()
+            })
+        );
+        let c = Config::parse(&format!(
+            "{stops}[parity]\nagency_id = \"1\"\nserver = \"https://oba.example\"\n"
+        ))
+        .unwrap();
+        assert_eq!(
+            c.parity.unwrap().server.as_deref(),
+            Some("https://oba.example")
+        );
+        // A server without its agency ID can't be asked about a stop.
+        assert!(
+            Config::parse(&format!(
+                "{stops}[parity]\nserver = \"https://oba.example\"\n"
+            ))
+            .is_err()
+        );
     }
 
     #[test]

@@ -1,0 +1,22 @@
+# Intercity Transit, for the scheduled parity check (.github/workflows/parity.yml):
+# agency 19 on OneBusAway's Puget Sound server. A few busy stops, to go
+# easy on the server.
+
+[parity]
+agency_id = "19"
+
+[feeds]
+static = "https://its.rideralerts.com/InfoPoint/GTFS-Zip.ashx"
+trip_updates = "https://its.rideralerts.com/InfoPoint/GTFS-Realtime.ashx?Type=TripUpdate"
+
+[[stops]]
+stop_id = "1"
+
+[[stops]]
+stop_id = "1500"
+
+[[stops]]
+stop_id = "1502"
+
+[[stops]]
+stop_id = "1504"

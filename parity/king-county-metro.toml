@@ -1,0 +1,22 @@
+# King County Metro, for the scheduled parity check (.github/workflows/parity.yml):
+# agency 1 on OneBusAway's Puget Sound server. A few busy stops, to go
+# easy on the server.
+
+[parity]
+agency_id = "1"
+
+[feeds]
+static = "https://metro.kingcounty.gov/GTFS/google_transit.zip"
+trip_updates = "https://s3.amazonaws.com/kcm-alerts-realtime-prod/tripupdates.pb"
+
+[[stops]]
+stop_id = "431"
+
+[[stops]]
+stop_id = "575"
+
+[[stops]]
+stop_id = "1180"
+
+[[stops]]
+stop_id = "71355"

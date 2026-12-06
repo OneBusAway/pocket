@@ -1,0 +1,22 @@
+# Community Transit, for the scheduled parity check (.github/workflows/parity.yml):
+# agency 29 on OneBusAway's Puget Sound server. A few busy stops, to go
+# easy on the server.
+
+[parity]
+agency_id = "29"
+
+[feeds]
+static = "https://www.communitytransit.org/docs/default-source/open-data/gtfs/current.zip"
+trip_updates = "https://s3.amazonaws.com/commtrans-realtime-prod/tripupdates.pb"
+
+[[stops]]
+stop_id = "1007"
+
+[[stops]]
+stop_id = "1503"
+
+[[stops]]
+stop_id = "1623"
+
+[[stops]]
+stop_id = "230"

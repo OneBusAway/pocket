@@ -15,6 +15,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
+use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use chrono::NaiveDate;
@@ -28,13 +29,15 @@ use oba_pocket_core::render::clock;
 
 #[derive(Debug, Clone, Args)]
 pub struct ParityArgs {
-    /// OneBusAway server to compare with.
-    #[arg(long, default_value = "https://api.pugetsound.onebusaway.org")]
-    pub server: String,
-    /// The server's agency ID, which prefixes its stop and trip IDs (`1` for
-    /// King County Metro on Puget Sound's server).
+    /// OneBusAway server to compare with. Defaults to the config file's
+    /// `[parity]` server, then Puget Sound's.
     #[arg(long)]
-    pub agency_id: String,
+    pub server: Option<String>,
+    /// The server's agency ID, which prefixes its stop and trip IDs (`1` for
+    /// King County Metro on Puget Sound's server). Defaults to the config
+    /// file's `[parity]` agency ID.
+    #[arg(long)]
+    pub agency_id: Option<String>,
     /// API key. Defaults to $OBA_API_KEY, then `TEST`.
     #[arg(long)]
     pub key: Option<String>,
@@ -44,6 +47,48 @@ pub struct ParityArgs {
     /// Exit non-zero when more than this share of arrivals mismatch.
     #[arg(long, default_value_t = 10.0, value_name = "PERCENT")]
     pub max_mismatch_percent: f64,
+    /// Exit non-zero when fewer arrivals than this were compared: a check
+    /// that compared nothing (a feed that moved, stops that were renumbered)
+    /// hasn't passed.
+    #[arg(long, default_value_t = 0, value_name = "ARRIVALS")]
+    pub min_compared: usize,
+}
+
+const PUGET_SOUND: &str = "https://api.pugetsound.onebusaway.org";
+
+/// The server and agency to compare with (the command line's, else the
+/// config file's), and the server's API key.
+#[derive(Debug)]
+pub struct Target {
+    server: String,
+    agency_id: String,
+    key: String,
+}
+
+impl Target {
+    pub fn new(args: &ParityArgs, config: Option<&crate::config::Parity>) -> Result<Target> {
+        let agency_id = args
+            .agency_id
+            .clone()
+            .or_else(|| config.map(|c| c.agency_id.clone()))
+            .context("which agency? Pass --agency-id, or add [parity] agency_id to the config")?;
+        let server = args
+            .server
+            .clone()
+            .or_else(|| config.and_then(|c| c.server.clone()))
+            .unwrap_or_else(|| PUGET_SOUND.into());
+        let key = args
+            .key
+            .clone()
+            .filter(|k| !k.is_empty())
+            .or_else(|| std::env::var("OBA_API_KEY").ok().filter(|k| !k.is_empty()))
+            .unwrap_or_else(|| "TEST".into());
+        Ok(Target {
+            server,
+            agency_id,
+            key,
+        })
+    }
 }
 
 /// What we need from OneBusAway's response.
@@ -217,50 +262,88 @@ fn encode(s: &str) -> String {
         .collect()
 }
 
+/// How long to wait before asking again, each time the server says it's had
+/// too many requests (the public `TEST` key is shared by everyone). For the
+/// whole run, not each stop: our arrivals were worked out once, before the
+/// first question, and a minute on they're no longer what the server's
+/// answer should be compared with.
+const WAITS_WHEN_BUSY: [Duration; 3] = [
+    Duration::from_secs(5),
+    Duration::from_secs(15),
+    Duration::from_secs(30),
+];
+
+/// A breath between stops: asked back to back, the server answers one of a
+/// handful of requests with 429, which would spend the waits above on every
+/// run. Short beside the 60 s two times may differ by.
+const BETWEEN_STOPS: Duration = Duration::from_secs(2);
+
+/// `ask`'s answer, asking again after the next of `waits` (through `wait`)
+/// while it's `None`: the server is too busy to say. Fails once `waits` has
+/// run out.
+fn patiently<T>(
+    mut ask: impl FnMut() -> Result<Option<T>>,
+    waits: &mut impl Iterator<Item = Duration>,
+    mut wait: impl FnMut(Duration),
+) -> Result<T> {
+    loop {
+        if let Some(answer) = ask()? {
+            return Ok(answer);
+        }
+        let pause = waits
+            .next()
+            .context("the server kept answering 429 (too many requests)")?;
+        wait(pause);
+    }
+}
+
+/// OneBusAway's arrivals at a stop, or `None` if it has had too many
+/// requests for now.
 fn fetch_oba(
-    args: &ParityArgs,
+    target: &Target,
     stop_id: &str,
     now: i64,
     window: (u32, u32),
-) -> Result<Vec<ObaArrival>> {
-    let key = args
-        .key
-        .clone()
-        .filter(|k| !k.is_empty())
-        .or_else(|| std::env::var("OBA_API_KEY").ok().filter(|k| !k.is_empty()))
-        .unwrap_or_else(|| "TEST".into());
+) -> Result<Option<Vec<ObaArrival>>> {
     let path = format!(
         "{}/api/where/arrivals-and-departures-for-stop/{}_{}.json",
-        args.server.trim_end_matches('/'),
-        encode(&args.agency_id),
+        target.server.trim_end_matches('/'),
+        encode(&target.agency_id),
         encode(stop_id),
     );
     let url = format!(
         "{path}?key={}&time={}&minutesBefore={}&minutesAfter={}",
-        encode(&key),
+        encode(&target.key),
         now * 1000,
         window.0,
         window.1
     );
     // Name the endpoint, not the URL, in errors: the URL holds the key.
-    let res: Response = crate::fetch::json(&url).with_context(|| format!("asking {path}"))?;
-    if res.code != 200 {
-        bail!("{path} answered {}: {}", res.code, res.text);
+    let res: Response = match crate::fetch::json(&url) {
+        Ok(res) => res,
+        Err(e) if crate::fetch::is_status(&e, 429) => return Ok(None),
+        Err(e) => return Err(e).with_context(|| format!("asking {path}")),
+    };
+    match res.code {
+        200 => Ok(Some(
+            res.data
+                .map(|d| d.entry.arrivals_and_departures)
+                .unwrap_or_default(),
+        )),
+        // Some servers say so in the body, with HTTP 200.
+        429 => Ok(None),
+        code => bail!("{path} answered {code}: {}", res.text),
     }
-    Ok(res
-        .data
-        .map(|d| d.entry.arrivals_and_departures)
-        .unwrap_or_default())
 }
 
 fn trip(key: &Key) -> String {
     format!("{} ({})", key.0, key.1.format("%Y-%m-%d"))
 }
 
-/// Compares every stop and prints a report. Fails when the overall mismatch
-/// rate is above the limit.
+/// Compares every stop and prints a report. Fails as [`verdict`] says.
 pub fn run(
     args: &ParityArgs,
+    target: &Target,
     index: &Index,
     filters: &[StopFilter],
     per_stop: &[Vec<Arrival<'_>>],
@@ -273,13 +356,36 @@ pub fn run(
     );
     let tz = index.timezone;
     let (mut mismatches, mut total) = (0, 0);
+    let mut waits = WAITS_WHEN_BUSY.into_iter();
     let mut out = String::new();
-    for ((stop, ours), filter) in index.stops.iter().zip(per_stop).zip(filters) {
-        let oba = fetch_oba(args, &stop.id, now, window)?;
+    for (i, ((stop, ours), filter)) in index.stops.iter().zip(per_stop).zip(filters).enumerate() {
+        if i > 0 {
+            std::thread::sleep(BETWEEN_STOPS);
+        }
+        let oba = patiently(
+            || fetch_oba(target, &stop.id, now, window),
+            &mut waits,
+            |pause| {
+                eprintln!(
+                    "The server is busy (429); asking again in {} s …",
+                    pause.as_secs()
+                );
+                std::thread::sleep(pause);
+            },
+        )
+        .with_context(|| format!("stop {}", stop.id));
+        let oba = match oba {
+            Ok(oba) => oba,
+            Err(e) => {
+                // What the stops before this one showed is still worth reading.
+                print!("{out}");
+                return Err(e);
+            }
+        };
         let r = compare(
             ours,
             &oba,
-            &args.agency_id,
+            &target.agency_id,
             filter,
             tz,
             show,
@@ -330,21 +436,38 @@ pub fn run(
         mismatches += r.mismatches();
         total += r.total();
     }
-    let rate = if total == 0 {
-        0.0
-    } else {
-        100.0 * mismatches as f64 / total as f64
-    };
+    let rate = mismatch_rate(mismatches, total);
     let _ = writeln!(
         out,
         "Mismatch rate {rate:.1}% ({mismatches} of {total}); limit {:.1}%",
         args.max_mismatch_percent
     );
     print!("{out}");
+    verdict(args, mismatches, total)
+}
+
+/// The share of `total` arrivals that mismatch, in percent.
+fn mismatch_rate(mismatches: usize, total: usize) -> f64 {
+    if total == 0 {
+        0.0
+    } else {
+        100.0 * mismatches as f64 / total as f64
+    }
+}
+
+/// Fails for a mismatch rate above the limit, or too few arrivals compared.
+fn verdict(args: &ParityArgs, mismatches: usize, total: usize) -> Result<()> {
+    let rate = mismatch_rate(mismatches, total);
     if rate > args.max_mismatch_percent {
         bail!(
             "mismatch rate {rate:.1}% is above the {:.1}% limit",
             args.max_mismatch_percent
+        );
+    }
+    if total < args.min_compared {
+        bail!(
+            "only {total} arrivals to compare; expected at least {}",
+            args.min_compared
         );
     }
     Ok(())
@@ -354,6 +477,110 @@ pub fn run(
 mod tests {
     use super::*;
     use chrono_tz::America::Los_Angeles;
+
+    fn args(max_mismatch_percent: f64, min_compared: usize) -> ParityArgs {
+        ParityArgs {
+            server: None,
+            agency_id: None,
+            key: None,
+            threshold_secs: 60,
+            max_mismatch_percent,
+            min_compared,
+        }
+    }
+
+    #[test]
+    fn fails_above_the_mismatch_limit_or_with_too_little_to_compare() {
+        assert!(verdict(&args(10.0, 0), 1, 10).is_ok());
+        assert!(verdict(&args(10.0, 0), 2, 10).is_err());
+        // Nothing compared passes only if nothing was asked for.
+        assert!(verdict(&args(10.0, 0), 0, 0).is_ok());
+        let too_few = verdict(&args(10.0, 5), 0, 4).unwrap_err();
+        assert_eq!(
+            too_few.to_string(),
+            "only 4 arrivals to compare; expected at least 5"
+        );
+        assert!(verdict(&args(10.0, 5), 0, 5).is_ok());
+    }
+
+    #[test]
+    fn the_command_line_names_the_server_before_the_config_does() {
+        use crate::config::Parity;
+        let config = Parity {
+            server: Some("https://oba.example".into()),
+            agency_id: "29".into(),
+        };
+        let target = |args: &ParityArgs, config| Target::new(args, config).unwrap();
+        let from_config = target(&args(10.0, 0), Some(&config));
+        assert_eq!(
+            (from_config.server.as_str(), from_config.agency_id.as_str()),
+            ("https://oba.example", "29")
+        );
+        let asked = ParityArgs {
+            server: Some("https://other.example".into()),
+            agency_id: Some("1".into()),
+            ..args(10.0, 0)
+        };
+        let from_args = target(&asked, Some(&config));
+        assert_eq!(
+            (from_args.server.as_str(), from_args.agency_id.as_str()),
+            ("https://other.example", "1")
+        );
+        // Puget Sound's server unless told otherwise; no guessing the agency.
+        assert_eq!(target(&asked, None).server, "https://other.example");
+        let only_agency = Parity {
+            server: None,
+            ..config.clone()
+        };
+        assert_eq!(
+            target(&args(10.0, 0), Some(&only_agency)).server,
+            PUGET_SOUND
+        );
+        assert!(Target::new(&args(10.0, 0), None).is_err());
+    }
+
+    #[test]
+    fn asks_again_while_the_server_is_too_busy() {
+        // Busy twice, then an answer: two waits, growing.
+        let mut waits = WAITS_WHEN_BUSY.into_iter();
+        let mut answers = vec![Some(7), None, None];
+        let mut waited = Vec::new();
+        let got = patiently(
+            || Ok(answers.pop().unwrap()),
+            &mut waits,
+            |pause| waited.push(pause),
+        );
+        assert_eq!(got.unwrap(), 7);
+        assert_eq!(waited, WAITS_WHEN_BUSY[..2]);
+        // The next stop has only what's left of the run's waits, then the
+        // check gives up, and says why.
+        let mut asked = 0;
+        let gave_up = patiently::<()>(
+            || {
+                asked += 1;
+                Ok(None)
+            },
+            &mut waits,
+            |pause| waited.push(pause),
+        );
+        assert_eq!(asked, 2);
+        assert_eq!(waited, WAITS_WHEN_BUSY);
+        assert!(gave_up.unwrap_err().to_string().contains("429"));
+        // Any other failure isn't retried.
+        let mut asked = 0;
+        let failed = patiently::<()>(
+            || {
+                asked += 1;
+                bail!("no such stop")
+            },
+            &mut WAITS_WHEN_BUSY.into_iter(),
+            |_| panic!("waited"),
+        );
+        assert_eq!(
+            (asked, failed.unwrap_err().to_string().as_str()),
+            (1, "no such stop")
+        );
+    }
 
     #[test]
     fn encodes_query_values() {

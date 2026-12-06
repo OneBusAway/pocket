@@ -289,6 +289,53 @@ fn parity_passes_when_oba_agrees() {
 }
 
 #[test]
+fn parity_fails_without_its_real_time_feed_or_with_too_little_to_compare() {
+    // A Trip Updates link that's gone: the schedule alone isn't compared.
+    let s = setup(STOP_1000, Some(&fixtures().join("no-such-feed.pb")));
+    run_with(
+        &s,
+        &[
+            "parity",
+            "--server",
+            "http://127.0.0.1:9",
+            "--agency-id",
+            "1",
+        ],
+    )
+    .failure()
+    .stderr(predicate::str::contains("parity needs the real-time feeds"));
+    // The same link only costs any other command its predictions.
+    run_with(&s, &[])
+        .success()
+        .stderr(predicate::str::contains("warning: no real-time data"));
+
+    // Agreeing about three buses isn't enough when ten were expected.
+    let s = setup(STOP_1000, Some(&fixtures().join("tripupdates.pb")));
+    let (url, server) = serve(vec![oba_response(&[
+        oba_arrival("7-1", T + 7 * 60, None),
+        oba_arrival("E-1", T + 9 * 60, Some(T + 12 * 60 + 20)),
+        oba_arrival("E-2", T + 15 * 60, None),
+    ])]);
+    run_with(
+        &s,
+        &[
+            "parity",
+            "--server",
+            &url,
+            "--agency-id",
+            "1",
+            "--min-compared",
+            "10",
+        ],
+    )
+    .failure()
+    .stderr(predicate::str::contains(
+        "arrivals to compare; expected at least 10",
+    ));
+    server.join().unwrap();
+}
+
+#[test]
 fn parity_reports_differences_and_fails_above_the_limit() {
     let s = setup(STOP_1000, Some(&fixtures().join("tripupdates.pb")));
     let (url, server) = serve(vec![oba_response(&[

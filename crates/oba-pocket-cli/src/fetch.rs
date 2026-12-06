@@ -93,6 +93,16 @@ fn get(url: &str, headers: &BTreeMap<String, String>) -> Result<impl Read + use<
     Ok(res.into_body().into_reader())
 }
 
+/// Whether `error` is a server answering a request with HTTP `status`.
+pub fn is_status(error: &anyhow::Error, status: u16) -> bool {
+    error.chain().any(|cause| {
+        matches!(
+            cause.downcast_ref::<ureq::Error>(),
+            Some(ureq::Error::StatusCode(s)) if *s == status
+        )
+    })
+}
+
 /// GETs `url` and parses the body as JSON. Errors don't repeat the URL,
 /// which may hold an API key.
 pub fn json<T: serde::de::DeserializeOwned>(url: &str) -> Result<T> {

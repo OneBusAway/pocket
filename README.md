@@ -44,7 +44,9 @@ These use the feed database the phone app's stop map is built on (`oba-pocket-db
 cargo run --release -- parity --agency-id 1   # King County Metro on api.pugetsound.onebusaway.org
 ```
 
-`parity` fetches the real-time feeds, asks a OneBusAway server's `arrivals-and-departures-for-stop` for each configured stop at the same time and window, and diffs the two lists by trip and service date: trips only one side lists, and predicted times more than `--threshold-secs` (60) apart. It exits non-zero above `--max-mismatch-percent` (10). `--server` and `--key` (or `$OBA_API_KEY`) pick the server; the default is Puget Sound with the public `TEST` key.
+`parity` fetches the real-time feeds, asks a OneBusAway server's `arrivals-and-departures-for-stop` for each configured stop at the same time and window, and diffs the two lists by trip and service date: trips only one side lists, and predicted times more than `--threshold-secs` (60) apart. It exits non-zero above `--max-mismatch-percent` (10), or with fewer than `--min-compared` arrivals to compare (0). `--server` and `--key` (or `$OBA_API_KEY`) pick the server; the default is Puget Sound with the public `TEST` key, which is shared and rate limited, so the check waits and asks again when the server says it's busy. A `[parity]` section in the config can name the `agency_id` (and `server`) instead.
+
+`mise run parity` runs it for every agency in [`parity/`](parity): King County Metro, Community Transit and Intercity Transit, whose real-time feeds come from different vendors. GitHub Actions does the same every weekday at the evening rush (`.github/workflows/parity.yml`), with each agency's report in the run's summary. To add an agency, add its `pocket.toml` there; its GTFS must use the stop and trip IDs the server does.
 
 The static GTFS zip is cached for 24 hours, and the schedule index built from it is cached next to it in the `OBAX` binary format (rebuilt only when the zip or your stops change) (`--refresh` forces a download; `--cache-dir` moves the cache). Stop and route IDs are raw GTFS IDs: OneBusAway's `1_431` is `stop_id = "431"`.
 
