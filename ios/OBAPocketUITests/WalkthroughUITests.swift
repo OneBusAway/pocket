@@ -159,10 +159,27 @@ final class WalkthroughUITests: XCTestCase {
         try audit(app, "Want more")
         reveal(keepUsing, in: app).tap()
 
-        reveal(app.buttons["use-my-feeds"], in: app).tap()
-        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5))
+        reveal(app.buttons["find-agency"], in: app).tap()
+        let agenciesCancel = app.buttons["agencies-cancel"]
+        XCTAssertTrue(agenciesCancel.waitForExistence(timeout: 5))
+        try audit(app, "Find Your Agency")
+        // Searching narrows the list to what was typed.
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("king county metro seattle")
+        XCTAssertTrue(app.buttons["agency-mdb-1330"].waitForExistence(timeout: 5))
+        // Nothing matches: the way to paste links, at the end of the list,
+        // is all that's left.
+        search.typeText(" zzzz")
+        let enterLinks = app.buttons["enter-links"]
+        XCTAssertTrue(enterLinks.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["agency-mdb-1330"].exists)
+        enterLinks.tap()
+        XCTAssertTrue(app.buttons["feeds-cancel"].waitForExistence(timeout: 5))
         try audit(app, "Your Agency's Feeds")
         app.buttons["feeds-cancel"].tap()
+        XCTAssertTrue(agenciesCancel.waitForExistence(timeout: 5))
+        agenciesCancel.tap()
 
         XCTAssertTrue(trySeattle.waitForExistence(timeout: 5))
         reveal(trySeattle, in: app).tap()
@@ -247,7 +264,7 @@ final class WalkthroughUITests: XCTestCase {
         let header = [app.buttons["my-stops"], app.buttons["close-stop"]].first { $0.exists }
         let places = Places(
             navigationBars: app.navigationBars.allElementsBoundByIndex.map(\.frame),
-            barButtons: ["settings-done", "feeds-cancel", "alert-done"].map { app.buttons[$0] }.filter(\.exists).map(\.frame),
+            barButtons: ["settings-done", "feeds-cancel", "agencies-cancel", "alert-done"].map { app.buttons[$0] }.filter(\.exists).map(\.frame),
             window: window,
             isSelectedStop: screen.hasPrefix("Selected stop"),
             // A service alert's sheet covers half the screen: the map is above it.
@@ -365,6 +382,12 @@ final class WalkthroughUITests: XCTestCase {
             return true
         }
         if issue.auditType == .contrast || issue.auditType == .textClipped, underBar {
+            return true
+        }
+        // The system's search field on Find Your Agency: its placeholder is
+        // short and whole at every text size and in Arabic (checked by eye
+        // in screenshots), and the field's layout is UIKit's, not the app's.
+        if issue.auditType == .textClipped, element.elementType == .searchField {
             return true
         }
         // Text in the panel under the map (FloatingPanel, with detents): the

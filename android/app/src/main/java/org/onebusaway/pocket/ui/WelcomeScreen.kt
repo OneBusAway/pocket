@@ -25,7 +25,7 @@ import org.onebusaway.pocket.R
 import org.onebusaway.pocket.model.AppModel
 import org.onebusaway.pocket.ui.theme.pocketColors
 
-/** The first screen: try Seattle, or paste your agency's feeds. */
+/** The first screen: try Seattle, or find your agency. */
 @Composable
 fun WelcomeScreen(app: AppModel) {
     ScrollingScreen(
@@ -70,8 +70,8 @@ fun WelcomeScreen(app: AppModel) {
                         )
                     }
                 }
-                SecondaryButton(onClick = app::showFeedForm, modifier = Modifier.testTag("use-my-feeds")) {
-                    Text(stringResource(R.string.welcome_use_my_feeds), textAlign = TextAlign.Center)
+                SecondaryButton(onClick = app::showAgencies, modifier = Modifier.testTag("find-agency")) {
+                    Text(stringResource(R.string.welcome_find_agency), textAlign = TextAlign.Center)
                 }
                 FlowRow(
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),

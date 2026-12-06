@@ -97,7 +97,7 @@ fun PrimaryButton(
     ) { content() }
 }
 
-/** The lighter button beside or below it: "Use My Agency's Feeds", "Cancel". */
+/** The lighter button beside or below it: "Find My Agency", "Cancel". */
 @Composable
 fun SecondaryButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     OutlinedButton(

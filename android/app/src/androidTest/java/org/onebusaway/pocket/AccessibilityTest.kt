@@ -67,7 +67,10 @@ class AccessibilityTest {
         rule.waitForTag("try-seattle")
         checkScreen("Welcome")
 
-        rule.onNodeWithTag("use-my-feeds").performClick()
+        rule.onNodeWithTag("find-agency").performClick()
+        rule.waitForTag("enter-links")
+        checkScreen("Agencies")
+        rule.onNodeWithTag("enter-links").performClick()
         rule.waitForTag("submit-feeds")
         checkScreen("Feeds")
         rule.onNodeWithTag("field-StaticUrl").performTextInput("https://example.com/gtfs.zip")

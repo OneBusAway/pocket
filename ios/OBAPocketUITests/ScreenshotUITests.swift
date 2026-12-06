@@ -31,11 +31,22 @@ final class ScreenshotUITests: XCTestCase {
         let trySeattle = app.buttons["try-seattle"]
         if trySeattle.waitForExistence(timeout: 10) {
             shoot("1-welcome")
-            app.buttons["use-my-feeds"].tap()
-            XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5))
+            app.buttons["find-agency"].tap()
+            XCTAssertTrue(app.buttons["agencies-cancel"].waitForExistence(timeout: 5))
+            sleep(1)
+            shoot("1-agencies")
+            // Nothing matches: "Enter Links Yourself" is all that's left.
+            let search = app.searchFields.firstMatch
+            search.tap()
+            search.typeText("zzzz")
+            XCTAssertTrue(app.buttons["enter-links"].waitForExistence(timeout: 5))
+            app.buttons["enter-links"].tap()
+            XCTAssertTrue(app.buttons["feeds-cancel"].waitForExistence(timeout: 5))
             sleep(1)
             shoot("1-feeds")
             app.buttons["feeds-cancel"].tap()
+            XCTAssertTrue(app.buttons["agencies-cancel"].waitForExistence(timeout: 5))
+            app.buttons["agencies-cancel"].tap()
             XCTAssertTrue(trySeattle.waitForExistence(timeout: 5))
             trySeattle.tap()
             let showMap = app.buttons["show-map"]

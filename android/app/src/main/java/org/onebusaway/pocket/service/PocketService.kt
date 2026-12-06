@@ -3,6 +3,7 @@ package org.onebusaway.pocket.service
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.onebusaway.pocket.core.CatalogFeed
 import org.onebusaway.pocket.core.FeedConfig
 import org.onebusaway.pocket.core.FeedStatus
 import org.onebusaway.pocket.core.MapRegion
@@ -34,6 +35,12 @@ data class Bounds(
 interface PocketService {
     /** King County Metro (Seattle), the ready-made agency on Welcome. */
     fun seattlePreset(): FeedConfig
+
+    /**
+     * Agencies in the list that comes with the app whose name or place has every word of [query]: those in
+     * [country] (an ISO 3166-1 code) first.
+     */
+    fun findFeeds(query: String, country: String?, limit: UInt): List<CatalogFeed>
 
     /** The rider's languages, most wanted first (BCP 47), for what the agency writes in several. */
     fun setLanguages(tags: List<String>) {}
@@ -74,6 +81,9 @@ interface PocketService {
 /** [PocketService] backed by the Rust core. Each call runs on [Dispatchers.IO], since [Pocket]'s methods block. */
 class LivePocketService(private val pocket: Pocket) : PocketService {
     override fun seattlePreset(): FeedConfig = org.onebusaway.pocket.core.seattlePreset()
+
+    override fun findFeeds(query: String, country: String?, limit: UInt): List<CatalogFeed> =
+        org.onebusaway.pocket.core.findFeeds(query, country, limit)
 
     override fun setLanguages(tags: List<String>) = pocket.setLanguages(tags)
 

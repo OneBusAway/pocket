@@ -58,7 +58,7 @@ import org.onebusaway.pocket.ui.theme.pocketColors
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedFormScreen(app: AppModel, form: FeedForm, showsErrors: Boolean) {
-    BackHandler(onBack = app::backToWelcome)
+    BackHandler(onBack = app::showAgencies)
     val errors = if (showsErrors) form.errors else emptyMap()
     val focus = remember { Field.entries.associateWith { FocusRequester() } }
     val focusManager = LocalFocusManager.current
@@ -96,7 +96,7 @@ fun FeedFormScreen(app: AppModel, form: FeedForm, showsErrors: Boolean) {
             TopAppBar(
                 title = { Text(stringResource(R.string.feeds_title), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
-                    IconButton(onClick = app::backToWelcome) {
+                    IconButton(onClick = app::showAgencies) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cancel))
                     }
                 },

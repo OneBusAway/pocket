@@ -94,7 +94,7 @@ extension View {
             .tint(.brandFill)
     }
 
-    /// The lighter button beside or below it: "Use My Agency's Feeds".
+    /// The lighter button beside or below it: "Find My Agency".
     func secondaryButton() -> some View {
         buttonStyle(.bordered)
             .controlSize(.large)

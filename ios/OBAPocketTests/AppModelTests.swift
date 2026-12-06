@@ -114,6 +114,31 @@ struct AppModelTests {
         #expect(app.setup == nil)
     }
 
+    @Test func anAgencyFromTheListSetsTheAppUpWithItsFeeds() async throws {
+        service.setupScript.withLock {
+            $0 = { [service] _, _ in
+                while service.cancels == 0 { await Task.yield() }
+                throw PocketError.Canceled
+            }
+        }
+        let app = AppModel(service: service, savedStops: saved, sleep: noSleep, now: { Date(unixTime: evening) }, locale: Locale(identifier: "en_CA"))
+        await app.start()
+        app.showAgencies()
+        #expect(app.screen == .agencies)
+        // The list that comes with the app: the phone's country first.
+        #expect(app.agencies(matching: "").first?.country == "CA")
+        #expect(app.agencies(matching: "zzzz no such agency").isEmpty)
+        let agency = try #require(app.agencies(matching: "king county metro seattle").first)
+        #expect(agency.hasRealtime)
+        app.choose(agency)
+        #expect(app.screen == .building)
+        #expect(app.setup?.config == agency.config)
+        // Cancel goes back to the list.
+        app.cancelSetup()
+        #expect(app.screen == .agencies)
+        await app.setupTask?.value
+    }
+
     @Test func myFeedsNeedAValidForm() async {
         let app = app()
         await app.start()

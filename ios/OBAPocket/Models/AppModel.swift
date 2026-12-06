@@ -10,6 +10,8 @@ final class AppModel {
         /// Checking whether the app is set up.
         case launching
         case welcome
+        /// "Find Your Agency".
+        case agencies
         /// "Your Agency's Feeds".
         case feeds
         /// "Building your map".
@@ -117,6 +119,15 @@ final class AppModel {
     // MARK: Setup
 
     func trySeattle() { startSetup(seattlePreset(), from: .welcome) }
+
+    func showAgencies() { screen = .agencies }
+
+    /// The agencies matching `query`, those in the phone's region first.
+    func agencies(matching query: String) -> [CatalogFeed] {
+        findFeeds(query: query, country: locale.region?.identifier, limit: 200)
+    }
+
+    func choose(_ agency: CatalogFeed) { startSetup(agency.config, from: .agencies) }
 
     func showFeedForm() {
         showsFeedErrors = false
