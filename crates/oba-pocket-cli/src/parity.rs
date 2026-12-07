@@ -21,7 +21,7 @@ use anyhow::{Context, Result, bail};
 use chrono::NaiveDate;
 use chrono_tz::Tz;
 use clap::Args;
-use oba_pocket_core::time::local_date;
+use oba_pocket_core::time::{local_date, seconds_apart};
 use oba_pocket_core::{Arrival, Index, StopFilter, TimeKind};
 use serde::Deserialize;
 
@@ -218,7 +218,7 @@ pub fn compare(
         let Some(o) = theirs.get(&key) else {
             continue;
         };
-        let gap = |a: &Arrival<'_>| (a.effective_time() - o.time(a.kind)).abs();
+        let gap = |a: &Arrival<'_>| seconds_apart(a.effective_time(), o.time(a.kind));
         match best.get_mut(&key) {
             Some(j) if gap(a) < gap(&ours[*j]) => *j = i,
             Some(_) => {}
@@ -234,7 +234,7 @@ pub fn compare(
                 let o = theirs.remove(&key).expect("best keys come from theirs");
                 report.matched += 1;
                 let (mine, other) = (a.effective_time(), o.time(a.kind));
-                if (mine - other).abs() > threshold {
+                if threshold < 0 || seconds_apart(mine, other) > threshold.unsigned_abs() {
                     report.time_diffs.push((key, mine, other));
                 }
             }
@@ -666,5 +666,61 @@ mod tests {
             r.only_oba[0].0.1,
             NaiveDate::from_ymd_opt(2026, 11, 1).unwrap()
         );
+    }
+
+    #[test]
+    fn compare_handles_extreme_timestamps_without_overflow() {
+        let mut far = Arrival {
+            stop_id: "575",
+            trip_id: "t1",
+            route_id: "102615",
+            route_name: "7",
+            route_color: None,
+            route_text_color: None,
+            headsign: "Downtown",
+            service_date: NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
+            stop_sequence: 1,
+            scheduled_arrival: i64::MIN,
+            scheduled_departure: i64::MIN,
+            predicted_arrival: None,
+            predicted_departure: None,
+            vehicle_id: None,
+            stops_away: None,
+            status: oba_pocket_core::ArrivalStatus::Scheduled,
+            kind: TimeKind::Departure,
+            frequency: None,
+        };
+        let mut near = far.clone();
+        near.scheduled_arrival = 1_796_076_600;
+        near.scheduled_departure = 1_796_076_600;
+        let theirs = [oba("t1", "102615")];
+
+        // Choosing between an extreme and an exact match must not overflow.
+        let r = compare(
+            &[far.clone(), near],
+            &theirs,
+            &all(),
+            Los_Angeles,
+            (0, i64::MAX),
+            60,
+        );
+        assert_eq!(r.matched, 1);
+        assert!(r.time_diffs.is_empty());
+
+        // Comparing an extreme time alone against OBA's time must report a time_diff.
+        for extreme in [i64::MIN, i64::MAX] {
+            far.scheduled_arrival = extreme;
+            far.scheduled_departure = extreme;
+            let r = compare(
+                core::slice::from_ref(&far),
+                &theirs,
+                &all(),
+                Los_Angeles,
+                (0, i64::MAX),
+                60,
+            );
+            assert_eq!(r.matched, 1, "extreme {extreme}");
+            assert_eq!(r.time_diffs.len(), 1, "extreme {extreme}");
+        }
     }
 }

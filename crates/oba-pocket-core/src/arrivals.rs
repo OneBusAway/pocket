@@ -15,8 +15,10 @@ use crate::realtime::{
     ExtraTrip, Realtime, StopRelationship, StopTimeEvent, StopTimeUpdate, TripRef,
     TripRelationship, TripUpdate,
 };
-use crate::time::{local_date, service_day_start};
+use crate::time::{local_date, minutes_between, seconds_apart, seconds_between, service_day_start};
 use crate::{ByteSource, Error};
+
+pub use crate::time::round_minutes;
 
 /// Extra time before the display window to consider, so a late bus scheduled
 /// before the window still shows up. OneBusAway's `runningLateWindow`.
@@ -26,6 +28,7 @@ pub const BEFORE_PADDING_SECS: i64 = 30 * 60;
 pub const AFTER_PADDING_SECS: i64 = 10 * 60;
 /// Predictions older than this are ignored.
 pub const STALE_PREDICTION_SECS: i64 = 15 * 60;
+const _: () = assert!(STALE_PREDICTION_SECS >= 0);
 
 /// What to compute arrivals for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -147,12 +150,13 @@ impl Arrival<'_> {
 
     /// Seconds late (positive) or early (negative), when predicted.
     pub fn deviation_secs(&self) -> Option<i64> {
-        self.predicted_time().map(|p| p - self.scheduled_time())
+        self.predicted_time()
+            .map(|p| seconds_between(p, self.scheduled_time()))
     }
 
     /// Whole minutes from `now` until the effective time, rounded to nearest.
     pub fn minutes_away(&self, now: i64) -> i64 {
-        round_minutes(self.effective_time() - now)
+        minutes_between(self.effective_time(), now)
     }
 
     /// Whether the bus runs as scheduled, early or late: what the CLI's board
@@ -199,15 +203,6 @@ pub enum Punctuality {
     Early {
         minutes: i64,
     },
-}
-
-/// Rounds seconds to the nearest whole minute (halves away from zero).
-pub fn round_minutes(secs: i64) -> i64 {
-    if secs >= 0 {
-        (secs + 30) / 60
-    } else {
-        -((-secs + 30) / 60)
-    }
 }
 
 /// Arrivals at each of the index's stops, in index order: what a board for
@@ -416,7 +411,7 @@ fn wanted(trip: &TripRef<'_>, index: &Index) -> bool {
 /// True if `tu` is too old at `now` to predict from.
 fn is_stale(tu: &TripUpdate, now: i64) -> bool {
     tu.timestamp
-        .is_some_and(|ts| now - ts > STALE_PREDICTION_SECS)
+        .is_some_and(|ts| seconds_between(now, ts) > STALE_PREDICTION_SECS)
 }
 
 /// Drops stop time updates that can't affect any of our stops' arrivals:
@@ -700,7 +695,7 @@ fn find_rt<'r, T>(
     key: impl Fn(&T) -> (&str, Option<NaiveDate>, Option<u32>),
 ) -> Option<&'r T> {
     let a = &candidates[i];
-    let dist = |c: &Arrival<'_>| (c.scheduled_time() - now).abs();
+    let dist = |c: &Arrival<'_>| seconds_apart(c.scheduled_time(), now);
     let instance = |c: &Arrival<'_>| (c.service_date, c.frequency.map(|f| f.start_secs));
     records.iter().find(|r| {
         let (trip_id, start_date, start_time) = key(r);
@@ -747,10 +742,10 @@ fn apply_trip_update<'a>(index: &Index, a: &mut Arrival<'a>, tu: &'a TripUpdate,
                 let arr = event_delay(u.arrival, Some(a.scheduled_arrival));
                 let dep = event_delay(u.departure, Some(a.scheduled_departure));
                 if let Some(arr) = arr.or(dep) {
-                    a.predicted_arrival = Some(a.scheduled_arrival + arr);
+                    a.predicted_arrival = Some(a.scheduled_arrival.saturating_add(arr));
                 }
                 if let Some(dep) = dep.or(arr) {
-                    a.predicted_departure = Some(a.scheduled_departure + dep);
+                    a.predicted_departure = Some(a.scheduled_departure.saturating_add(dep));
                 }
             }
         }
@@ -780,8 +775,8 @@ fn apply_trip_update<'a>(index: &Index, a: &mut Arrival<'a>, tu: &'a TripUpdate,
             .or_else(|| r.later.and_then(|i| delay_of(&updates[i]))),
     };
     if let Some(delay) = delay {
-        a.predicted_arrival = Some(a.scheduled_arrival + delay);
-        a.predicted_departure = Some(a.scheduled_departure + delay);
+        a.predicted_arrival = Some(a.scheduled_arrival.saturating_add(delay));
+        a.predicted_departure = Some(a.scheduled_departure.saturating_add(delay));
     }
 }
 
@@ -810,7 +805,7 @@ fn event_delay(ev: Option<StopTimeEvent>, scheduled: Option<i64>) -> Option<i64>
     let ev = ev?;
     ev.time
         .zip(scheduled)
-        .map(|(t, s)| t - s)
+        .map(|(t, s)| seconds_between(t, s))
         .or(ev.delay.map(i64::from))
 }
 
@@ -1442,6 +1437,189 @@ mod tests {
         let r = rt(vec![u]);
         let a = at(&ix, &r, MON + 8 * H);
         assert!(!find(&a, "T1").is_predicted());
+    }
+
+    #[test]
+    fn stale_predictions_handle_extreme_timestamps_without_overflow() {
+        for (now, ts, expected_stale) in [
+            (MON + 8 * H, i64::MIN, true),
+            (10_000, i64::MIN, true),
+            (10_000, i64::MIN + 10_000, true),
+            (0, i64::MIN, true),
+            (i64::MAX, i64::MIN, true),
+            (-10_000, i64::MAX, false),
+            (i64::MIN, i64::MAX, false),
+            (i64::MAX, i64::MAX - STALE_PREDICTION_SECS, false),
+            (i64::MAX, i64::MAX - STALE_PREDICTION_SECS - 1, true),
+            (i64::MIN + STALE_PREDICTION_SECS, i64::MIN, false),
+            (i64::MIN + STALE_PREDICTION_SECS + 1, i64::MIN, true),
+        ] {
+            let mut u = tu("T1", vec![stu(2, Some(120), None)]);
+            u.timestamp = Some(ts);
+            assert_eq!(is_stale(&u, now), expected_stale, "({now}, {ts})");
+        }
+
+        // End-to-end through both scheduled and extra-trip paths: a corrupt
+        // i64::MIN timestamp must neither panic in debug nor wrap to fresh in
+        // release.
+        let ix = index();
+        let now = MON + 8 * H;
+        for ts in [i64::MIN, i64::MIN + 10_000] {
+            let mut scheduled = tu("T1", vec![stu(2, Some(120), None)]);
+            scheduled.timestamp = Some(ts);
+            let mut added = extra("X1", "R1", "S1", now + 6 * 60);
+            added.timestamp = Some(ts);
+            let r = rt(vec![scheduled, added]);
+            let board = at(&ix, &r, now);
+            assert!(!find(&board, "T1").is_predicted(), "scheduled ({ts})");
+            assert!(!ids(&board).contains(&"X1"), "extra ({ts})");
+        }
+    }
+
+    #[test]
+    fn deviation_and_minutes_away_handle_extreme_timestamps_without_overflow() {
+        let ix = index();
+        let empty = Realtime::default();
+        let template = at(&ix, &empty, MON + 8 * H)
+            .into_iter()
+            .find(|a| a.trip_id == "T1")
+            .unwrap();
+
+        for (sched, pred, expected_dev, expected_punctuality) in [
+            (
+                10_000,
+                i64::MIN,
+                i64::MIN,
+                Punctuality::Early {
+                    minutes: -(i64::MIN / 60),
+                },
+            ),
+            (
+                -10_000,
+                i64::MAX,
+                i64::MAX,
+                Punctuality::Late {
+                    minutes: i64::MAX / 60,
+                },
+            ),
+            (
+                i64::MIN,
+                i64::MAX,
+                i64::MAX,
+                Punctuality::Late {
+                    minutes: i64::MAX / 60,
+                },
+            ),
+            (
+                i64::MAX,
+                i64::MIN,
+                i64::MIN,
+                Punctuality::Early {
+                    minutes: -(i64::MIN / 60),
+                },
+            ),
+            (
+                i64::MAX - 90,
+                i64::MAX,
+                90,
+                Punctuality::Late { minutes: 2 },
+            ),
+            (
+                i64::MIN + 90,
+                i64::MIN,
+                -90,
+                Punctuality::Early { minutes: 2 },
+            ),
+        ] {
+            let mut a = template.clone();
+            a.scheduled_arrival = sched;
+            a.scheduled_departure = sched;
+            a.predicted_arrival = Some(pred);
+            a.predicted_departure = Some(pred);
+            assert_eq!(a.deviation_secs(), Some(expected_dev), "({sched}, {pred})");
+            assert_eq!(a.punctuality(), expected_punctuality, "({sched}, {pred})");
+        }
+
+        for (eff, now, expected_mins) in [
+            (i64::MAX, i64::MIN, i64::MAX / 60),
+            (i64::MIN, i64::MAX, i64::MIN / 60),
+            (10_000, i64::MIN, i64::MAX / 60),
+            (-10_000, i64::MAX, i64::MIN / 60),
+            (i64::MAX, i64::MAX - 90, 2),
+            (i64::MIN, i64::MIN + 90, -2),
+        ] {
+            let mut a = template.clone();
+            a.predicted_arrival = Some(eff);
+            a.predicted_departure = Some(eff);
+            assert_eq!(a.minutes_away(now), expected_mins, "({eff}, {now})");
+        }
+
+        // Extreme StopTimeEvent.time values must not panic in debug or wrap in
+        // release in event_delay / apply_trip_update (direct or propagated).
+        for (seq, ts, expect_positive) in [
+            (2, i64::MIN, false),
+            (2, i64::MAX, true),
+            (1, i64::MIN, false),
+            (1, i64::MAX, true),
+        ] {
+            let update = tu("T1", vec![stu(seq, None, Some(ts))]);
+            let mut a = template.clone();
+            apply_trip_update(&ix, &mut a, &update, MON + 8 * H);
+            let predicted = a.predicted_time().expect("prediction should be set");
+            if expect_positive {
+                assert_eq!(predicted, i64::MAX, "seq {seq}, ts {ts}");
+            } else {
+                assert!(predicted < 0, "seq {seq}, ts {ts} wrapped to {predicted}");
+            }
+
+            let r = rt(vec![update]);
+            let board = at(&ix, &r, MON + 8 * H);
+            assert!(!ids(&board).contains(&"T1"), "seq {seq}, ts {ts}");
+        }
+    }
+
+    #[test]
+    fn find_rt_handles_extreme_timestamps_without_overflow() {
+        let ix = index();
+        let empty = Realtime::default();
+        let base = at(&ix, &empty, MON + 8 * H)
+            .into_iter()
+            .find(|a| a.trip_id == "T1")
+            .unwrap();
+        let mut undated = tu("T1", vec![]);
+        undated.start_date = None;
+        let records = [undated];
+
+        for (first_time, second_time, now, expected_index) in [
+            (i64::MIN, 10_000, 0, 1),
+            (i64::MAX, -10_000, 0, 1),
+            (i64::MIN, i64::MAX, i64::MIN + 10, 0),
+            (i64::MIN, i64::MAX, i64::MAX - 10, 1),
+            (i64::MIN, i64::MIN + 10_000, 10_000, 1),
+            (i64::MAX - 10_000, i64::MAX, -10_000, 0),
+        ] {
+            let mut c0 = base.clone();
+            c0.service_date = d(2026, 11, 29).unwrap();
+            c0.scheduled_arrival = first_time;
+            c0.scheduled_departure = first_time;
+
+            let mut c1 = base.clone();
+            c1.service_date = d(2026, 11, 30).unwrap();
+            c1.scheduled_arrival = second_time;
+            c1.scheduled_departure = second_time;
+
+            let candidates = [c0, c1];
+            fn key(t: &TripUpdate) -> (&str, Option<NaiveDate>, Option<u32>) {
+                (&t.trip_id, t.start_date, t.start_time)
+            }
+            let m0 = find_rt(&records, &candidates, 0, now, key).is_some();
+            let m1 = find_rt(&records, &candidates, 1, now, key).is_some();
+            assert_eq!(
+                (m0, m1),
+                (expected_index == 0, expected_index == 1),
+                "({first_time}, {second_time}, {now})"
+            );
+        }
     }
 
     #[test]

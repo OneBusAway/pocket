@@ -1,7 +1,8 @@
 //! What the app's screens show: stops and arrivals, ready to display.
 
 use oba_pocket_core::alerts::Alert;
-use oba_pocket_core::arrivals::{Arrival, round_minutes};
+use oba_pocket_core::arrivals::Arrival;
+use oba_pocket_core::time::minutes_between;
 
 use crate::RealtimeStatus;
 use crate::net::Source;
@@ -190,7 +191,7 @@ pub struct StopArrivals {
 pub fn arrival_counted_from(item: ArrivalItem, now: i64) -> ArrivalItem {
     let at = item.predicted_time.unwrap_or(item.scheduled_time);
     ArrivalItem {
-        minutes_until: round_minutes(at - now),
+        minutes_until: minutes_between(at, now),
         ..item
     }
 }
@@ -340,6 +341,25 @@ mod tests {
                     "{now}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn counting_from_extreme_timestamps_does_not_overflow() {
+        for (at, now, expected) in [
+            (i64::MAX, i64::MIN, i64::MAX / 60),
+            (i64::MIN, i64::MAX, i64::MIN / 60),
+            (10_000, i64::MIN, i64::MAX / 60),
+            (-10_000, i64::MAX, i64::MIN / 60),
+            (i64::MAX, i64::MAX - 90, 2),
+            (i64::MIN, i64::MIN + 90, -2),
+        ] {
+            let item = ArrivalItem::new(&arrival(Some(at)), 1000);
+            assert_eq!(
+                arrival_counted_from(item, now).minutes_until,
+                expected,
+                "({at}, {now})"
+            );
         }
     }
 }

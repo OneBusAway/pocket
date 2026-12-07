@@ -54,6 +54,35 @@ pub fn local_date(t: i64, tz: Tz) -> NaiveDate {
         .unwrap_or_default()
 }
 
+/// Signed seconds from `from` to `to` (`to - from`), saturating on overflow.
+pub fn seconds_between(to: i64, from: i64) -> i64 {
+    to.saturating_sub(from)
+}
+
+/// Unsigned seconds between `a` and `b` (`|a - b|`), without overflow.
+pub fn seconds_apart(a: i64, b: i64) -> u64 {
+    a.abs_diff(b)
+}
+
+/// Rounds seconds to the nearest whole minute (halves away from zero),
+/// without overflow.
+pub fn round_minutes(secs: i64) -> i64 {
+    let (q, r) = (secs / 60, secs % 60);
+    if r >= 30 {
+        q + 1
+    } else if r <= -30 {
+        q - 1
+    } else {
+        q
+    }
+}
+
+/// Whole minutes from `now` until `at`, rounded to nearest (halves away from
+/// zero), without overflow.
+pub fn minutes_between(at: i64, now: i64) -> i64 {
+    round_minutes(seconds_between(at, now))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -128,5 +157,58 @@ mod tests {
         assert_eq!(local_date(1_796_076_000, Los_Angeles), date(2026, 11, 30));
         // 2026-11-30T07:59:59Z is still the 29th in Seattle
         assert_eq!(local_date(1_796_025_599, Los_Angeles), date(2026, 11, 29));
+    }
+
+    #[test]
+    fn timestamp_helpers_handle_extreme_values_without_overflow() {
+        for (to, from, expected) in [
+            (10_000, i64::MIN, i64::MAX),
+            (0, i64::MIN, i64::MAX),
+            (i64::MAX, i64::MIN, i64::MAX),
+            (-10_000, i64::MAX, i64::MIN),
+            (i64::MIN, i64::MAX, i64::MIN),
+            (i64::MAX, i64::MAX - 90, 90),
+            (i64::MIN + 90, i64::MIN, 90),
+        ] {
+            assert_eq!(seconds_between(to, from), expected, "({to}, {from})");
+        }
+
+        for (a, b, expected) in [
+            (i64::MAX, i64::MIN, u64::MAX),
+            (i64::MIN, i64::MAX, u64::MAX),
+            (0, i64::MIN, (i64::MAX as u64) + 1),
+            (10_000, 10_000, 0),
+        ] {
+            assert_eq!(seconds_apart(a, b), expected, "({a}, {b})");
+        }
+
+        for (secs, expected) in [
+            (0, 0),
+            (29, 0),
+            (30, 1),
+            (89, 1),
+            (90, 2),
+            (-29, 0),
+            (-30, -1),
+            (-89, -1),
+            (-90, -2),
+            (i64::MAX, i64::MAX / 60),
+            (i64::MAX - 30, i64::MAX / 60),
+            (i64::MIN, i64::MIN / 60),
+            (i64::MIN + 30, i64::MIN / 60),
+        ] {
+            assert_eq!(round_minutes(secs), expected, "round_minutes({secs})");
+        }
+
+        for (at, now, expected) in [
+            (i64::MAX, i64::MIN, i64::MAX / 60),
+            (i64::MIN, i64::MAX, i64::MIN / 60),
+            (10_000, i64::MIN, i64::MAX / 60),
+            (-10_000, i64::MAX, i64::MIN / 60),
+            (i64::MAX, i64::MAX - 90, 2),
+            (i64::MIN, i64::MIN + 90, -2),
+        ] {
+            assert_eq!(minutes_between(at, now), expected, "({at}, {now})");
+        }
     }
 }

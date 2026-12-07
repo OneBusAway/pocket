@@ -12,7 +12,7 @@ use alloc::vec::Vec;
 
 use chrono_tz::Tz;
 
-use crate::arrivals::round_minutes;
+use crate::time::minutes_between;
 use crate::{Arrival, ArrivalStatus, Index};
 
 /// One bus at a stop, as a layout needs it.
@@ -32,7 +32,7 @@ pub trait Departure {
 
     /// Whole minutes from `now`, rounded to nearest.
     fn minutes_away(&self, now: i64) -> i64 {
-        round_minutes(self.at() - now)
+        minutes_between(self.at(), now)
     }
 }
 
@@ -285,5 +285,24 @@ mod tests {
                 Departure::deviation_secs(&a)
             )
         );
+    }
+
+    #[test]
+    fn snapshot_bus_minutes_away_handles_extreme_timestamps_without_overflow() {
+        for (at, now, expected) in [
+            (i64::MAX, i64::MIN, i64::MAX / 60),
+            (i64::MIN, i64::MAX, i64::MIN / 60),
+            (10_000, i64::MIN, i64::MAX / 60),
+            (-10_000, i64::MAX, i64::MIN / 60),
+            (i64::MAX, i64::MAX - 90, 2),
+            (i64::MIN, i64::MIN + 90, -2),
+        ] {
+            let mut a = arrival("7", "Rainier Beach", 0, 0);
+            a.scheduled_arrival = at;
+            a.scheduled_departure = at;
+            let s = StopSnapshot::new("S", "1", core::slice::from_ref(&a), at, KEEP_PER_ROUTE);
+            let b = s.buses().next().unwrap();
+            assert_eq!(b.minutes_away(now), expected, "({at}, {now})");
+        }
     }
 }

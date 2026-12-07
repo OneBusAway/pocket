@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 
 use chrono::NaiveDate;
 
-use crate::time::{parse_gtfs_date, parse_gtfs_time};
+use crate::time::{parse_gtfs_date, parse_gtfs_time, seconds_apart};
 use crate::{ByteSource, Error};
 
 /// `TripDescriptor.schedule_relationship`.
@@ -121,6 +121,7 @@ pub struct Realtime {
 /// out of the feed, like OneBusAway's `_predictionCacheMaxOffset` in
 /// `BlockLocationServiceImpl`.
 pub const CARRY_FORWARD_SECS: i64 = 5 * 60;
+const _: () = assert!(CARRY_FORWARD_SECS >= 0);
 
 impl Realtime {
     /// Carries records from the previous poll forward for trip instances
@@ -179,9 +180,9 @@ fn carry_forward<T>(
         .filter(|t| {
             // Both ways: a timestamp from the future (a clock behind the
             // feed's) mustn't keep a record alive indefinitely.
-            let recent = key(t).1.is_some_and(|ts| {
-                u64::try_from(CARRY_FORWARD_SECS).is_ok_and(|max| now.abs_diff(ts) <= max)
-            });
+            let recent = key(t)
+                .1
+                .is_some_and(|ts| seconds_apart(now, ts) <= CARRY_FORWARD_SECS.unsigned_abs());
             recent
                 && have
                     .binary_search_by(|&i| instance(&key, &current[i]).cmp(&instance(&key, t)))
