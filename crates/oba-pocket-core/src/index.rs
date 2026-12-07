@@ -1353,7 +1353,7 @@ fn read_services<G: GtfsSource>(
     }
 
     if !found_any {
-        return Err(Error::MissingFile("calendar.txt"));
+        return Err(Error::MissingFile("calendar.txt or calendar_dates.txt"));
     }
     for s in &mut out {
         s.added.shrink_to_fit();
@@ -1746,6 +1746,22 @@ T2,11:00:00,12:00:00,600,0\n",
         let ix = build_index(&mut g, &[stop("S1", &["R3"])]).unwrap();
         assert_eq!(ix.services[0].weekdays, 0);
         assert_eq!(ix.services[0].added.len(), 1);
+    }
+
+    #[test]
+    fn missing_both_calendar_files_mentions_both() {
+        let mut g = feed();
+        g.0.remove("calendar.txt");
+        g.0.remove("calendar_dates.txt");
+        let err = build_index(&mut g, &[stop("S1", &[])]).unwrap_err();
+        assert_eq!(
+            err,
+            Error::MissingFile("calendar.txt or calendar_dates.txt")
+        );
+        assert_eq!(
+            alloc::format!("{err}"),
+            "GTFS bundle is missing calendar.txt or calendar_dates.txt"
+        );
     }
 
     #[test]
