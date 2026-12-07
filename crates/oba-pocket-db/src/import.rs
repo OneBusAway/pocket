@@ -1022,7 +1022,9 @@ fn import_calendars<R: Read + Seek>(
         }
     }
     if !found_any {
-        return Err(Error::Gtfs(CoreError::MissingFile("calendar.txt")));
+        return Err(Error::Gtfs(CoreError::MissingFile(
+            "calendar.txt or calendar_dates.txt",
+        )));
     }
     Ok(())
 }
@@ -1383,7 +1385,7 @@ mod tests {
             .collect();
         assert!(matches!(
             err(&no_calendars),
-            Error::Gtfs(CoreError::MissingFile("calendar.txt"))
+            Error::Gtfs(CoreError::MissingFile("calendar.txt or calendar_dates.txt"))
         ));
         assert!(matches!(
             err(&replace("stops.txt", "stop_name\nNowhere\n")),
