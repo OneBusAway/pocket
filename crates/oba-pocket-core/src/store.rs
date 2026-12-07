@@ -447,8 +447,8 @@ impl Writer {
         self.len(b.len());
         self.0.extend_from_slice(b);
     }
-    fn str(&mut self, s: impl AsRef<[u8]>) {
-        self.bytes(s.as_ref());
+    fn str(&mut self, s: &str) {
+        self.bytes(s.as_bytes());
     }
     fn opt_str(&mut self, s: Option<&str>) {
         self.u8(u8::from(s.is_some()));
@@ -713,6 +713,23 @@ mod tests {
         assert_eq!(
             Index::from_bytes(&ix.to_bytes(HEADER)).unwrap_err(),
             Error::InvalidIndex("table order")
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_utf8_even_with_a_valid_checksum() {
+        let mut bytes = index().to_bytes(HEADER);
+        // Corrupt the first byte of the serialized timezone string while
+        // keeping the checksum valid so Reader::string() catches it.
+        bytes[HEADER_LEN + 4] = 0xff;
+        let sum = fnv(
+            fnv(FNV_INIT, &bytes[..CHECKED_HEADER_LEN]),
+            &bytes[HEADER_LEN..],
+        );
+        bytes[CHECKED_HEADER_LEN..HEADER_LEN].copy_from_slice(&sum.to_le_bytes());
+        assert_eq!(
+            Index::from_bytes(&bytes).unwrap_err(),
+            Error::InvalidIndex("string is not UTF-8")
         );
     }
 
