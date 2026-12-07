@@ -166,10 +166,18 @@ impl<S: ByteSource> CsvReader<S> {
             self.eof = true;
         } else if !self.started {
             self.started = true;
-            // Strip a UTF-8 byte order mark. It always arrives in the first read
-            // unless the source hands out fewer than three bytes at a time.
-            if self.input[..self.len].starts_with(b"\xEF\xBB\xBF") {
-                self.pos = 3;
+            const BOM: &[u8] = b"\xEF\xBB\xBF";
+            // Resolve a possible BOM before passing any bytes to the CSV parser.
+            while self.len < BOM.len() && BOM.starts_with(&self.input[..self.len]) {
+                let read = self.src.read(&mut self.input[self.len..])?;
+                if read == 0 {
+                    self.eof = true;
+                    break;
+                }
+                self.len += read;
+            }
+            if self.input[..self.len].starts_with(BOM) {
+                self.pos = BOM.len();
             }
         }
         Ok(())
@@ -211,6 +219,14 @@ mod tests {
         let r = CsvReader::new(&b"\xEF\xBB\xBFid,name\r\n\r\n1,A\r\n2,B"[..], "t").unwrap();
         assert_eq!(r.column("id"), Some(0));
         assert_eq!(rows(r), vec![vec!["1", "A"], vec!["2", "B"]]);
+    }
+
+    #[test]
+    fn strips_bom_split_across_reads_before_a_quoted_header() {
+        let data = b"\xEF\xBB\xBF\"id\",name\n1,A\n";
+        let r = CsvReader::new(Trickle(data), "t").unwrap();
+        assert_eq!(r.column("id"), Some(0));
+        assert_eq!(rows(r), vec![vec!["1", "A"]]);
     }
 
     #[test]
