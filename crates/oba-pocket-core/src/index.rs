@@ -1129,8 +1129,6 @@ fn finish_trip(
     coords: Option<&Coords>,
 ) -> (TripShape, bool) {
     rows.sort_by_key(|r| r.seq);
-    let min_seq = rows.first().map_or(0, |r| r.seq);
-    let max_seq = rows.last().map_or(0, |r| r.seq);
     let times = |r: &Row| match (r.arr, r.dep) {
         (Some(a), Some(d)) => Some((a, d)),
         (Some(a), None) => Some((a, a)),
@@ -1187,8 +1185,8 @@ fn finish_trip(
     }
     rows.clear();
     let shape = TripShape {
-        min_seq,
-        max_seq,
+        min_seq: stops.first().map_or(0, |stop| stop.stop_sequence),
+        max_seq: stops.last().map_or(0, |stop| stop.stop_sequence),
         schedule: patterns.intern(&stops),
     };
     (shape, needs_coords)
@@ -1668,11 +1666,17 @@ T3,08:00:00,08:00:00,S3,5\nT3,08:14:00,08:15:00,S1,6\n",
         g.0.insert(
             "stop_times.txt",
             b"trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\n\
-T1,08:00:00,08:00:00,S3,1,0\nT1,08:10:00,08:10:00,S2,2,500\nT1,,,S1,3,900\n\
+T1,,,S1,1,0\nT1,08:00:00,08:00:00,S3,2,100\nT1,08:10:00,08:12:00,S2,3,500\nT1,,,S1,4,900\n\
 T3,08:14:00,08:15:00,S1,6,0\n",
         );
-        let ix = build_index(&mut g, &[stop("S1", &[])]).unwrap();
+        let configured = [stop("S1", &[]), stop("S2", &[]), stop("S3", &[])];
+        let ix = build_index(&mut g, &configured).unwrap();
         assert_eq!(trip_ids_at(&ix, "S1"), vec!["T3"]);
+
+        let first = &ix.stop_times_for(ix.stop_index("S3").unwrap())[0];
+        let last = &ix.stop_times_for(ix.stop_index("S2").unwrap())[0];
+        assert!(first.has(StopTime::FIRST_STOP));
+        assert!(last.has(StopTime::LAST_STOP));
     }
 
     const FREQUENCIES: &[u8] = b"trip_id,start_time,end_time,headway_secs,exact_times\n\
