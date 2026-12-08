@@ -126,7 +126,7 @@ impl<S: ByteSource> CsvReader<S> {
         let (mut nout, mut nends) = (0, 0);
         self.ends.resize(self.ends.capacity().max(16), 0);
         loop {
-            if self.pos == self.len && !self.eof {
+            while self.pos == self.len && !self.eof {
                 self.fill()?;
             }
             let (res, nin, o, e) = self.rdr.read_record(
@@ -227,6 +227,33 @@ mod tests {
         let r = CsvReader::new(Trickle(data), "t").unwrap();
         assert_eq!(r.column("id"), Some(0));
         assert_eq!(rows(r), vec![vec!["1", "A"]]);
+    }
+
+    #[test]
+    fn handles_bom_delivered_as_exact_first_chunk_and_bom_only_input() {
+        struct Chunked<'a>(&'a [&'a [u8]]);
+        impl ByteSource for Chunked<'_> {
+            fn read(&mut self, buf: &mut [u8]) -> Result<usize, Error> {
+                let Some((head, tail)) = self.0.split_first() else {
+                    return Ok(0);
+                };
+                self.0 = tail;
+                let n = head.len().min(buf.len());
+                buf[..n].copy_from_slice(&head[..n]);
+                Ok(n)
+            }
+        }
+
+        let r = CsvReader::new(Chunked(&[b"\xEF\xBB\xBF", b"id,name\n1,A\n"]), "t").unwrap();
+        assert_eq!(r.column("id"), Some(0));
+        assert_eq!(rows(r), vec![vec!["1", "A"]]);
+
+        let empty = CsvReader::new(Trickle(b"\xEF\xBB\xBF"), "t").unwrap();
+        assert_eq!(empty.column("id"), None);
+        assert!(rows(empty).is_empty());
+
+        let err = CsvReader::new(Trickle(b"\xEF\xBB"), "t").unwrap_err();
+        assert_eq!(err, Error::InvalidUtf8 { file: "t", line: 1 });
     }
 
     #[test]
