@@ -139,6 +139,90 @@ struct AppModelTests {
         await app.setupTask?.value
     }
 
+    /// Setup that waits to be canceled.
+    private func setupWaitsForCancel() {
+        service.setupScript.withLock {
+            $0 = { [service] _, _ in
+                while service.cancels == 0 { await Task.yield() }
+                throw PocketError.Canceled
+            }
+        }
+    }
+
+    @Test func anAgencyWhoseRealTimeNeedsAKeyAsksForIt() async throws {
+        setupWaitsForCancel()
+        let app = app()
+        await app.start()
+        app.showAgencies()
+        let agency = try #require(app.agencies(matching: "abq ride albuquerque").first)
+        let keyed = try #require(agency.keyedRealtime)
+        #expect(!agency.hasRealtime)
+        app.choose(agency)
+        // Nothing starts until the rider says which way to go.
+        #expect(app.screen == .agencyKey(agency))
+        #expect(app.setup == nil)
+
+        // The big button needs a key.
+        app.agencyKey = "  "
+        app.useAgencyKey()
+        #expect(app.screen == .agencyKey(agency))
+        #expect(app.agencyKeyError == "Paste your key, or use scheduled times only.")
+
+        app.agencyKey = " s3cr3t "
+        app.useAgencyKey()
+        #expect(app.agencyKeyError == nil)
+        #expect(app.screen == .building)
+        let config = try #require(app.setup?.config)
+        #expect(config.staticUrl == agency.config.staticUrl)
+        #expect(config.tripUpdatesUrl == keyed.tripUpdatesUrl)
+        #expect(config.realtimeKey == FeedKey(placement: keyed.placement, name: keyed.name, value: "s3cr3t"))
+        // The key is for real-time only: never the schedule's link.
+        #expect(config.headers.isEmpty)
+
+        // Cancel comes back to the key, still there.
+        app.cancelSetup()
+        #expect(app.screen == .agencyKey(agency))
+        #expect(app.agencyKey == " s3cr3t ")
+        await app.setupTask?.value
+        // And Cancel there, to the list.
+        app.showAgencies()
+        #expect(app.screen == .agencies)
+    }
+
+    @Test func anAgencyWhoseRealTimeNeedsAKeyCanGoOnWithoutOne() async throws {
+        setupWaitsForCancel()
+        let app = app()
+        await app.start()
+        let agency = try #require(app.agencies(matching: "abq ride albuquerque").first)
+        app.choose(agency)
+        app.useAgencyKey()
+        #expect(app.agencyKeyError != nil)
+        app.useScheduleOnly()
+        #expect(app.agencyKeyError == nil)
+        #expect(app.screen == .building)
+        #expect(app.setup?.config == agency.config)
+        #expect(app.setup?.config.tripUpdatesUrl == nil)
+        #expect(app.setup?.config.realtimeKey == nil)
+        app.cancelSetup()
+        #expect(app.screen == .agencyKey(agency))
+        await app.setupTask?.value
+
+        // Another agency starts with an empty key.
+        app.agencyKey = "old"
+        app.showAgencies()
+        app.choose(agency)
+        #expect(app.agencyKey.isEmpty)
+    }
+
+    @Test func theKeyScreensProblemIsInTheAppsLanguage() async throws {
+        let app = AppModel(service: service, savedStops: saved, sleep: noSleep, now: { Date(unixTime: evening) }, locale: Locale(identifier: "es"))
+        await app.start()
+        let agency = try #require(app.agencies(matching: "abq ride albuquerque").first)
+        app.choose(agency)
+        app.useAgencyKey()
+        #expect(app.agencyKeyError == "Pega tu clave o usa solo las horas programadas.")
+    }
+
     @Test func myFeedsNeedAValidForm() async {
         let app = app()
         await app.start()

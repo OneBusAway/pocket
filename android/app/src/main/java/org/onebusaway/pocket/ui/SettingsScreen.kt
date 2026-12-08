@@ -69,7 +69,8 @@ fun SettingsScreen(app: AppModel, settings: SettingsModel) {
     val context = LocalContext.current
     var confirmsStartOver by rememberSaveable { mutableStateOf(false) }
     var showsWantMore by rememberSaveable { mutableStateOf(false) }
-    val canChangeAgency = !state.isUpdating && !appState.isChangingAgency
+    val savingRealtime = state.realtimeEdit?.isSaving == true
+    val canChangeAgency = !state.isUpdating && !appState.isChangingAgency && !savingRealtime
     LaunchedEffect(settings) { settings.load() }
 
     FullScreenDialog(onDismiss = app::closeSettings) {
@@ -93,9 +94,22 @@ fun SettingsScreen(app: AppModel, settings: SettingsModel) {
                     .padding(bottom = 24.dp),
             ) {
                 Section(R.string.settings_feed_header) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}) {
-                        Text(state.agencyName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("agency-name"))
-                        RealtimeLine(settings, state)
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Column(Modifier.semantics(mergeDescendants = true) {}) {
+                            Text(state.agencyName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("agency-name"))
+                            RealtimeLine(settings, state)
+                        }
+                        // Its links and key are known once the feed has loaded.
+                        if (state.config != null) {
+                            OutlinedButton(
+                                onClick = settings::editRealtime,
+                                // Not while the schedule is being replaced or deleted.
+                                enabled = !state.isUpdating && !appState.isChangingAgency,
+                                modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp).testTag("edit-realtime"),
+                            ) {
+                                Text(stringResource(if (state.hasRealtime) R.string.settings_change_realtime else R.string.settings_add_realtime))
+                            }
+                        }
                     }
                     HorizontalDivider()
                     val update = state.update
@@ -103,7 +117,7 @@ fun SettingsScreen(app: AppModel, settings: SettingsModel) {
                         status = if (update != null) statusLine(update) else state.updateFailure ?: state.scheduleLine,
                         failed = state.updateFailure != null && state.update == null,
                         isUpdating = state.isUpdating,
-                        updateEnabled = !appState.isChangingAgency,
+                        updateEnabled = !appState.isChangingAgency && !savingRealtime,
                         onUpdate = { app.launch { settings.updateNow() } },
                     )
                     HorizontalDivider()
@@ -164,6 +178,7 @@ fun SettingsScreen(app: AppModel, settings: SettingsModel) {
         if (showsWantMore) {
             WantMoreScreen(isSeattle = app.isSeattle) { showsWantMore = false }
         }
+        state.realtimeEdit?.let { RealtimeScreen(app, settings, it) }
     }
 }
 

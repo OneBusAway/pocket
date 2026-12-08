@@ -9,6 +9,7 @@ import org.onebusaway.pocket.model.StopWidgetContent
 import org.onebusaway.pocket.model.StopWidgetTimeline
 import org.onebusaway.pocket.service.LivePocketService
 import org.onebusaway.pocket.service.SavedStops
+import org.onebusaway.pocket.service.SealedSecretStore
 import org.onebusaway.pocket.service.SharedPreferencesStore
 
 /**
@@ -27,7 +28,7 @@ object WidgetData {
      * schedule as it is (the app may have updated or reset it).
      */
     suspend fun content(context: Context, appWidgetId: Int, now: Instant = Instant.now()): StopWidgetContent {
-        val pocket = runCatching { Pocket.reader(sharedDir(context).path) }.getOrNull()
+        val pocket = reader(context)
         try {
             val timeline = StopWidgetTimeline(
                 pocket?.let(::LivePocketService),
@@ -40,6 +41,13 @@ object WidgetData {
             pocket?.close()
         }
     }
+
+    /**
+     * The schedule as it is now, or null if there's none to read. Given
+     * the app's key store: real-time needs the agency's key, if it has one.
+     */
+    fun reader(context: Context): Pocket? =
+        runCatching { Pocket.reader(sharedDir(context).path, SealedSecretStore.forApp(context)) }.getOrNull()
 
     // The stop each widget shows, chosen in ChooseStopActivity.
 

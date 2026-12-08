@@ -118,7 +118,7 @@ struct FindAgencyView: View {
                     Text("Don’t see yours?", comment: "Find Your Agency section header, above “Enter Links Yourself”.")
                         .foregroundStyle(Color.secondaryText)
                 } footer: {
-                    Text("This list comes from the Mobility Database, a public catalog of transit feeds. Agencies that ask for an API key aren’t in it.",
+                    Text("This list comes from the Mobility Database, a public catalog of transit feeds. Agencies whose schedule needs an API key aren’t in it.",
                          comment: "Find Your Agency, under “Enter Links Yourself”. Keep “Mobility Database” as is.")
                         .foregroundStyle(Color.secondaryText)
                 }
@@ -141,7 +141,94 @@ struct FindAgencyView: View {
     }
 }
 
-/// An agency, where it is, and whether it only has a schedule.
+/// An agency whose real-time needs a key: paste it, or go on with the
+/// schedule alone.
+struct AgencyKeyView: View {
+    @Bindable var app: AppModel
+    let agency: CatalogFeed
+    @FocusState private var keyFocused: Bool
+
+    /// Where the agency (or the company running its real-time) gives out
+    /// keys. Only a secure page: the list isn't the app's own.
+    private var infoURL: URL? { agency.keyedRealtime?.infoUrl.flatMap(RealtimeEdit.securePage) }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(verbatim: agency.name)
+                            .font(.title2.bold())
+                            .foregroundStyle(Color.primary)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("This agency shares real-time arrival times only with people who have a key. Paste yours to see where your bus is, or carry on with scheduled times and add a key later in Settings.",
+                             comment: "An agency’s key screen, under the agency’s name. “Settings” is a screen’s name.")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.secondaryText)
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+                }
+                Section {
+                    LinkField(Text("Key", comment: "Feed form field: the API key itself."),
+                              text: $app.agencyKey,
+                              prompt: String(localized: "Your key", comment: "Placeholder in the API key field."),
+                              error: app.agencyKeyError, isURL: false) { keyFocused = false }
+                        .focused($keyFocused)
+                        .accessibilityIdentifier("agency-key")
+                    if let infoURL {
+                        Link(destination: infoURL) {
+                            Text("Get a Key", comment: "Link to the web page where an agency gives out keys for its real-time arrival times.")
+                        }
+                        .accessibilityIdentifier("get-key")
+                    }
+                }
+                Section {
+                    VStack(spacing: 12) {
+                        Button(action: useKey) {
+                            Text("Download and Build the Map", comment: "Feed form’s button: start setup with these links.")
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .primaryButton()
+                        .accessibilityIdentifier("agency-key-build")
+                        Button(action: app.useScheduleOnly) {
+                            Text("Use Scheduled Times Only", comment: "An agency’s key screen: set the agency up without a key, so with no real-time arrival times.")
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .secondaryButton()
+                        .accessibilityIdentifier("agency-schedule-only")
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(action: app.showAgencies) {
+                        Text("Cancel", comment: "Button: leave the feed form, or the list of agencies.")
+                            .foregroundStyle(Color.primary)
+                    }
+                    .accessibilityIdentifier("agency-key-cancel")
+                }
+            }
+        }
+    }
+
+    /// Goes on with the key, or moves to its field and says what's wrong.
+    private func useKey() {
+        app.useAgencyKey()
+        guard let message = app.agencyKeyError else { return }
+        keyFocused = true
+        // High priority: VoiceOver reading the newly focused field would
+        // otherwise cut the problem off.
+        Announcement(message, priority: .high).post()
+    }
+}
+
+/// An agency, where it is, and whether it has real-time arrival times.
 private struct AgencyRow: View {
     let agency: CatalogFeed
     let locale: Locale
@@ -162,7 +249,11 @@ private struct AgencyRow: View {
             Text(verbatim: place)
                 .font(.footnote)
                 .foregroundStyle(Color.secondaryText)
-            if !agency.hasRealtime {
+            if agency.keyedRealtime != nil {
+                Text("Real-time with a key", comment: "Find Your Agency: this agency gives real-time arrival times only to people who have a key from it.")
+                    .font(.footnote)
+                    .foregroundStyle(Color.secondaryText)
+            } else if !agency.hasRealtime {
                 Text("Schedule only", comment: "Find Your Agency: this agency has no real-time arrivals, only scheduled times.")
                     .font(.footnote)
                     .foregroundStyle(Color.secondaryText)

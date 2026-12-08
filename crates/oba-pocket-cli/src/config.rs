@@ -36,9 +36,28 @@ pub struct Feeds {
     pub static_gtfs: String,
     pub trip_updates: Option<String>,
     pub vehicle_positions: Option<String>,
-    /// Extra HTTP headers sent with every request (e.g. API keys).
+    /// Extra HTTP headers sent with every request, the schedule's
+    /// included: for an agency whose schedule itself needs a key.
     #[serde(default)]
     pub headers: BTreeMap<String, String>,
+    /// Extra HTTP headers (API keys) sent only with requests for the
+    /// real-time feeds, never to the schedule's server.
+    #[serde(default)]
+    pub realtime_headers: BTreeMap<String, String>,
+}
+
+impl Feeds {
+    /// What a request for a real-time feed carries: `headers`, and
+    /// `realtime_headers` over them.
+    pub fn headers_for_realtime(&self) -> BTreeMap<String, String> {
+        let mut all = self.headers.clone();
+        // One header whatever its case, as HTTP reads it.
+        for (name, value) in &self.realtime_headers {
+            all.retain(|n, _| !n.eq_ignore_ascii_case(name));
+            all.insert(name.clone(), value.clone());
+        }
+        all
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -97,6 +116,7 @@ mod tests {
             trip_updates = "https://example.com/tu.pb"
             vehicle_positions = "https://example.com/vp.pb"
             headers = { "x-api-key" = "secret" }
+            realtime_headers = { "Authorization" = "realtime", "X-Api-Key" = "other" }
 
             [window]
             minutes_before = 2
@@ -118,6 +138,15 @@ mod tests {
             Some("https://example.com/tu.pb")
         );
         assert_eq!(c.feeds.headers["x-api-key"], "secret");
+        // The schedule gets `headers` alone; real-time, its own on top.
+        assert_eq!(c.feeds.headers.len(), 1);
+        assert_eq!(
+            c.feeds.headers_for_realtime(),
+            BTreeMap::from([
+                ("Authorization".to_string(), "realtime".to_string()),
+                ("X-Api-Key".to_string(), "other".to_string()),
+            ])
+        );
         assert_eq!(
             c.window,
             Window {

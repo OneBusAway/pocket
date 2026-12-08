@@ -12,6 +12,8 @@ final class AppModel {
         case welcome
         /// "Find Your Agency".
         case agencies
+        /// An agency from the list whose real-time needs a key: asks for it.
+        case agencyKey(CatalogFeed)
         /// "Your Agency's Feeds".
         case feeds
         /// "Building your map".
@@ -24,6 +26,10 @@ final class AppModel {
     var feedForm: FeedForm
     /// The form was submitted with problems: show them.
     private(set) var showsFeedErrors = false
+    /// The key the rider has for the agency on `agencyKey`'s screen.
+    var agencyKey = ""
+    /// Why that key can't be used: it's empty.
+    private(set) var agencyKeyError: String?
     private(set) var setup: SetupModel?
     private(set) var map: MapModel?
     /// Settings, while it's open.
@@ -127,7 +133,35 @@ final class AppModel {
         findFeeds(query: query, country: locale.region?.identifier, limit: 200)
     }
 
-    func choose(_ agency: CatalogFeed) { startSetup(agency.config, from: .agencies) }
+    /// Sets `agency` up, first asking for a key if its real-time needs one.
+    func choose(_ agency: CatalogFeed) {
+        guard agency.keyedRealtime != nil else {
+            startSetup(agency.config, from: .agencies)
+            return
+        }
+        agencyKey = ""
+        agencyKeyError = nil
+        screen = .agencyKey(agency)
+    }
+
+    /// Sets up the agency that's asking for a key with the key entered.
+    func useAgencyKey() {
+        guard case let .agencyKey(agency) = screen, let keyed = agency.keyedRealtime else { return }
+        guard !agencyKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            agencyKeyError = locale.text(Words("Paste your key, or use scheduled times only.", comment: "An agency’s key screen: the key was left empty. “Use Scheduled Times Only” is the button below."))
+            return
+        }
+        agencyKeyError = nil
+        startSetup(configWithRealtime(config: agency.config, feeds: keyedFeeds(keyed: keyed, key: agencyKey)), from: screen)
+    }
+
+    /// Sets up the agency that's asking for a key without one: its
+    /// schedule, and a key can be added in Settings.
+    func useScheduleOnly() {
+        guard case let .agencyKey(agency) = screen else { return }
+        agencyKeyError = nil
+        startSetup(agency.config, from: screen)
+    }
 
     func showFeedForm() {
         showsFeedErrors = false
@@ -254,6 +288,7 @@ final class AppModel {
     /// On the map, with no update or Change Agency under way.
     private var canUpdateAutomatically: Bool {
         screen == .map && !isChangingAgency && lastSettings?.isUpdating != true
+            && lastSettings?.isSavingRealtime != true
     }
 
     /// Warns on the map once the schedule has run out.
@@ -347,6 +382,8 @@ final class AppModel {
         feedConfig = nil
         feedStatus = nil
         feedForm = FeedForm(locale: locale)
+        agencyKey = ""
+        agencyKeyError = nil
         screen = .welcome
     }
 }

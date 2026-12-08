@@ -9,7 +9,13 @@
 static = "https://metro.kingcounty.gov/GTFS/google_transit.zip"
 trip_updates = "https://s3.amazonaws.com/kcm-alerts-realtime-prod/tripupdates.pb"
 vehicle_positions = "https://s3.amazonaws.com/kcm-alerts-realtime-prod/vehiclepositions.pb"
-# Some agencies need an API key:
+# Some agencies need an API key for real-time. It's sent only with the
+# real-time requests, never to the schedule's server:
+# realtime_headers = { "x-api-key" = "..." }
+# Swiftly, for one: its links are
+# https://api.goswift.ly/real-time/<agency>/gtfs-rt-trip-updates, with
+# realtime_headers = { "Authorization" = "..." }
+# If the schedule itself needs a key, `headers` goes with every request:
 # headers = { "x-api-key" = "..." }
 
 # OneBusAway's defaults.

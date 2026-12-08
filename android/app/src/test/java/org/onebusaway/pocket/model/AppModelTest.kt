@@ -12,7 +12,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.onebusaway.pocket.core.CatalogFeed
 import org.onebusaway.pocket.core.FeedConfig
+import org.onebusaway.pocket.core.FeedKey
+import org.onebusaway.pocket.core.KeyPlacement
+import org.onebusaway.pocket.core.KeyedRealtime
 import org.onebusaway.pocket.core.PocketException
 import org.onebusaway.pocket.model.AppModel.Screen
 import org.onebusaway.pocket.service.KeyValueStore
@@ -163,6 +167,104 @@ class AppModelTest {
         assertEquals(Screen.Agencies, app.state.value.screen)
         gate.complete(Unit)
         advanceUntilIdle()
+    }
+
+    // An agency whose real-time needs a key
+
+    private val keyedAgency = CatalogFeed(
+        "mdb-2", "Keyed Transit", "Springfield", "US", false,
+        FeedConfig("https://keyed.example/gtfs.zip", null, emptyList(), "https://keyed.example/alerts.pb"),
+        KeyedRealtime("https://rt.example/tu.pb", "https://keyed.example/alerts.pb", KeyPlacement.HEADER, "x-api-key", "https://rt.example/keys"),
+    )
+
+    @Test fun anAgencyWhoseRealTimeNeedsAKeyAsksForIt() = runTest {
+        val app = app()
+        app.start()
+        app.showAgencies()
+        app.choose(keyedAgency)
+        assertEquals(Screen.AgencyKey, app.state.value.screen)
+        assertEquals(keyedAgency, app.state.value.keyedAgency)
+        runCurrent()
+        assertTrue(service.setupConfigs.isEmpty())
+        // Without a key it says so, and stays.
+        assertFalse(app.submitAgencyKey())
+        assertTrue(app.state.value.showsAgencyKeyError)
+        app.updateAgencyKey("   ")
+        assertFalse(app.submitAgencyKey())
+        assertEquals(Screen.AgencyKey, app.state.value.screen)
+        assertTrue(service.setupConfigs.isEmpty())
+        // Back goes to the list.
+        app.showAgencies()
+        assertEquals(Screen.Agencies, app.state.value.screen)
+    }
+
+    @Test fun aKeySetsTheAgencyUpWithItsRealTime() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        service.setupScript = { _, _ ->
+            gate.await()
+            throw PocketException.Canceled()
+        }
+        val app = app()
+        app.start()
+        app.choose(keyedAgency)
+        app.updateAgencyKey(" k3y ")
+        assertTrue(app.submitAgencyKey())
+        assertEquals(Screen.Building, app.state.value.screen)
+        runCurrent()
+        assertEquals(
+            listOf(
+                FeedConfig(
+                    "https://keyed.example/gtfs.zip",
+                    "https://rt.example/tu.pb",
+                    emptyList(),
+                    "https://keyed.example/alerts.pb",
+                    FeedKey(KeyPlacement.HEADER, "x-api-key", "k3y"),
+                ),
+            ),
+            service.setupConfigs,
+        )
+        // Cancel comes back to the key, still there.
+        app.cancelSetup()
+        assertEquals(Screen.AgencyKey, app.state.value.screen)
+        assertEquals(" k3y ", app.state.value.agencyKey)
+        assertEquals(keyedAgency, app.state.value.keyedAgency)
+        gate.complete(Unit)
+        advanceUntilIdle()
+    }
+
+    @Test fun scheduledTimesOnlySetsTheAgencyUpWithoutAKey() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        service.setupScript = { _, _ ->
+            gate.await()
+            throw PocketException.Canceled()
+        }
+        val app = app()
+        app.start()
+        app.choose(keyedAgency)
+        // A key typed but not wanted isn't used.
+        app.updateAgencyKey("k3y")
+        app.useScheduledTimesOnly()
+        assertEquals(Screen.Building, app.state.value.screen)
+        runCurrent()
+        assertEquals(listOf(keyedAgency.config), service.setupConfigs)
+        assertNull(service.setupConfigs.single().realtimeKey)
+        app.cancelSetup()
+        assertEquals(Screen.AgencyKey, app.state.value.screen)
+        gate.complete(Unit)
+        advanceUntilIdle()
+    }
+
+    @Test fun anotherAgencysKeyScreenStartsEmpty() = runTest {
+        val app = app()
+        app.start()
+        app.choose(keyedAgency)
+        app.updateAgencyKey("k3y")
+        assertTrue(app.submitAgencyKey())
+        app.cancelSetup()
+        app.showAgencies()
+        app.choose(keyedAgency.copy(id = "mdb-3", name = "Other Transit"))
+        assertEquals("", app.state.value.agencyKey)
+        assertFalse(app.state.value.showsAgencyKeyError)
     }
 
     @Test fun myFeedsNeedAValidForm() = runTest {

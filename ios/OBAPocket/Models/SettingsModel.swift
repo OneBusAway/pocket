@@ -10,6 +10,8 @@ final class SettingsModel {
     /// The last real-time fetch, as of load.
     private var lastRealtime: RealtimeCheck?
     private var loaded = false
+    /// The saved feeds have a real-time link.
+    private var hasRealtimeLinks = false
     private(set) var scheduleLine = ""
     private(set) var storage = ""
     private(set) var problem: String?
@@ -23,8 +25,10 @@ final class SettingsModel {
     /// The finished update's last announcement (the map ready, or why it
     /// failed), kept after `update` is cleared so VoiceOver still says it.
     private var finishedAnnouncement: Announcement?
-    /// Called after Update Now succeeds, so the map reloads; the update
-    /// ends once it returns.
+    /// Settings' "Real-Time", while it's open.
+    var realtimeEdit: RealtimeEdit?
+    /// Called after Update Now succeeds or the real-time links change, so
+    /// the map reloads; the update ends once it returns.
     @ObservationIgnored var onUpdated: () async -> Void = {}
 
     @ObservationIgnored private let service: any PocketService
@@ -49,6 +53,19 @@ final class SettingsModel {
 
     var isUpdating: Bool { update != nil }
 
+    /// "Real-Time" is saving: checking the links it was given.
+    var isSavingRealtime: Bool { realtimeEdit?.isSaving == true }
+
+    /// The agency has no real-time yet, so the button adds some ("Add
+    /// Real-Time…") rather than changing it.
+    var addsRealtime: Bool {
+        guard let lastRealtime else { return !hasRealtimeLinks }
+        return lastRealtime.status == .notConfigured
+    }
+
+    /// The feed is showing, so its real-time can be changed.
+    var canEditRealtime: Bool { loaded && !isUpdating }
+
     /// "Real-time working · fetched 2 minutes ago", as of now: read it again
     /// as time passes (the view does, each second) to keep it current.
     var realtimeLine: String { loaded ? realtimeText(lastRealtime) : "" }
@@ -62,15 +79,7 @@ final class SettingsModel {
 
     func load() async {
         do {
-            let status = try await service.feedStatus()
-            agencyName = status.agencyName
-                ?? URL(string: status.config.staticUrl)?.host()
-                ?? locale.text(Words("Your agency", comment: "Settings: stands in for the agency’s name when the feed doesn’t give one."))
-            lastRealtime = status.lastRealtime
-            loaded = true
-            scheduleLine = updatedText(status.importedAt)
-            storage = locale.fileSize(status.storageBytes)
-            problem = nil
+            show(try await service.feedStatus())
         } catch {
             let message = riderMessage(for: error, locale: locale)
             // Not twice: a failed Update Now has just said these words.
@@ -81,10 +90,73 @@ final class SettingsModel {
         }
     }
 
+    private func show(_ status: FeedStatus) {
+        agencyName = status.agencyName
+            ?? URL(string: status.config.staticUrl)?.host()
+            ?? locale.text(Words("Your agency", comment: "Settings: stands in for the agency’s name when the feed doesn’t give one."))
+        lastRealtime = status.lastRealtime
+        hasRealtimeLinks = status.config.tripUpdatesUrl != nil || status.config.alertsUrl != nil
+        loaded = true
+        scheduleLine = updatedText(status.importedAt)
+        storage = locale.fileSize(status.storageBytes)
+        problem = nil
+    }
+
+    // MARK: Real-time
+
+    /// Opens "Real-Time" on the saved links and key. An agency from the
+    /// list with none, whose real-time needs a key, starts with its links:
+    /// only the key is missing.
+    func editRealtime() async {
+        // Checked again after the await: a second tap, or an update.
+        guard canEditRealtime, realtimeEdit == nil, let config = await service.savedConfig(),
+              canEditRealtime, realtimeEdit == nil else { return }
+        let keyed = catalogFeedFor(staticUrl: config.staticUrl)?.keyedRealtime
+        var form = RealtimeForm(config: config, locale: locale)
+        if config.tripUpdatesUrl == nil, let keyed {
+            form = RealtimeForm(keyed: keyed, locale: locale)
+            if keyed.alertsUrl == nil { form.alertsURL = config.alertsUrl ?? "" }
+        }
+        realtimeEdit = RealtimeEdit(form: form, infoURL: keyed?.infoUrl.flatMap(RealtimeEdit.securePage))
+    }
+
+    /// Saves "Real-Time" and checks it. Working (or none): closes it and
+    /// shows the new real-time everywhere. Not working: stays, saying why.
+    func saveRealtime() async {
+        guard let edit = realtimeEdit, !edit.isSaving, !isUpdating else { return }
+        guard let feeds = edit.form.feeds else {
+            edit.showsErrors = true
+            return
+        }
+        edit.showsErrors = false
+        edit.problem = nil
+        edit.isSaving = true
+        defer { edit.isSaving = false }
+        let status: FeedStatus
+        do {
+            status = try await service.setRealtime(feeds: feeds)
+        } catch {
+            edit.fail(riderMessage(for: error, locale: locale))
+            return
+        }
+        // Saved, working or not.
+        show(status)
+        if case let .unavailable(reason) = status.lastRealtime?.status {
+            let refused = [401, 403].contains(reason.problem.serverStatus) && feeds.key != nil
+            edit.fail(refused
+                ? locale.text(Words("The server didn’t accept this key. Check it and try again.", comment: "Settings, Real-Time: the agency’s server refused the API key the rider entered."))
+                : realtimeProblem(reason, locale: locale))
+        } else {
+            realtimeEdit = nil
+            finishedAnnouncement = Announcement(realtimeLine)
+        }
+        await onUpdated()
+    }
+
     /// Downloads the schedule again with the saved links.
     func updateNow() async {
         // Checked again after the await: a second tap may have started one.
-        guard !isUpdating, let config = await service.savedConfig(), !isUpdating else { return }
+        guard !isUpdating, !isSavingRealtime, let config = await service.savedConfig(), !isUpdating, !isSavingRealtime else { return }
         updateFailure = nil
         finishedAnnouncement = nil
         let setup = SetupModel(config: config, service: service, locale: locale, backgroundTime: backgroundTime)
@@ -147,3 +219,50 @@ final class SettingsModel {
 
 /// Identified by instance, for `.sheet(item:)`.
 extension SettingsModel: Identifiable {}
+
+/// Settings' "Real-Time": the agency's real-time links and key, being
+/// changed without downloading its schedule again.
+@MainActor
+@Observable
+final class RealtimeEdit: Identifiable {
+    var form: RealtimeForm
+    /// Where the agency gives out keys, if the list that comes with the
+    /// app says.
+    let infoURL: URL?
+    /// Save was tapped with problems in the form: show them.
+    fileprivate(set) var showsErrors = false
+    /// Saving: the core is checking the links.
+    fileprivate(set) var isSaving = false
+    /// Why the save failed, or why the saved real-time isn't working.
+    fileprivate(set) var problem: String?
+    /// `problem`, said each time: high priority, as VoiceOver reading the
+    /// Save button coming back would otherwise cut it off.
+    fileprivate(set) var problemAnnouncement: Announcement?
+
+    init(form: RealtimeForm, infoURL: URL? = nil) {
+        self.form = form
+        self.infoURL = infoURL
+    }
+
+    /// Each problem to show, by field.
+    var errors: [FeedField: String] { showsErrors ? form.errors : [:] }
+
+    fileprivate func fail(_ message: String) {
+        problem = message
+        problemAnnouncement = Announcement(message, priority: .high)
+    }
+
+    /// `link` if it's a secure web page: the list isn't the app's own.
+    static func securePage(_ link: String) -> URL? {
+        guard let url = URL(string: link), url.scheme?.lowercased() == "https", url.host() != nil else { return nil }
+        return url
+    }
+}
+
+private extension RiderProblem {
+    /// The HTTP status a server answered with, if that's the problem.
+    var serverStatus: Int? {
+        if case let .serverError(status) = self { return status }
+        return nil
+    }
+}

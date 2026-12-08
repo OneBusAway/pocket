@@ -365,7 +365,9 @@ final class WalkthroughUITests: XCTestCase {
         // by reordering Settings' rows: the report follows whichever rows are
         // lowest, whatever they are (on the feed form, the API key's label).
         // testLargestTextSize audits the same rows at the largest size.
-        if issue.auditType == .dynamicType, places.isForm, element.frame.minY > places.window.height * 0.6 {
+        // From halfway down: the feed form's "Real-time from" row put Trip
+        // Updates' label, the one reported there now, at 56% of the height.
+        if issue.auditType == .dynamicType, places.isForm, element.frame.minY > places.window.height * 0.5 {
             return true
         }
         // MapKit's own "Legal" link, in any language (so not by its label):

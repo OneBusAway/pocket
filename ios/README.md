@@ -104,11 +104,14 @@ The app opens on Welcome until an agency is set up, then on the stop map.
     them read-only and takes no locks, so iOS never kills the app for
     holding a lock in a shared container while suspended.
   - Saved stops: the App Group's `UserDefaults` suite.
-  - Feed API keys (header values): the Keychain, in the App Group's access
+  - Feed API keys (the real-time key, and header values saved by older
+    versions): the Keychain, in the App Group's access
     group, through `KeychainSecretStore` (in OBAPocketCore), which
     `LivePocketService` passes to each `Pocket` it opens.
-    `state.json` keeps the header names with blank values; keys saved
+    `state.json` keeps their names with blank values; keys saved
     there by an older version move to the Keychain at the next launch.
+    The real-time key goes with Trip Updates and Service Alerts requests
+    only, never to the schedule's server.
 
   Installs from before the widget kept everything in
   `Application Support/Pocket` and the standard defaults; the first launch

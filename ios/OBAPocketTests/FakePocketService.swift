@@ -25,6 +25,11 @@ final class FakePocketService: PocketService {
         var setupConfigs: [FeedConfig] = []
         var cancels = 0
         var resets = 0
+        var realtimeFeeds: [RealtimeFeeds] = []
+        /// What the check `setRealtime` runs finds, for feeds with links.
+        var realtimeCheck: RealtimeStatus = .available
+        /// Thrown by `setRealtime`, which then saves nothing.
+        var realtimeFailure: PocketError?
         var failure: PocketError?
         /// Stops whose times fail to load (asked for with others, they fail the lot).
         var failingStops: Set<String> = []
@@ -146,6 +151,21 @@ final class FakePocketService: PocketService {
                     arrivals: s.arrivals[id] ?? [], realtime: s.realtime, alerts: s.alerts[id] ?? []
                 )
             }
+        }
+    }
+
+    func setRealtime(feeds: RealtimeFeeds) async throws -> FeedStatus {
+        try state.withLock { s in
+            if let failure = s.realtimeFailure { throw failure }
+            s.realtimeFeeds.append(feeds)
+            let config = configWithRealtime(config: s.savedConfig ?? s.feedStatus.config, feeds: feeds)
+            s.savedConfig = config
+            s.feedStatus.config = config
+            s.feedStatus.lastRealtime = RealtimeCheck(
+                checkedAt: evening,
+                status: feeds.tripUpdatesUrl == nil ? .notConfigured : s.realtimeCheck
+            )
+            return s.feedStatus
         }
     }
 

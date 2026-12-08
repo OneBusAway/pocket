@@ -13,7 +13,7 @@ use oba_pocket_core::alerts::{Alert, Place, decode_alerts};
 use oba_pocket_core::{Index, Realtime};
 
 use crate::net::{self, Source, Timeout};
-use crate::{Header, RealtimeProblem, RealtimeStatus};
+use crate::{Header, PocketError, RealtimeProblem, RealtimeStatus};
 
 /// How long one Trip Updates fetch (or failure) serves later calls.
 pub const CACHE_FOR: Duration = Duration::from_secs(30);
@@ -188,16 +188,74 @@ impl Drop for Landing<'_> {
     }
 }
 
+/// What a request for a real-time feed carries besides its link: see
+/// [`FeedConfig::realtime_access`](crate::FeedConfig::realtime_access).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Access {
+    pub headers: Vec<Header>,
+    /// A key that goes in the link, as the parameter named.
+    pub query: Option<(String, String)>,
+}
+
 /// Downloads the feed at `link` whole, or says why not (for riders).
-pub fn fetch(link: &str, headers: &[Header]) -> Fetched {
-    fetch_capped(link, headers, MAX_FEED_BYTES)
+pub fn fetch(link: &str, access: &Access) -> Fetched {
+    fetch_capped(link, access, MAX_FEED_BYTES)
 }
 
 /// [`fetch`], refusing a feed over `max` bytes.
-fn fetch_capped(link: &str, headers: &[Header], max: u64) -> Fetched {
-    let source = Source::parse(link)?;
-    let mut body = net::open(&source, headers, &[], Timeout::Realtime)?;
+fn fetch_capped(link: &str, access: &Access, max: u64) -> Fetched {
+    let source = match (Source::parse(link)?, &access.query) {
+        (Source::Http(url), Some((name, value))) => Source::Http(with_query(&url, name, value)),
+        (source, _) => source,
+    };
+    let mut body = net::open(&source, &access.headers, &[], Timeout::Realtime).map_err(|e| {
+        match e {
+            // The link as the rider gave it: what's said about it is saved
+            // and shown, and mustn't have the key in it.
+            PocketError::InvalidUrl { .. } => PocketError::InvalidUrl {
+                url: link.trim().to_owned(),
+            },
+            e => e,
+        }
+    })?;
     read_capped(&mut body.reader, max).map(Arc::from)
+}
+
+/// `url` with the parameter `name` set to `value`, in place of any it
+/// already has (a link pasted with a sample key in it).
+fn with_query(url: &str, name: &str, value: &str) -> String {
+    let (url, fragment) = match url.split_once('#') {
+        Some((url, fragment)) => (url, Some(fragment)),
+        None => (url, None),
+    };
+    let (path, query) = url.split_once('?').unwrap_or((url, ""));
+    let name = percent_encode(name);
+    let mut pairs: Vec<&str> = query
+        .split('&')
+        .filter(|pair| !pair.is_empty() && pair.split('=').next() != Some(name.as_str()))
+        .collect();
+    let key = format!("{name}={}", percent_encode(value));
+    pairs.push(&key);
+    let mut keyed = format!("{path}?{}", pairs.join("&"));
+    if let Some(fragment) = fragment {
+        keyed.push('#');
+        keyed.push_str(fragment);
+    }
+    keyed
+}
+
+/// `text` as it goes in a link's query: everything but letters, digits and
+/// `-._~` as `%XX`.
+fn percent_encode(text: &str) -> String {
+    let mut encoded = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {
+            encoded.push(byte as char);
+        } else {
+            encoded.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    encoded
 }
 
 /// All of `reader`, unless it has more than `max` bytes: then the feed
@@ -276,7 +334,7 @@ mod tests {
         // A download over the limit tells riders the same, not Offline.
         let server = Server::start();
         server.reply("/big", Reply::ok(vec![0u8; 5]));
-        let fetched = fetch_capped(&server.url("/big"), &[], 4);
+        let fetched = fetch_capped(&server.url("/big"), &Access::default(), 4);
         assert_eq!(
             status(&fetched),
             RealtimeStatus::Unavailable {
@@ -416,10 +474,10 @@ mod tests {
         let server = Server::start();
         server.reply("/tu.pb", Reply::ok(trip_updates()));
         server.reply("/junk", Reply::ok(b"<html>".to_vec()));
-        let bytes = fetch(&server.url("/tu.pb"), &[]).unwrap();
+        let bytes = fetch(&server.url("/tu.pb"), &Access::default()).unwrap();
         assert_eq!(bytes[..], trip_updates()[..]);
         assert_eq!(validate(&bytes), Ok(()));
-        let junk = fetch(&server.url("/junk"), &[]).unwrap();
+        let junk = fetch(&server.url("/junk"), &Access::default()).unwrap();
         assert!(validate(&junk).is_err());
         assert!(validate(&[]).is_err());
     }

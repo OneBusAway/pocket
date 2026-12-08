@@ -50,6 +50,7 @@ fn file_config(dir: &tempfile::TempDir) -> FeedConfig {
         static_url: format!("file://{}", gtfs_zip_file(dir.path()).display()),
         trip_updates_url: None,
         alerts_url: None,
+        realtime_key: None,
         headers: Vec::new(),
     }
 }
@@ -63,6 +64,7 @@ fn feed_server() -> (Server, FeedConfig) {
         static_url: server.url("/gtfs.zip"),
         trip_updates_url: Some(server.url("/tu.pb")),
         alerts_url: None,
+        realtime_key: None,
         headers: vec![crate::Header {
             name: "X-Api-Key".into(),
             value: "k".into(),
@@ -663,6 +665,7 @@ fn update_now_skips_an_unchanged_schedule() {
         static_url: server.url("/gtfs.zip"),
         trip_updates_url: None,
         alerts_url: None,
+        realtime_key: None,
         headers: Vec::new(),
     };
     let first = pocket.setup(config.clone(), quiet()).unwrap();
@@ -808,6 +811,242 @@ fn opening_leaves_a_running_setups_files_alone() {
     drop(held);
     let _third = open(&dir);
     assert!(!download.exists());
+}
+
+/// The fixture agency with a real-time key: the schedule, Trip Updates
+/// and Service Alerts on one server, which records who was sent what.
+fn keyed_server(placement: KeyPlacement) -> (Server, FeedConfig) {
+    let server = Server::start();
+    server.reply("/gtfs.zip", Reply::ok(gtfs_zip()));
+    server.reply("/tu.pb", Reply::ok(trip_updates()));
+    server.reply("/alerts.pb", Reply::ok(alerts_feed()));
+    let config = FeedConfig {
+        static_url: server.url("/gtfs.zip"),
+        trip_updates_url: Some(server.url("/tu.pb")),
+        alerts_url: Some(server.url("/alerts.pb")),
+        headers: Vec::new(),
+        realtime_key: Some(FeedKey {
+            placement,
+            name: "Authorization".into(),
+            value: "s3cr3t k/y".into(),
+        }),
+    };
+    (server, config)
+}
+
+#[test]
+fn the_realtime_key_goes_to_the_realtime_feeds_and_not_the_schedule() {
+    let dir = tempfile::tempdir().unwrap();
+    let pocket = open(&dir);
+    let (server, config) = keyed_server(KeyPlacement::Header);
+    let status = pocket.setup(config.clone(), quiet()).unwrap();
+    assert_eq!(
+        status.last_realtime.map(|c| c.status),
+        Some(RealtimeStatus::Available)
+    );
+    assert_eq!(pocket.saved_config(), Some(config));
+    // A board, for the alerts feed.
+    pocket.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
+    let requests = lock(&server.requests);
+    let key = "authorization: s3cr3t k/y".to_string();
+    for (path, headers) in requests.iter() {
+        assert_eq!(headers.contains(&key), path != "/gtfs.zip", "{path}");
+    }
+    for path in ["/gtfs.zip", "/tu.pb", "/alerts.pb"] {
+        assert!(requests.iter().any(|(p, _)| p == path), "{path}");
+    }
+}
+
+#[test]
+fn a_realtime_key_for_the_link_is_added_to_the_realtime_links_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let pocket = open(&dir);
+    let (server, config) = keyed_server(KeyPlacement::Query);
+    let status = pocket.setup(config, quiet()).unwrap();
+    assert_eq!(
+        status.last_realtime.map(|c| c.status),
+        Some(RealtimeStatus::Available)
+    );
+    pocket.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
+    let requests = lock(&server.requests);
+    let paths: Vec<&str> = requests.iter().map(|(p, _)| p.as_str()).collect();
+    assert!(paths.contains(&"/gtfs.zip"), "{paths:?}");
+    assert!(
+        paths.contains(&"/tu.pb?Authorization=s3cr3t%20k%2Fy"),
+        "{paths:?}"
+    );
+    assert!(
+        paths.contains(&"/alerts.pb?Authorization=s3cr3t%20k%2Fy"),
+        "{paths:?}"
+    );
+    // The links as saved, and what's said about them, don't have the key.
+    drop(requests);
+    let saved = std::fs::read_to_string(dir.path().join("data/state.json")).unwrap();
+    assert!(saved.contains("/tu.pb\""), "{saved}");
+    assert!(!saved.contains("tu.pb?"), "{saved}");
+}
+
+#[test]
+fn a_realtime_key_that_cant_be_sent_fails_setup_before_anything_downloads() {
+    let dir = tempfile::tempdir().unwrap();
+    let pocket = open(&dir);
+    let (server, config) = keyed_server(KeyPlacement::Header);
+    let key = |name: &str, value: &str| FeedConfig {
+        realtime_key: Some(FeedKey {
+            placement: KeyPlacement::Header,
+            name: name.into(),
+            value: value.into(),
+        }),
+        ..config.clone()
+    };
+    for bad in [
+        key("Authorization", "key\n"),
+        key("Authorization", " "),
+        key("", "key"),
+    ] {
+        assert!(matches!(
+            pocket.setup(bad, quiet()),
+            Err(PocketError::InvalidHeader { .. })
+        ));
+    }
+    assert!(!pocket.is_set_up());
+    assert!(lock(&server.requests).is_empty());
+}
+
+#[test]
+fn a_realtime_key_left_empty_or_with_no_realtime_feed_is_left_out() {
+    let dir = tempfile::tempdir().unwrap();
+    let pocket = open(&dir);
+    let (_server, config) = keyed_server(KeyPlacement::Header);
+    let empty = FeedConfig {
+        realtime_key: Some(FeedKey {
+            placement: KeyPlacement::Header,
+            name: " ".into(),
+            value: String::new(),
+        }),
+        ..config.clone()
+    };
+    pocket.setup(empty, quiet()).unwrap();
+    assert_eq!(pocket.saved_config().unwrap().realtime_key, None);
+    let schedule_only = FeedConfig {
+        trip_updates_url: Some(" ".into()),
+        alerts_url: None,
+        ..config
+    };
+    pocket.setup(schedule_only, quiet()).unwrap();
+    assert_eq!(pocket.saved_config().unwrap().realtime_key, None);
+}
+
+fn feeds_of(config: &FeedConfig) -> RealtimeFeeds {
+    RealtimeFeeds {
+        trip_updates_url: config.trip_updates_url.clone(),
+        alerts_url: config.alerts_url.clone(),
+        key: config.realtime_key.clone(),
+    }
+}
+
+#[test]
+fn realtime_is_added_to_an_agency_without_downloading_its_schedule_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let pocket = open(&dir);
+    let (server, config) = keyed_server(KeyPlacement::Header);
+    let schedule_only = FeedConfig {
+        trip_updates_url: None,
+        alerts_url: None,
+        realtime_key: None,
+        ..config.clone()
+    };
+    let status = pocket.setup(schedule_only.clone(), quiet()).unwrap();
+    assert_eq!(
+        status.last_realtime.map(|c| c.status),
+        Some(RealtimeStatus::NotConfigured)
+    );
+
+    let status = pocket.set_realtime(feeds_of(&config)).unwrap();
+    assert_eq!(
+        status.last_realtime.map(|c| c.status),
+        Some(RealtimeStatus::Available)
+    );
+    assert_eq!(pocket.saved_config(), Some(config.clone()));
+    assert_eq!(server.hits("/gtfs.zip"), 1);
+    // The next board uses that check's fetch, and a relaunch has the feeds.
+    pocket.arrivals("1000".into(), MONDAY_2PM, 35).unwrap();
+    assert_eq!(server.hits("/tu.pb"), 1);
+    assert_eq!(open(&dir).saved_config(), Some(config));
+    let requests = lock(&server.requests);
+    let key = "authorization: s3cr3t k/y".to_string();
+    for (path, headers) in requests.iter() {
+        assert_eq!(headers.contains(&key), path != "/gtfs.zip", "{path}");
+    }
+    drop(requests);
+
+    // And taken away again, key and all.
+    let status = pocket.set_realtime(feeds_of(&schedule_only)).unwrap();
+    assert_eq!(
+        status.last_realtime.map(|c| c.status),
+        Some(RealtimeStatus::NotConfigured)
+    );
+    assert_eq!(pocket.saved_config(), Some(schedule_only));
+}
+
+#[test]
+fn a_key_the_server_refuses_is_saved_and_said_to_be_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let pocket = open(&dir);
+    let (server, config) = keyed_server(KeyPlacement::Query);
+    pocket
+        .setup(
+            FeedConfig {
+                trip_updates_url: None,
+                alerts_url: None,
+                realtime_key: None,
+                ..config.clone()
+            },
+            quiet(),
+        )
+        .unwrap();
+    server.reply("/tu.pb", Reply::status(401));
+    let status = pocket.set_realtime(feeds_of(&config)).unwrap();
+    assert_eq!(
+        status.last_realtime.map(|c| c.status),
+        Some(RealtimeStatus::Unavailable {
+            reason: RealtimeProblem::ServerError { status: 401 }
+        })
+    );
+    assert_eq!(pocket.saved_config(), Some(config));
+}
+
+#[test]
+fn realtime_that_cant_be_used_changes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let pocket = open(&dir);
+    let (_server, config) = keyed_server(KeyPlacement::Header);
+    assert!(matches!(
+        pocket.set_realtime(feeds_of(&config)),
+        Err(PocketError::NotSetUp)
+    ));
+    pocket.setup(config.clone(), quiet()).unwrap();
+    let not_a_link = RealtimeFeeds {
+        trip_updates_url: Some("tripupdates.pb".into()),
+        ..feeds_of(&config)
+    };
+    assert!(matches!(
+        pocket.set_realtime(not_a_link),
+        Err(PocketError::InvalidUrl { .. })
+    ));
+    let no_key_value = RealtimeFeeds {
+        key: Some(FeedKey {
+            placement: KeyPlacement::Header,
+            name: "Authorization".into(),
+            value: " ".into(),
+        }),
+        ..feeds_of(&config)
+    };
+    assert!(matches!(
+        pocket.set_realtime(no_key_value),
+        Err(PocketError::InvalidHeader { .. })
+    ));
+    assert_eq!(pocket.saved_config(), Some(config));
 }
 
 #[test]
@@ -1481,4 +1720,66 @@ fn a_schedule_installed_before_named_files_still_loads_and_updates() {
             .arrivals
             .is_empty()
     );
+}
+
+/// Sets up real agencies from the catalog, then adds Swiftly's real-time
+/// with a real key:
+///
+/// ```sh
+/// SWIFTLY_KEYS=keys.toml cargo test -p oba-pocket-ffi -- --ignored swiftly
+/// ```
+///
+/// where the file has `agencies="a,b"` (Swiftly's names for them) and
+/// `key="…"`. Says nothing of the key or the agencies but how each went.
+#[test]
+#[ignore = "needs the network and a Swiftly key (SWIFTLY_KEYS=<file>)"]
+fn swiftly_realtime_works_with_a_real_key() {
+    let path = std::env::var("SWIFTLY_KEYS").expect("SWIFTLY_KEYS names the key file");
+    let file = std::fs::read_to_string(path).expect("the key file is readable");
+    let value = |name: &str| {
+        file.lines()
+            .filter_map(|line| line.split_once('='))
+            .find(|(n, _)| n.trim() == name)
+            .map(|(_, v)| v.trim().trim_matches('"').to_owned())
+            .unwrap_or_else(|| panic!("the key file has no {name}"))
+    };
+    let (agencies, key) = (value("agencies"), value("key"));
+    let catalog = crate::find_feeds(String::new(), None, u32::MAX);
+    let mut checked = 0;
+    for (i, agency) in agencies.split(',').map(str::trim).enumerate() {
+        let feeds = crate::swiftly_realtime(agency.into(), key.clone());
+        let listed = catalog.iter().find(|f| {
+            f.keyed_realtime.as_ref().map(|k| &k.trip_updates_url)
+                == feeds.trip_updates_url.as_ref()
+        });
+        let Some(listed) = listed else {
+            println!("agency {i}: not in the catalog, skipped");
+            continue;
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let store = Arc::new(MemStore::default());
+        let data = dir.path().join("data").to_str().unwrap().to_owned();
+        let pocket = Pocket::with_directories(data.clone(), data, Some(store)).unwrap();
+        let status = pocket.setup(listed.config.clone(), quiet());
+        let Ok(status) = status else {
+            println!("agency {i}: its schedule didn't set up, skipped");
+            continue;
+        };
+        assert_ne!(
+            status.last_realtime.map(|c| c.status),
+            Some(RealtimeStatus::Available),
+            "agency {i} has real-time without a key"
+        );
+        let status = pocket.set_realtime(feeds).unwrap();
+        let realtime = status.last_realtime.map(|c| c.status);
+        println!("agency {i}: {realtime:?}");
+        assert_eq!(realtime, Some(RealtimeStatus::Available), "agency {i}");
+        let saved = std::fs::read_to_string(dir.path().join("data/state.json")).unwrap();
+        assert!(
+            !saved.contains(&key),
+            "agency {i}: the key is in state.json"
+        );
+        checked += 1;
+    }
+    assert!(checked > 0, "none of the agencies is in the catalog");
 }

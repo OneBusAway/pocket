@@ -113,6 +113,9 @@ final class DemoPocketService: PocketService {
 
     func feedStatus() async throws -> FeedStatus { Self.status() }
 
+    /// Nothing is saved: the made-up real-time carries on.
+    func setRealtime(feeds: RealtimeFeeds) async throws -> FeedStatus { Self.status() }
+
     func mapRegion() async throws -> MapRegion? {
         MapRegion(centerLat: 47.6100, centerLon: -122.3380, latSpan: 0.006, lonSpan: 0.006)
     }

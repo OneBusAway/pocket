@@ -15,6 +15,8 @@ import org.onebusaway.pocket.R
 import org.onebusaway.pocket.core.CatalogFeed
 import org.onebusaway.pocket.core.FeedConfig
 import org.onebusaway.pocket.core.FeedStatus
+import org.onebusaway.pocket.core.configWithRealtime
+import org.onebusaway.pocket.core.keyedFeeds
 import org.onebusaway.pocket.service.AppVisibility
 import org.onebusaway.pocket.service.KeyValueStore
 import org.onebusaway.pocket.service.PocketService
@@ -43,6 +45,9 @@ class AppModel(
         /** "Find Your Agency". */
         Agencies,
 
+        /** An agency from the list whose real-time needs a key. */
+        AgencyKey,
+
         /** "Your Agency's Feeds". */
         Feeds,
 
@@ -58,6 +63,11 @@ class AppModel(
         val feedForm: FeedForm = FeedForm(),
         /** The form was submitted with problems: show them. */
         val showsFeedErrors: Boolean = false,
+        /** The agency chosen from the list whose real-time needs a key, and the key typed for it. */
+        val keyedAgency: CatalogFeed? = null,
+        val agencyKey: String = "",
+        /** Download was asked for without a key: say so. */
+        val showsAgencyKeyError: Boolean = false,
         val setup: SetupModel? = null,
         val map: MapModel? = null,
         /** Settings, while it's open. */
@@ -129,7 +139,36 @@ class AppModel(
     /** The agencies matching [query], those in [country] (the phone's region) first. */
     fun agencies(query: String, country: String?): List<CatalogFeed> = service.findFeeds(query, country, 200u)
 
-    fun choose(agency: CatalogFeed) = startSetup(agency.config, Screen.Agencies)
+    /** Sets [agency] up, or first asks for its key if its real-time needs one. */
+    fun choose(agency: CatalogFeed) {
+        if (agency.keyedRealtime == null) return startSetup(agency.config, Screen.Agencies)
+        _state.update {
+            // Back from the list to the same agency: the key typed is still there.
+            val key = if (it.keyedAgency?.id == agency.id) it.agencyKey else ""
+            it.copy(keyedAgency = agency, agencyKey = key, showsAgencyKeyError = false, screen = Screen.AgencyKey)
+        }
+    }
+
+    fun updateAgencyKey(key: String) = _state.update { it.copy(agencyKey = key) }
+
+    /** Starts setup with the agency's real-time and the key typed for it, or says a key is needed. */
+    fun submitAgencyKey(): Boolean {
+        val agency = current.keyedAgency ?: return false
+        val keyed = agency.keyedRealtime ?: return false
+        val key = current.agencyKey
+        if (key.isBlank()) {
+            _state.update { it.copy(showsAgencyKeyError = true) }
+            return false
+        }
+        startSetup(configWithRealtime(agency.config, keyedFeeds(keyed, key)), Screen.AgencyKey)
+        return true
+    }
+
+    /** Starts setup with the agency's schedule alone: a key can be added in Settings. */
+    fun useScheduledTimesOnly() {
+        val agency = current.keyedAgency ?: return
+        startSetup(agency.config, Screen.AgencyKey)
+    }
 
     fun showFeedForm() = _state.update { it.copy(showsFeedErrors = false, screen = Screen.Feeds) }
 
@@ -348,7 +387,11 @@ class AppModel(
             feedConfig = null
             feedStatus = null
             _state.update {
-                it.copy(settings = null, map = null, feedForm = FeedForm(), screen = Screen.Welcome)
+                it.copy(
+                    settings = null, map = null, feedForm = FeedForm(),
+                    keyedAgency = null, agencyKey = "", showsAgencyKeyError = false,
+                    screen = Screen.Welcome,
+                )
             }
         } finally {
             _state.update { it.copy(isChangingAgency = false) }

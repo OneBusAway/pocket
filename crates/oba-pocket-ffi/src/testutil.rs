@@ -261,7 +261,8 @@ impl Server {
             .replies
             .lock()
             .unwrap()
-            .get(&path)
+            // Without its query: a key in the link doesn't change the feed.
+            .get(path.split('?').next().unwrap_or(&path))
             .cloned()
             .unwrap_or(Reply::status(404));
         let reply = match &reply.etag {

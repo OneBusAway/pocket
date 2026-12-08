@@ -20,8 +20,8 @@ struct FeedFormTests {
     @Test func linksMustBeWebAddresses() {
         var form = FeedForm()
         form.staticURL = "metro.example.org/gtfs.zip"
-        form.tripUpdatesURL = "ftp://example.org/tu.pb"
-        form.alertsURL = "alerts.pb"
+        form.realtime.tripUpdatesURL = "ftp://example.org/tu.pb"
+        form.realtime.alertsURL = "alerts.pb"
         #expect(form.errors[.staticURL] == "Links start with https:// or http://.")
         #expect(form.errors[.tripUpdatesURL] == "Links start with https:// or http://.")
         #expect(form.errors[.alertsURL] == "Links start with https:// or http://.")
@@ -31,7 +31,7 @@ struct FeedFormTests {
     @Test func aGoodFormMakesAConfig() {
         var form = FeedForm()
         form.staticURL = "  https://metro.example.org/gtfs.zip "
-        form.tripUpdatesURL = "https://metro.example.org/tu.pb"
+        form.realtime.tripUpdatesURL = "https://metro.example.org/tu.pb"
         #expect(form.errors.isEmpty)
         #expect(form.config == FeedConfig(
             staticUrl: "https://metro.example.org/gtfs.zip",
@@ -44,7 +44,7 @@ struct FeedFormTests {
         var form = FeedForm()
         form.staticURL = "https://metro.example.org/gtfs.zip"
         #expect(form.config?.alertsUrl == nil)
-        form.alertsURL = " https://metro.example.org/alerts.pb "
+        form.realtime.alertsURL = " https://metro.example.org/alerts.pb "
         #expect(form.errors.isEmpty)
         #expect(form.config?.alertsUrl == "https://metro.example.org/alerts.pb")
     }
@@ -52,13 +52,128 @@ struct FeedFormTests {
     @Test func anAPIKeyNeedsBothItsNameAndValue() {
         var form = FeedForm()
         form.staticURL = "https://metro.example.org/gtfs.zip"
-        form.headerName = "x-api-key"
-        #expect(form.errors[.headerValue] == "Add the key, or clear its name.")
-        form.headerValue = "secret"
+        form.realtime.tripUpdatesURL = "https://metro.example.org/tu.pb"
+        form.realtime.keyName = "x-api-key"
+        #expect(form.errors == [.key: "Add the key, or clear its name."])
+        form.realtime.key = " secret "
         #expect(form.errors.isEmpty)
-        #expect(form.config?.headers == [Header(name: "x-api-key", value: "secret")])
-        form.headerName = ""
-        #expect(form.errors[.headerName] == "Add the key’s name, such as x-api-key.")
+        form.realtime.keyName = ""
+        #expect(form.errors == [.keyName: "Add the key’s name, such as x-api-key."])
+    }
+
+    @Test func theKeyGoesWithRealTimeOnlyNeverTheSchedule() {
+        var form = FeedForm()
+        form.staticURL = "https://metro.example.org/gtfs.zip"
+        form.realtime.tripUpdatesURL = "https://metro.example.org/tu.pb"
+        form.realtime.keyName = " x-api-key "
+        form.realtime.key = " secret\n"
+        #expect(form.config == FeedConfig(
+            staticUrl: "https://metro.example.org/gtfs.zip",
+            tripUpdatesUrl: "https://metro.example.org/tu.pb",
+            headers: [],
+            realtimeKey: FeedKey(placement: .header, name: "x-api-key", value: "secret")
+        ))
+        form.realtime.keyPlacement = .query
+        #expect(form.config?.realtimeKey == FeedKey(placement: .query, name: "x-api-key", value: "secret"))
+        #expect(form.config?.headers == [])
+    }
+
+    @Test func aKeyNeedsARealTimeLinkToGoTo() {
+        var form = FeedForm()
+        form.staticURL = "https://metro.example.org/gtfs.zip"
+        form.realtime.keyName = "x-api-key"
+        form.realtime.key = "secret"
+        #expect(form.errors == [.tripUpdatesURL: "Add a real-time link for this key, or clear the key."])
+        #expect(form.config == nil)
+        // Service Alerts alone will do.
+        form.realtime.alertsURL = "https://metro.example.org/alerts.pb"
+        #expect(form.errors.isEmpty)
+        #expect(form.config?.realtimeKey?.value == "secret")
+    }
+
+    @Test func swiftlyNeedsOnlyTheAgencysNameAndAKey() {
+        var form = FeedForm()
+        form.staticURL = "https://metro.example.org/gtfs.zip"
+        form.realtime.source = .swiftly
+        // Left over from Links: not used.
+        form.realtime.tripUpdatesURL = "not a link"
+        form.realtime.keyName = "x-api-key"
+        form.realtime.swiftlyAgency = " nctd "
+        form.realtime.key = " k3y "
+        #expect(form.errors.isEmpty)
+        #expect(form.config == FeedConfig(
+            staticUrl: "https://metro.example.org/gtfs.zip",
+            tripUpdatesUrl: "https://api.goswift.ly/real-time/nctd/gtfs-rt-trip-updates",
+            headers: [],
+            alertsUrl: "https://api.goswift.ly/real-time/nctd/gtfs-rt-alerts/v2",
+            realtimeKey: FeedKey(placement: .header, name: "Authorization", value: "k3y")
+        ))
+    }
+
+    @Test func swiftlyNeedsBothOrNeither() {
+        var form = FeedForm()
+        form.staticURL = "https://metro.example.org/gtfs.zip"
+        form.realtime.source = .swiftly
+        // Neither: the schedule alone.
+        #expect(form.config == FeedConfig(staticUrl: "https://metro.example.org/gtfs.zip", tripUpdatesUrl: nil, headers: []))
+        form.realtime.swiftlyAgency = "nctd"
+        #expect(form.errors == [.key: "Add your Swiftly key."])
+        form.realtime.swiftlyAgency = " "
+        form.realtime.key = "k3y"
+        #expect(form.errors == [.swiftlyAgency: "Add your agency’s name at Swiftly."])
+        #expect(form.config == nil)
+    }
+
+    @Test func theFieldsShowingFollowTheSource() {
+        var form = FeedForm()
+        #expect(form.fields == [.staticURL, .tripUpdatesURL, .alertsURL, .key, .keyName])
+        form.realtime.source = .swiftly
+        #expect(form.fields == [.staticURL, .swiftlyAgency, .key])
+    }
+
+    @Test func realTimeProblemsAreInTheFormsLanguage() {
+        var form = FeedForm(locale: Locale(identifier: "es"))
+        form.realtime.key = "secret"
+        form.realtime.keyName = "x-api-key"
+        #expect(form.errors[.tripUpdatesURL] == "Agrega un enlace de tiempo real para esta clave o borra la clave.")
+    }
+
+    @Test func savedLinksAndKeyFillTheForm() {
+        let config = FeedConfig(
+            staticUrl: "https://metro.example.org/gtfs.zip",
+            tripUpdatesUrl: "https://metro.example.org/tu.pb",
+            headers: [Header(name: "old", value: "one")],
+            alertsUrl: "https://metro.example.org/alerts.pb",
+            realtimeKey: FeedKey(placement: .query, name: "api_key", value: "secret")
+        )
+        let form = RealtimeForm(config: config)
+        #expect(form.source == .links)
+        #expect(form.tripUpdatesURL == "https://metro.example.org/tu.pb")
+        #expect(form.alertsURL == "https://metro.example.org/alerts.pb")
+        #expect(form.keyName == "api_key")
+        #expect(form.key == "secret")
+        #expect(form.keyPlacement == .query)
+        // Saved again unchanged, it's the same real-time.
+        #expect(form.feeds == RealtimeFeeds(tripUpdatesUrl: config.tripUpdatesUrl, alertsUrl: config.alertsUrl, key: config.realtimeKey))
+        #expect(RealtimeForm(config: seattlePreset()).key.isEmpty)
+    }
+
+    @Test func savedSwiftlyLinksShowAsSwiftly() {
+        let schedule = FeedConfig(staticUrl: "https://metro.example.org/gtfs.zip", tripUpdatesUrl: nil, headers: [])
+        let swiftly = swiftlyRealtime(agencyId: "nctd", key: "k3y")
+        let form = RealtimeForm(config: configWithRealtime(config: schedule, feeds: swiftly))
+        #expect(form.source == .swiftly)
+        #expect(form.swiftlyAgency == "nctd")
+        #expect(form.key == "k3y")
+        #expect(form.feeds == swiftly)
+
+        // Swiftly's times with another server's alerts: kept as links, or
+        // saving would swap the alerts.
+        var mixed = swiftly
+        mixed.alertsUrl = "https://alerts.example.org/alerts.pb"
+        let links = RealtimeForm(config: configWithRealtime(config: schedule, feeds: mixed))
+        #expect(links.source == .links)
+        #expect(links.feeds == mixed)
     }
 
     @Test func plainHTTPIsAllowed() {

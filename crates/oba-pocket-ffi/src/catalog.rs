@@ -10,7 +10,8 @@ use serde::Deserialize;
 
 use oba_pocket_core::text::{self, Charset};
 
-use crate::config::FeedConfig;
+use crate::config::{FeedConfig, FeedKey, KeyPlacement};
+use crate::provider::RealtimeFeeds;
 
 static SNAPSHOT: &str = include_str!("../data/feed-catalog.json");
 
@@ -24,6 +25,17 @@ struct Listing {
     r#static: String,
     trip_updates: Option<String>,
     alerts: Option<String>,
+    keyed: Option<KeyedListing>,
+}
+
+/// An agency's real-time feeds that need a key, as the snapshot lists them.
+#[derive(Deserialize)]
+struct KeyedListing {
+    trip_updates: String,
+    alerts: Option<String>,
+    r#in: String,
+    name: String,
+    info: Option<String>,
 }
 
 /// An agency, and its name and place folded for matching.
@@ -44,9 +56,57 @@ pub struct CatalogFeed {
     pub place: String,
     /// Its country's ISO 3166-1 code: `US`.
     pub country: String,
-    /// Whether it has predicted times: otherwise the app shows its schedule.
+    /// Whether it has predicted times anyone can read: otherwise the app
+    /// shows its schedule, unless the rider has a key (`keyed_realtime`).
     pub has_realtime: bool,
+    /// The feeds to set up without a key.
     pub config: FeedConfig,
+    /// Its predicted times, if they need a key from the agency: only when
+    /// `has_realtime` is false.
+    #[uniffi(default = None)]
+    pub keyed_realtime: Option<KeyedRealtime>,
+}
+
+/// Real-time feeds that need a key, and how to send and get one.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct KeyedRealtime {
+    pub trip_updates_url: String,
+    /// Service Alerts: the same key's, or ones that need none.
+    pub alerts_url: Option<String>,
+    pub placement: KeyPlacement,
+    /// The header's or parameter's name.
+    pub name: String,
+    /// The page where the agency (or its vendor) gives out keys.
+    pub info_url: Option<String>,
+}
+
+/// `agency`'s feeds with the key a rider got for them, to set up with (as
+/// `config`'s real-time links and key) or to give
+/// [`Pocket::set_realtime`](crate::Pocket::set_realtime).
+#[uniffi::export]
+pub fn keyed_feeds(keyed: KeyedRealtime, key: String) -> RealtimeFeeds {
+    RealtimeFeeds {
+        trip_updates_url: Some(keyed.trip_updates_url),
+        alerts_url: keyed.alerts_url,
+        key: Some(FeedKey {
+            placement: keyed.placement,
+            name: keyed.name,
+            value: key.trim().into(),
+        }),
+    }
+}
+
+/// `config` with `feeds` as its real-time links and key: an agency's
+/// schedule with real-time from [`keyed_feeds`] or
+/// [`swiftly_realtime`](crate::swiftly_realtime).
+#[uniffi::export]
+pub fn config_with_realtime(config: FeedConfig, feeds: RealtimeFeeds) -> FeedConfig {
+    FeedConfig {
+        trip_updates_url: feeds.trip_updates_url,
+        alerts_url: feeds.alerts_url,
+        realtime_key: feeds.key,
+        ..config
+    }
 }
 
 fn parse(snapshot: &str) -> Vec<Entry> {
@@ -61,11 +121,29 @@ fn parse(snapshot: &str) -> Vec<Entry> {
                 place: l.place,
                 country: l.country,
                 has_realtime: l.trip_updates.is_some(),
+                // Not for an agency whose predictions anyone can read, nor
+                // with a key sent some way the app doesn't know.
+                keyed_realtime: l.keyed.filter(|_| l.trip_updates.is_none()).and_then(|k| {
+                    Some(KeyedRealtime {
+                        trip_updates_url: k.trip_updates,
+                        // Alerts that need no key stay: the key isn't sent
+                        // to another server's.
+                        alerts_url: k.alerts.or_else(|| l.alerts.clone()),
+                        placement: match k.r#in.as_str() {
+                            "header" => KeyPlacement::Header,
+                            "query" => KeyPlacement::Query,
+                            _ => return None,
+                        },
+                        name: k.name,
+                        info_url: k.info,
+                    })
+                }),
                 config: FeedConfig {
                     static_url: l.r#static,
                     trip_updates_url: l.trip_updates,
                     headers: Vec::new(),
                     alerts_url: l.alerts,
+                    realtime_key: None,
                 },
             },
         })
@@ -125,9 +203,16 @@ fn search(entries: &[Entry], query: &str, country: Option<&str>, limit: usize) -
         .iter()
         .filter(|e| wanted.iter().all(|w| starts_a_word(&e.words, w)))
         .collect();
-    // The rider's country first, then agencies with predicted times; the
-    // entries are already in name order, and the sort keeps it.
-    found.sort_by_key(|e| (!here(e), !e.feed.has_realtime));
+    // The rider's country first, then agencies with predicted times, then
+    // those with them for a key; the entries are already in name order,
+    // and the sort keeps it.
+    found.sort_by_key(|e| {
+        (
+            !here(e),
+            !e.feed.has_realtime,
+            e.feed.keyed_realtime.is_none(),
+        )
+    });
     found
         .into_iter()
         .take(limit)
@@ -142,6 +227,17 @@ fn search(entries: &[Entry], query: &str, country: Option<&str>, limit: usize) -
 #[uniffi::export]
 pub fn find_feeds(query: String, country: Option<String>, limit: u32) -> Vec<CatalogFeed> {
     search(entries(), &query, country.as_deref(), limit as usize)
+}
+
+/// The catalog's agency whose schedule is at `static_url`, if it's one:
+/// how Settings knows an agency already set up has real-time for a key.
+#[uniffi::export]
+pub fn catalog_feed_for(static_url: String) -> Option<CatalogFeed> {
+    let wanted = static_url.trim();
+    entries()
+        .iter()
+        .find(|e| e.feed.config.static_url == wanted)
+        .map(|e| e.feed.clone())
 }
 
 #[cfg(test)]
@@ -224,9 +320,74 @@ mod tests {
                     trip_updates_url: Some("https://example.com/m.pb".into()),
                     headers: Vec::new(),
                     alerts_url: Some("https://example.com/m-alerts.pb".into()),
+                    realtime_key: None,
                 },
+                keyed_realtime: None,
             }]
         );
+    }
+
+    #[test]
+    fn an_agency_whose_predictions_need_a_key_says_how_to_send_one() {
+        let sample = r#"[
+            {"id":"k","name":"Keyed Transit","place":"","country":"US","static":"https://example.com/k.zip","alerts":"https://open.example.com/alerts.pb","keyed":{"trip_updates":"https://api.example.com/k/tu","in":"header","name":"Authorization","info":"https://example.com/keys"}},
+            {"id":"q","name":"Query Transit","place":"","country":"US","static":"https://example.com/q.zip","keyed":{"trip_updates":"https://api.example.com/q/tu","alerts":"https://api.example.com/q/alerts","in":"query","name":"api_key"}},
+            {"id":"n","name":"No Real-time","place":"","country":"US","static":"https://example.com/n.zip"},
+            {"id":"o","name":"Open Transit","place":"","country":"US","static":"https://example.com/o.zip","trip_updates":"https://example.com/o.pb","keyed":{"trip_updates":"https://api.example.com/o/tu","in":"header","name":"x"}},
+            {"id":"u","name":"Unknown Transit","place":"","country":"US","static":"https://example.com/u.zip","keyed":{"trip_updates":"https://api.example.com/u/tu","in":"cookie","name":"x"}}
+        ]"#;
+        let found = search(&parse(sample), "", None, 10);
+        // Open predictions, then keyed, then none, each in name order.
+        let ids: Vec<&str> = found.iter().map(|f| f.id.as_str()).collect();
+        assert_eq!(ids, ["o", "k", "q", "n", "u"]);
+        let [open, keyed, query, none, unknown] = &found[..] else {
+            unreachable!()
+        };
+        assert_eq!(open.keyed_realtime, None);
+        assert_eq!(none.keyed_realtime, None);
+        assert_eq!(unknown.keyed_realtime, None);
+        // Set up without a key, it's the schedule and its open alerts.
+        assert!(!keyed.has_realtime);
+        assert_eq!(keyed.config.trip_updates_url, None);
+        assert_eq!(keyed.config.realtime_key, None);
+        let realtime = keyed.keyed_realtime.clone().unwrap();
+        assert_eq!(
+            realtime.info_url.as_deref(),
+            Some("https://example.com/keys")
+        );
+        let feeds = keyed_feeds(realtime, " s3cr3t\n".into());
+        let config = config_with_realtime(keyed.config.clone(), feeds);
+        assert_eq!(config.static_url, "https://example.com/k.zip");
+        assert_eq!(
+            config.trip_updates_url.as_deref(),
+            Some("https://api.example.com/k/tu")
+        );
+        assert_eq!(
+            config.alerts_url.as_deref(),
+            Some("https://open.example.com/alerts.pb")
+        );
+        assert_eq!(
+            config.realtime_key,
+            Some(FeedKey {
+                placement: KeyPlacement::Header,
+                name: "Authorization".into(),
+                value: "s3cr3t".into()
+            })
+        );
+        // The open alerts' server isn't sent the key.
+        assert_eq!(
+            config
+                .realtime_access("https://open.example.com/alerts.pb")
+                .headers,
+            []
+        );
+        let realtime = query.keyed_realtime.clone().unwrap();
+        assert_eq!(realtime.placement, KeyPlacement::Query);
+        assert_eq!(
+            realtime.alerts_url.as_deref(),
+            Some("https://api.example.com/q/alerts")
+        );
+        assert_eq!(realtime.info_url, None);
     }
 
     #[test]
@@ -241,16 +402,34 @@ mod tests {
             assert!(!feed.name.trim().is_empty(), "{}", feed.id);
             assert_eq!(feed.country.len(), 2, "{}", feed.id);
             let c = &feed.config;
+            let k = feed.keyed_realtime.as_ref();
             let links = [
                 Some(&c.static_url),
                 c.trip_updates_url.as_ref(),
                 c.alerts_url.as_ref(),
+                k.map(|k| &k.trip_updates_url),
+                k.and_then(|k| k.alerts_url.as_ref()),
+                k.and_then(|k| k.info_url.as_ref()),
             ];
+            if let Some(k) = k {
+                assert!(!feed.has_realtime, "{}", feed.id);
+                assert!(!k.name.trim().is_empty(), "{}", feed.id);
+            }
             for link in links.into_iter().flatten() {
                 assert!(link.starts_with("https://"), "{}: {link}", feed.id);
                 assert!(matches!(Source::parse(link), Ok(Source::Http(_))), "{link}");
             }
         }
+        // And each is found again by its schedule's link.
+        let first = &all[0];
+        assert_eq!(
+            catalog_feed_for(format!(" {} ", first.config.static_url)).map(|f| f.id),
+            Some(first.id.clone())
+        );
+        assert_eq!(
+            catalog_feed_for("https://example.com/none.zip".into()),
+            None
+        );
         // Seattle, by name.
         let seattle = find_feeds("king county metro".into(), Some("US".into()), 1);
         assert!(seattle[0].has_realtime);

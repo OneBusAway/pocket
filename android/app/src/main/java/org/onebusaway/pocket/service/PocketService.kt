@@ -8,6 +8,7 @@ import org.onebusaway.pocket.core.FeedConfig
 import org.onebusaway.pocket.core.FeedStatus
 import org.onebusaway.pocket.core.MapRegion
 import org.onebusaway.pocket.core.Pocket
+import org.onebusaway.pocket.core.RealtimeFeeds
 import org.onebusaway.pocket.core.SetupListener
 import org.onebusaway.pocket.core.SetupProgress
 import org.onebusaway.pocket.core.StopArrivals
@@ -42,6 +43,12 @@ interface PocketService {
      */
     fun findFeeds(query: String, country: String?, limit: UInt): List<CatalogFeed>
 
+    /**
+     * The agency in that list whose schedule is at [staticUrl], if it's one:
+     * how Settings knows an agency already set up has real-time for a key.
+     */
+    fun catalogFeedFor(staticUrl: String): CatalogFeed?
+
     /** The rider's languages, most wanted first (BCP 47), for what the agency writes in several. */
     fun setLanguages(tags: List<String>) {}
 
@@ -62,6 +69,14 @@ interface PocketService {
     fun cancelSetup()
 
     suspend fun feedStatus(): FeedStatus
+
+    /**
+     * Gives the agency already set up [feeds] as its real-time links and key
+     * (or none), without downloading its schedule again. Checks Trip Updates
+     * once (up to 20 seconds): the result's `lastRealtime` says how that
+     * went. The feeds are saved even when the check fails.
+     */
+    suspend fun setRealtime(feeds: RealtimeFeeds): FeedStatus
 
     suspend fun mapRegion(): MapRegion?
 
@@ -85,6 +100,8 @@ class LivePocketService(private val pocket: Pocket) : PocketService {
     override fun findFeeds(query: String, country: String?, limit: UInt): List<CatalogFeed> =
         org.onebusaway.pocket.core.findFeeds(query, country, limit)
 
+    override fun catalogFeedFor(staticUrl: String): CatalogFeed? = org.onebusaway.pocket.core.catalogFeedFor(staticUrl)
+
     override fun setLanguages(tags: List<String>) = pocket.setLanguages(tags)
 
     override suspend fun isSetUp(): Boolean = io { pocket.isSetUp() }
@@ -103,6 +120,8 @@ class LivePocketService(private val pocket: Pocket) : PocketService {
     override fun cancelSetup() = pocket.cancelSetup()
 
     override suspend fun feedStatus(): FeedStatus = io { pocket.feedStatus() }
+
+    override suspend fun setRealtime(feeds: RealtimeFeeds): FeedStatus = io { pocket.setRealtime(feeds) }
 
     override suspend fun mapRegion(): MapRegion? = io { pocket.mapRegion() }
 

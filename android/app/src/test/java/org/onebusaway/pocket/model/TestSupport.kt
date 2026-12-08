@@ -15,6 +15,7 @@ import org.onebusaway.pocket.core.FeedConfig
 import org.onebusaway.pocket.core.FeedStatus
 import org.onebusaway.pocket.core.MapRegion
 import org.onebusaway.pocket.core.RealtimeCheck
+import org.onebusaway.pocket.core.RealtimeFeeds
 import org.onebusaway.pocket.core.RealtimeStatus
 import org.onebusaway.pocket.core.SetupProgress
 import org.onebusaway.pocket.core.StopArrivals
@@ -160,9 +161,34 @@ class FakePocketService(stops: List<StopSummary> = emptyList(), setUp: Boolean =
     /** What the list was asked for: (query, country, limit). */
     val feedSearches = mutableListOf<Triple<String, String?, UInt>>()
 
+    /** The list that comes with the app. */
+    var catalog = listOf(CatalogFeed("mdb-1", "Example Transit", "Springfield", "CA", false, FeedConfig("https://gtfs.example.org/feed.zip", null, emptyList())))
+
     override fun findFeeds(query: String, country: String?, limit: UInt): List<CatalogFeed> {
         feedSearches += Triple(query, country, limit)
-        return listOf(CatalogFeed("mdb-1", "Example Transit", "Springfield", "CA", false, FeedConfig("https://gtfs.example.org/feed.zip", null, emptyList())))
+        return catalog
+    }
+
+    override fun catalogFeedFor(staticUrl: String): CatalogFeed? = catalog.firstOrNull { it.config.staticUrl == staticUrl }
+
+    /** The real-time Settings saved. */
+    val realtimeFeeds = mutableListOf<RealtimeFeeds>()
+
+    /** How the check of saved real-time goes; null for "none" without a Trip Updates link, else working. */
+    var realtimeCheck: RealtimeStatus? = null
+
+    /** What `setRealtime` throws, having saved nothing. */
+    var realtimeFailure: Exception? = null
+
+    override suspend fun setRealtime(feeds: RealtimeFeeds): FeedStatus {
+        realtimeFailure?.let { throw it }
+        realtimeFeeds += feeds
+        val config = feedStatus.config.copy(tripUpdatesUrl = feeds.tripUpdatesUrl, alertsUrl = feeds.alertsUrl, realtimeKey = feeds.key)
+        val status = realtimeCheck
+            ?: if (feeds.tripUpdatesUrl == null) RealtimeStatus.NotConfigured else RealtimeStatus.Available
+        savedConfig = config
+        feedStatus = feedStatus.copy(config = config, lastRealtime = RealtimeCheck(EVENING, status))
+        return feedStatus
     }
 
     override suspend fun isSetUp(): Boolean = isSetUp

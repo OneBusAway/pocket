@@ -25,6 +25,8 @@ cargo run --release -- --watch     # refresh real-time data every 30 s, the sche
 
 `--json` prints the same arrivals as JSON (unix-second times, OneBusAway-style field names) for scripts. `oba-pocket screen board.png` draws the board the ESP32's e-ink display shows (`--size 128x64 --mono --countdown` previews other displays), and `oba-pocket lcd --size 20x4` prints a character LCD's screens. To run it on other hardware, see [Adapting OneBusAway Pocket to your display](docs/adapting.md).
 
+An agency whose real-time needs an API key gets `realtime_headers = { "x-api-key" = "..." }` under `[feeds]`: sent with the real-time requests only (`headers` goes with every request, the schedule's too).
+
 A stop in `pocket.toml` can set `title = "3rd & Pike (southbound)"` to replace its GTFS name everywhere, e.g. to tell apart the stops on either side of a street.
 
 ### The whole feed: finding stops, arrivals for any stop
@@ -74,7 +76,7 @@ mise run deny-firmware  # the same for the ESP32 firmware's crates
 
 CI runs the same mise tasks in GitHub Actions on Linux and macOS, tests both phone apps (the iPhone app on a simulator; the Android app's unit tests, lint and build with `mise run android-check`, then its UI tests on an emulator), and builds the firmware for every board (`.github/workflows/firmware.yml`). Layout changes are checked against ASCII-art goldens in `crates/oba-pocket-core/tests/golden`; `UPDATE_GOLDEN=1 cargo test -p oba-pocket-core --features screen` rewrites them, so review their diff. The GTFS-RT test fixture in `crates/oba-pocket-cli/tests/fixtures` is committed as a binary; `regenerate.sh` rebuilds it from the textproto (needs `protoc`).
 
-The phone apps' "Find Your Agency" list is `crates/oba-pocket-ffi/data/feed-catalog.json`: the agencies in the [Mobility Database](https://mobilitydatabase.org) catalog (CC0) whose feeds need no key. `scripts/feed-catalog.py` rebuilds it from the current catalog; review the diff, since it's a list of other people's links.
+The phone apps' "Find Your Agency" list is `crates/oba-pocket-ffi/data/feed-catalog.json`: the agencies in the [Mobility Database](https://mobilitydatabase.org) catalog (CC0) whose schedule needs no key. An agency whose real-time does need one is listed with where the key goes and where to ask for it, so the apps only ask the rider for the key; it is sent with the real-time requests alone, never to the schedule's server. `scripts/feed-catalog.py` rebuilds it from the current catalog; review the diff, since it's a list of other people's links.
 
 ## MVP limitations
 
