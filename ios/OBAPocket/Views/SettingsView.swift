@@ -28,6 +28,19 @@ struct SettingsView: View {
                     }
                     .accessibilityElement(children: .combine)
 
+                    Button {
+                        Task { await settings.editRealtime() }
+                    } label: {
+                        if settings.addsRealtime {
+                            Text("Add Real-Time…", comment: "Settings button: add the agency’s real-time links and key.")
+                        } else {
+                            Text("Change Real-Time…", comment: "Settings button: change the agency’s real-time links and key.")
+                        }
+                    }
+                    .accessibilityIdentifier("edit-realtime")
+                    // Not while Update Now or Start Over is running.
+                    .disabled(!settings.canEditRealtime || app.isChangingAgency)
+
                     let layout = typeSize.layout(horizontal: HStackLayout(spacing: 12), stacked: VStackLayout(alignment: .leading, spacing: 8))
                     layout {
                         VStack(alignment: .leading, spacing: 2) {
@@ -51,7 +64,7 @@ struct SettingsView: View {
                             .buttonStyle(.bordered)
                             .buttonBorderShape(.capsule)
                             // Not while Start Over is deleting the schedule.
-                            .disabled(app.isChangingAgency)
+                            .disabled(app.isChangingAgency || settings.isSavingRealtime)
                         }
                     }
 
@@ -141,6 +154,99 @@ struct SettingsView: View {
             .sheet(isPresented: $showsWantMore) {
                 WantMoreView(isSeattle: app.isSeattle)
             }
+            .sheet(item: Bindable(settings).realtimeEdit) { edit in
+                RealtimeEditView(settings: settings, edit: edit)
+            }
         }
+    }
+}
+
+/// Settings' "Real-Time": change the agency's real-time links and key,
+/// keeping its schedule.
+private struct RealtimeEditView: View {
+    let settings: SettingsModel
+    @Bindable var edit: RealtimeEdit
+    @FocusState private var focus: FeedField?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                RealtimeFields(form: $edit.form, errors: edit.errors, focus: $focus) { advance(from: $0) }
+                if let infoURL = edit.infoURL {
+                    Section {
+                        Link(destination: infoURL) {
+                            Text("Get a Key", comment: "Link to the web page where an agency gives out keys for its real-time arrival times.")
+                        }
+                        .accessibilityIdentifier("get-key")
+                    }
+                }
+                if edit.isSaving {
+                    Section {
+                        HStack(spacing: 12) {
+                            ProgressView()
+                            Text("Checking real-time…", comment: "Settings, Real-Time: the new links are being tried, after Save.")
+                                .foregroundStyle(Color.secondaryText)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                } else if let problem = edit.problem {
+                    Section {
+                        Text(problem).foregroundStyle(Color.statusEarly)
+                    }
+                }
+            }
+            .navigationTitle(Text("Real-Time", comment: "Title of the Settings screen for the agency’s real-time links and key."))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        settings.realtimeEdit = nil
+                    } label: {
+                        Text("Cancel", comment: "Button: leave the feed form, or the list of agencies.")
+                            .foregroundStyle(Color.primary)
+                    }
+                    .accessibilityIdentifier("realtime-cancel")
+                    .disabled(edit.isSaving)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(action: save) {
+                        Text("Save", comment: "Settings, Real-Time: button that saves the links and key, then tries them.")
+                    }
+                    .accessibilityIdentifier("realtime-save")
+                    // Not while it's checking, or Update Now is downloading.
+                    .disabled(edit.isSaving || settings.isUpdating)
+                }
+            }
+            .announces(edit.problemAnnouncement)
+            // The check finishes either way: stay to hear how it went.
+            .interactiveDismissDisabled(edit.isSaving)
+        }
+    }
+
+    /// Return in a field: the next one, or, after the last, the keyboard
+    /// closes.
+    private func advance(from field: FeedField) {
+        let fields = edit.form.fields
+        guard let index = fields.firstIndex(of: field), index + 1 < fields.count else {
+            focus = nil
+            return
+        }
+        focus = fields[index + 1]
+    }
+
+    /// Saves, or moves to the first field with a problem and says it.
+    private func save() {
+        Task { await settings.saveRealtime() }
+        // The form's problems show at once: only the check waits.
+        guard edit.form.feeds == nil else {
+            focus = nil
+            return
+        }
+        let problems = edit.form.errors
+        guard let first = edit.form.fields.first(where: { problems[$0] != nil }), let message = problems[first] else { return }
+        focus = first
+        // High priority: VoiceOver reading the newly focused field would
+        // otherwise cut the problem off.
+        Announcement(message, priority: .high).post()
     }
 }

@@ -126,7 +126,7 @@ fun FindAgencyScreen(app: AppModel) {
     }
 }
 
-/** An agency, where it is, and whether it only has a schedule. */
+/** An agency, where it is, and whether it only has a schedule, or real-time for a key. */
 @Composable
 private fun AgencyRow(agency: CatalogFeed, locale: Locale, onClick: () -> Unit) {
     // "Boston, Massachusetts, United States".
@@ -145,7 +145,7 @@ private fun AgencyRow(agency: CatalogFeed, locale: Locale, onClick: () -> Unit) 
         Text(place, style = MaterialTheme.typography.bodySmall, color = pocketColors.secondaryText)
         if (!agency.hasRealtime) {
             Text(
-                stringResource(R.string.agencies_schedule_only),
+                stringResource(if (agency.keyedRealtime != null) R.string.agencies_keyed else R.string.agencies_schedule_only),
                 style = MaterialTheme.typography.bodySmall,
                 color = pocketColors.secondaryText,
             )

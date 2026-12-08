@@ -9,9 +9,12 @@ import org.onebusaway.pocket.core.ArrivalStatus
 import org.onebusaway.pocket.core.CatalogFeed
 import org.onebusaway.pocket.core.FeedConfig
 import org.onebusaway.pocket.core.FeedStatus
+import org.onebusaway.pocket.core.KeyPlacement
+import org.onebusaway.pocket.core.KeyedRealtime
 import org.onebusaway.pocket.core.MapRegion
 import org.onebusaway.pocket.core.PocketException
 import org.onebusaway.pocket.core.RealtimeCheck
+import org.onebusaway.pocket.core.RealtimeFeeds
 import org.onebusaway.pocket.core.RealtimeStatus
 import org.onebusaway.pocket.core.SetupProgress
 import org.onebusaway.pocket.core.StopArrivals
@@ -29,6 +32,9 @@ class DemoPocketService(setUp: Boolean = false, private val stepDelayMs: Long = 
 
     @Volatile private var canceled = false
 
+    /** The feeds set up: the made-up agency's, until setup or Settings changes them. */
+    @Volatile private var config = PRESET
+
     private data class Bus(val route: String, val color: String?, val headsign: String, val minutes: Long, val status: ArrivalStatus)
 
     override fun seattlePreset(): FeedConfig = PRESET
@@ -36,9 +42,11 @@ class DemoPocketService(setUp: Boolean = false, private val stepDelayMs: Long = 
     override fun findFeeds(query: String, country: String?, limit: UInt): List<CatalogFeed> =
         AGENCIES.filter { "${it.name} ${it.place}".contains(query.trim(), ignoreCase = true) }.take(limit.toInt())
 
+    override fun catalogFeedFor(staticUrl: String): CatalogFeed? = AGENCIES.firstOrNull { it.config.staticUrl == staticUrl }
+
     override suspend fun isSetUp(): Boolean = isSetUp
 
-    override suspend fun savedConfig(): FeedConfig? = if (isSetUp) PRESET else null
+    override suspend fun savedConfig(): FeedConfig? = if (isSetUp) config else null
 
     override suspend fun setup(config: FeedConfig, onProgress: (SetupProgress) -> Unit): FeedStatus {
         canceled = false
@@ -57,6 +65,14 @@ class DemoPocketService(setUp: Boolean = false, private val stepDelayMs: Long = 
         delay(stepDelayMs)
         onProgress(SetupProgress.RealtimeChecked(RealtimeStatus.Available))
         isSetUp = true
+        this.config = config
+        return status()
+    }
+
+    override suspend fun setRealtime(feeds: RealtimeFeeds): FeedStatus {
+        if (!isSetUp) throw PocketException.NotSetUp()
+        delay(stepDelayMs)
+        config = config.copy(tripUpdatesUrl = feeds.tripUpdatesUrl, alertsUrl = feeds.alertsUrl, realtimeKey = feeds.key)
         return status()
     }
 
@@ -70,6 +86,19 @@ class DemoPocketService(setUp: Boolean = false, private val stepDelayMs: Long = 
     }
 
     override suspend fun feedStatus(): FeedStatus = status()
+
+    /** As Settings shows it: real-time just fetched, or none without a Trip Updates link. */
+    private fun status(): FeedStatus {
+        val now = Instant.now()
+        val realtime = if (config.tripUpdatesUrl == null) RealtimeStatus.NotConfigured else RealtimeStatus.Available
+        return STATUS.copy(
+            config = config,
+            importedAt = now.epochSecond - 3600,
+            // Two months from today, so the made-up schedule never runs out.
+            lastServiceDate = ScheduleAge.dateKey(now.plusSeconds(60L * 86_400), ZoneOffset.UTC),
+            lastRealtime = RealtimeCheck(now.epochSecond - 12, realtime),
+        )
+    }
 
     override suspend fun mapRegion(): MapRegion = MapRegion(47.6100, -122.3380, 0.006, 0.006)
 
@@ -104,6 +133,7 @@ class DemoPocketService(setUp: Boolean = false, private val stepDelayMs: Long = 
 
     override suspend fun reset() {
         isSetUp = false
+        config = PRESET
     }
 
     private companion object {
@@ -113,9 +143,18 @@ class DemoPocketService(setUp: Boolean = false, private val stepDelayMs: Long = 
             emptyList(),
         )
 
-        /** Two agencies to find: one with predicted times, one without. */
+        /** Three agencies to find: one with predicted times, one without, one with them for a key. */
         val AGENCIES = listOf(
             CatalogFeed("demo-kcm", "King County Metro", "Seattle, Washington", "US", true, PRESET),
+            CatalogFeed(
+                "demo-keyed",
+                "Harbor Transit",
+                "Bremerton, Washington",
+                "US",
+                false,
+                FeedConfig("https://example.com/harbor.zip", null, emptyList()),
+                KeyedRealtime("https://example.com/harbor/tripupdates.pb", null, KeyPlacement.HEADER, "x-api-key", "https://example.com/keys"),
+            ),
             CatalogFeed(
                 "demo-ferry",
                 "Vashon Island Ferry",
@@ -179,21 +218,17 @@ class DemoPocketService(setUp: Boolean = false, private val stepDelayMs: Long = 
             ),
         )
 
-        fun status(): FeedStatus {
-            val now = Instant.now()
-            return FeedStatus(
-                config = PRESET,
-                agencyName = "King County Metro",
-                timezone = "America/Los_Angeles",
-                importedAt = now.epochSecond - 3600,
-                // Two months from today, so the made-up schedule never runs out.
-                lastServiceDate = ScheduleAge.dateKey(now.plusSeconds(60L * 86_400), ZoneOffset.UTC),
-                stopCount = STOPS.size.toULong(),
-                routeCount = 9uL,
-                storageBytes = 51_300_000uL,
-                lastRealtime = RealtimeCheck(now.epochSecond - 12, RealtimeStatus.Available),
-            )
-        }
+        val STATUS = FeedStatus(
+            config = PRESET,
+            agencyName = "King County Metro",
+            timezone = "America/Los_Angeles",
+            importedAt = 0,
+            lastServiceDate = null,
+            stopCount = STOPS.size.toULong(),
+            routeCount = 9uL,
+            storageBytes = 51_300_000uL,
+            lastRealtime = null,
+        )
 
         fun item(bus: Bus, index: Int, now: Instant): ArrivalItem {
             val predicted = now.epochSecond + bus.minutes * 60

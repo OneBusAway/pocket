@@ -12,13 +12,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import org.onebusaway.pocket.core.FeedConfig
+import org.onebusaway.pocket.core.FeedKey
+import org.onebusaway.pocket.core.KeyPlacement
 import org.onebusaway.pocket.core.Pocket
 import org.onebusaway.pocket.core.PocketException
 import org.onebusaway.pocket.core.RealtimeStatus
 import org.onebusaway.pocket.core.SetupProgress
 import org.onebusaway.pocket.service.LivePocketService
+import org.onebusaway.pocket.service.MemorySealedValues
 import org.onebusaway.pocket.service.MemoryStore
+import org.onebusaway.pocket.service.ReversingSealer
 import org.onebusaway.pocket.service.SavedStops
+import org.onebusaway.pocket.service.SealedSecretStore
 
 /**
  * The app's models against the real Rust core, built for this computer by
@@ -82,5 +87,29 @@ class LiveCoreTest {
 
         service.reset()
         assertTrue(!service.isSetUp())
+    }
+
+    @Test fun keepsTheRealtimeKeyInTheSecretStoreNotWithTheLinks() = runTest {
+        val sealed = MemorySealedValues()
+        val secrets = SealedSecretStore(sealed, ReversingSealer())
+        val work = File(dir, "work").path
+        val shared = File(dir, "shared")
+        val service = LivePocketService(Pocket.withDirectories(work, shared.path, secrets))
+        val key = FeedKey(KeyPlacement.HEADER, "Authorization", "s3cret-value")
+        val config = FeedConfig(
+            "file://${fixtureZip().absolutePath}", "file://${dir.absolutePath}/missing.pb", emptyList(),
+            realtimeKey = key,
+        )
+        service.setup(config) {}
+
+        val links = File(shared, "state.json").readText()
+        assertTrue(links.contains("Authorization") && !links.contains("s3cret-value"))
+        assertTrue(sealed.saved.values.single().contains("s3cret-value".reversed()))
+        // The app opened again, and its widget: both read the key back.
+        Pocket.withDirectories(work, shared.path, secrets).use { assertEquals(key, it.savedConfig()?.realtimeKey) }
+        Pocket.reader(shared.path, secrets).use { assertEquals(key, it.savedConfig()?.realtimeKey) }
+
+        service.reset()
+        assertTrue(sealed.saved.isEmpty())
     }
 }

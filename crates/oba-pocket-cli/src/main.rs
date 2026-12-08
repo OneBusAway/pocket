@@ -370,11 +370,12 @@ fn realtime_feeds(config: &Config, index: &Index) -> (Realtime, Vec<anyhow::Erro
     let mut rt = Realtime::default();
     let mut failures = Vec::new();
     let feeds = [&config.feeds.trip_updates, &config.feeds.vehicle_positions];
+    let headers = config.feeds.headers_for_realtime();
     for src in feeds.into_iter().flatten() {
         // Decode while downloading: the body is never held in memory whole.
         // A feed that fails partway (a dropped connection, a corrupt entity)
         // contributes nothing; the core rolls it back.
-        let result = fetch::open(src, &config.feeds.headers).and_then(|body| {
+        let result = fetch::open(src, &headers).and_then(|body| {
             rt.decode_feed_for(oba_pocket_core::file::ReadSource(body), index)
                 .with_context(|| format!("decoding {src}"))
         });

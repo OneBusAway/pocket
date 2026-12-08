@@ -44,6 +44,7 @@ fun RootScreen(app: AppModel) {
             }
             Screen.Welcome -> WelcomeScreen(app)
             Screen.Agencies -> FindAgencyScreen(app)
+            Screen.AgencyKey -> state.keyedAgency?.let { AgencyKeyScreen(app, it, state.agencyKey, state.showsAgencyKeyError) }
             Screen.Feeds -> FeedFormScreen(app, state.feedForm, state.showsFeedErrors)
             Screen.Building -> state.setup?.let { BuildingScreen(app, it) }
             Screen.Map -> state.map?.let { MapScreen(app, it) }

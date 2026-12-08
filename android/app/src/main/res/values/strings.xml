@@ -39,6 +39,8 @@
     <string name="agencies_search">Agency or city</string>
     <!-- This agency has no real-time arrivals, only scheduled times. -->
     <string name="agencies_schedule_only">Schedule only</string>
+    <!-- This agency gives real-time arrivals only to riders who have a key from it. -->
+    <string name="agencies_keyed">Real-time with a key</string>
     <!-- The search found nothing. %1$s is what the rider typed. -->
     <string name="agencies_none">No agency matches “%1$s”.</string>
     <!-- Header above "Enter Links Yourself". -->
@@ -46,7 +48,16 @@
     <!-- Button: go on to paste an agency's GTFS links. -->
     <string name="agencies_enter_links">Enter Links Yourself</string>
     <!-- Under "Enter Links Yourself". Keep "Mobility Database" as is. -->
-    <string name="agencies_footer">This list comes from the Mobility Database, a public catalog of transit feeds. Agencies that ask for an API key aren’t in it.</string>
+    <string name="agencies_footer">This list comes from the Mobility Database, a public catalog of transit feeds. Agencies whose schedule needs an API key aren’t in it.</string>
+
+    <!-- An agency whose real-time needs a key -->
+    <!-- "Settings" is OBA Pocket's Settings screen. -->
+    <string name="agency_key_body">This agency shares real-time arrival times only with people who have a key. Paste yours to see where your bus is, or carry on with scheduled times and add a key later in Settings.</string>
+    <!-- Link: opens the web page where the agency gives out keys. -->
+    <string name="get_a_key">Get a Key</string>
+    <!-- Button: set the agency up without its real-time. -->
+    <string name="agency_key_schedule_only">Use Scheduled Times Only</string>
+    <string name="agency_key_error_missing">Paste your key, or use scheduled times only.</string>
 
     <!-- Your Agency's Feeds -->
     <string name="feeds_title">Your Agency’s Feeds</string>
@@ -54,23 +65,40 @@
     <string name="feeds_schedule_header">Schedule (required)</string>
     <string name="feeds_static_label">Static GTFS (.zip)</string>
     <string name="feeds_realtime_header">Real-time (recommended)</string>
+    <!-- A choice: paste the real-time links, or name the agency at Swiftly. -->
+    <string name="feeds_realtime_source">Real-time from</string>
+    <string name="feeds_source_links">Links</string>
+    <!-- A company that runs real-time feeds for many agencies. -->
+    <string name="feeds_source_swiftly" translatable="false">Swiftly</string>
     <string name="feeds_trip_updates">Trip Updates</string>
     <!-- Feed form field: the GTFS-realtime service alerts link (detours, closed stops). -->
     <string name="feeds_alerts">Service Alerts</string>
     <string name="feeds_realtime_footer">Without real-time, OBA Pocket shows scheduled times only.</string>
     <string name="feeds_key_header">API key (optional)</string>
-    <!-- The name of the HTTP header that carries an API key. -->
+    <!-- The name of the header, or of the part of the link, that carries an API key. -->
     <string name="feeds_key_name">Key name</string>
     <!-- The API key itself. -->
     <string name="feeds_key">Key</string>
     <string name="feeds_key_placeholder">Your key</string>
-    <string name="feeds_key_footer">If your agency needs an API key, add it here. It’s sent with every request to these links.</string>
+    <!-- A choice: how the key reaches the agency's server. -->
+    <string name="feeds_key_placement">Send the key</string>
+    <string name="feeds_key_as_header">As a header</string>
+    <string name="feeds_key_in_link">In the link</string>
+    <string name="feeds_key_footer">If your agency’s real-time needs an API key, add it here. It’s sent only with real-time requests, never to the schedule’s link.</string>
+    <!-- Swiftly's own short name for the agency, such as "nctd". Keep "Swiftly" as is. -->
+    <string name="feeds_swiftly_agency">Agency name at Swiftly</string>
+    <!-- Keep "Swiftly" and "real-time/" (part of a link) as they are. -->
+    <string name="feeds_swiftly_footer">Swiftly runs real-time for many agencies. Its name for yours is in your agency’s Swiftly links, after “real-time/”.</string>
     <string name="feeds_submit">Download and Build the Map</string>
     <string name="feed_error_static_missing">Paste the link to your agency’s GTFS .zip file.</string>
     <string name="feed_error_not_a_link">Links start with https:// or http://.</string>
     <string name="feed_error_key_missing">Add the key, or clear its name.</string>
     <!-- Keep "x-api-key" as is. -->
     <string name="feed_error_key_name_missing">Add the key’s name, such as x-api-key.</string>
+    <string name="feed_error_key_needs_link">Add a real-time link for this key, or clear the key.</string>
+    <!-- Keep "Swiftly" as is. -->
+    <string name="feed_error_swiftly_agency_missing">Add your agency’s name at Swiftly.</string>
+    <string name="feed_error_swiftly_key_missing">Add your Swiftly key.</string>
     <string name="cancel">Cancel</string>
 
     <!-- Building your map -->
@@ -261,6 +289,15 @@
     <string name="settings_realtime_problem_just_now">%1$s · checked just now</string>
     <string name="settings_realtime_problem">%1$s · checked %2$s</string>
     <string name="settings_realtime_none">No real-time: times come from the schedule</string>
+    <!-- Buttons: give the agency real-time links and a key, or change them. -->
+    <string name="settings_add_realtime">Add Real-Time…</string>
+    <string name="settings_change_realtime">Change Real-Time…</string>
+    <!-- Title of the screen for the agency's real-time links and key. -->
+    <string name="realtime_title">Real-Time</string>
+    <string name="save">Save</string>
+    <!-- While the new real-time links are tried out. -->
+    <string name="realtime_checking">Checking real-time…</string>
+    <string name="realtime_key_refused">The server didn’t accept this key. Check it and try again.</string>
     <!-- The downloaded schedule and stop map. -->
     <string name="settings_schedule">Schedule and map</string>
     <!-- When the schedule was downloaded. The variable is a time, such as 3:12 AM. -->

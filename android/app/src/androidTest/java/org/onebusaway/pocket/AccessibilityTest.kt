@@ -70,6 +70,12 @@ class AccessibilityTest {
         rule.onNodeWithTag("find-agency").performClick()
         rule.waitForTag("enter-links")
         checkScreen("Agencies")
+        // An agency whose real-time needs a key asks for it first.
+        rule.onNodeWithTag("agency-demo-keyed").performClick()
+        rule.waitForTag("submit-agency-key")
+        checkScreen("Agency key")
+        rule.onNodeWithTag("agency-key-cancel").performClick()
+        rule.waitForTag("enter-links")
         rule.onNodeWithTag("enter-links").performClick()
         rule.waitForTag("submit-feeds")
         checkScreen("Feeds")
@@ -105,5 +111,11 @@ class AccessibilityTest {
         rule.onNodeWithTag("settings").performClick()
         rule.waitForTag("agency-name")
         checkScreen("Settings")
+        rule.onNodeWithTag("edit-realtime").performClick()
+        rule.waitForTag("save-realtime")
+        checkScreen("Real-Time")
+        rule.onNodeWithTag("realtime-source-Swiftly").performClick()
+        rule.waitForTag("field-SwiftlyAgency")
+        checkScreen("Real-Time, Swiftly")
     }
 }

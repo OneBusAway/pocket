@@ -34,6 +34,10 @@ protocol PocketService: Sendable {
     func arrivals(stopID: String, now: Date, windowMinutes: UInt32) async throws -> StopArrivals
     func arrivals(stopIDs: [String], now: Date, windowMinutes: UInt32) async throws -> [StopArrivals]
     func reset() async throws
+    /// Replaces the real-time links and key of the agency set up, keeping
+    /// its schedule, and checks Trip Updates once: the result's
+    /// `lastRealtime` says whether they work. Saved even when they don't.
+    func setRealtime(feeds: RealtimeFeeds) async throws -> FeedStatus
 }
 
 extension PocketService {
@@ -107,6 +111,10 @@ final class LivePocketService: PocketService {
     }
 
     @concurrent func reset() async throws { try pocket.reset() }
+
+    @concurrent func setRealtime(feeds: RealtimeFeeds) async throws -> FeedStatus {
+        try pocket.setRealtime(feeds: feeds)
+    }
 }
 
 /// Passes setup's progress reports to a closure.

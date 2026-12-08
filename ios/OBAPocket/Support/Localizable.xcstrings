@@ -5203,6 +5203,316 @@
         }
       }
     },
+    "Add Real-Time…" : {
+      "comment" : "Settings button: add the agency’s real-time links and key.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "የቀጥታ መረጃ አክል…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "إضافة الوقت الحقيقي…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Real-Time…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agregar tiempo real…"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "افزودن اطلاعات لحظه‌ای…"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Magdagdag ng Real-Time…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajouter le temps réel…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "वास्तविक समय जोड़ें…"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoute Tan Reyèl…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リアルタイムを追加…"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "បញ្ចូលពេលវេលាជាក់ស្តែង…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "실시간 추가…"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ເພີ່ມເວລາຈິງ…"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Yeroo Qabatamaa Dabali…"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਅਸਲ-ਸਮਾਂ ਸ਼ਾਮਲ ਕਰੋ…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dodaj czas rzeczywisty…"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Adicionar tempo real…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Добавить реальное время…"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faʻaopoopo le Taimi Moni…"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ku Dar Waqtiga Dhabta ah…"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናይ ብቐጥታ ሓበሬታ ወስኽ…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Додати реальний час…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thêm thời gian thực…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "添加实时数据…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "加入即時資料…"
+          }
+        }
+      }
+    },
+    "Add a real-time link for this key, or clear the key." : {
+      "comment" : "Feed form: an API key was entered, but no real-time link to send it to.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ለዚህ ቁልፍ የቀጥታ መረጃ ሊንክ ያክሉ፣ ወይም ቁልፉን ያጥፉ።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أضف رابط الوقت الحقيقي لهذا المفتاح، أو امسح المفتاح."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a real-time link for this key, or clear the key."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agrega un enlace de tiempo real para esta clave o borra la clave."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "برای این کلید یک پیوند اطلاعات لحظه‌ای وارد کنید، یا کلید را پاک کنید."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Magdagdag ng real-time na link para sa key na ito, o burahin ang key."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoutez un lien de temps réel pour cette clé, ou effacez la clé."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "इस कुंजी के लिए वास्तविक समय का लिंक जोड़ें, या कुंजी हटाएं।"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoute yon lyen tan reyèl pou kle sa a, oswa efase kle a."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このキーを使うリアルタイムのリンクを入力するか、キーを消去してください。"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "សូមបញ្ចូលតំណពេលវេលាជាក់ស្តែងសម្រាប់កូនសោនេះ ឬលុបកូនសោ។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 키를 사용할 실시간 링크를 입력하거나 키를 지우세요."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ກະລຸນາໃສ່ລິ້ງເວລາຈິງສຳລັບກະແຈນີ້ ຫຼື ລຶບກະແຈອອກ."
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Furtuu kanaaf liinkii yeroo qabatamaa dabali, yookaan furtuu haqi."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਇਸ ਕੁੰਜੀ ਲਈ ਅਸਲ-ਸਮੇਂ ਦਾ ਲਿੰਕ ਸ਼ਾਮਲ ਕਰੋ, ਜਾਂ ਕੁੰਜੀ ਮਿਟਾਓ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dodaj link do danych w czasie rzeczywistym dla tego klucza albo usuń klucz."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Adicione um link de tempo real para esta chave ou apague a chave."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Добавьте ссылку на данные в реальном времени для этого ключа или очистите ключ."
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faʻaopoopo se sootaga o le taimi moni mo lenei ki, pe tapeʻese le ki."
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ku dar xiriiriye waqtiga dhabta ah oo furahan loogu talagalay, ama tirtir furaha."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ንዚ መፍትሕ ናይ ብቐጥታ ሊንክ ወስኽ፣ ወይ መፍትሕ ኣጥፍእ።"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Додайте посилання на дані в реальному часі для цього ключа або видаліть ключ."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hãy thêm liên kết thời gian thực cho khóa này, hoặc xóa khóa."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "请为此密钥添加实时数据链接，或清除密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "請為此金鑰加入即時資料連結，或清除金鑰。"
+          }
+        }
+      }
+    },
     "Add the key, or clear its name." : {
       "comment" : "Feed form: an API key’s name was entered without the key itself.",
       "localizations" : {
@@ -5359,7 +5669,7 @@
       }
     },
     "Add the key’s name, such as x-api-key." : {
-      "comment" : "Feed form: an API key was entered without its header name. Keep “x-api-key” as is.",
+      "comment" : "Feed form: an API key was entered without its name. Keep “x-api-key” as is.",
       "localizations" : {
         "am" : {
           "stringUnit" : {
@@ -5509,6 +5819,316 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "請加入金鑰名稱，例如 x-api-key。"
+          }
+        }
+      }
+    },
+    "Add your Swiftly key." : {
+      "comment" : "Feed form: the agency’s name at Swiftly was entered without a key. Keep “Swiftly” as is.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "የSwiftly ቁልፍዎን ያክሉ።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أضف مفتاح Swiftly الخاص بك."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add your Swiftly key."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agrega tu clave de Swiftly."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "کلید Swiftly خود را وارد کنید."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idagdag ang iyong Swiftly key."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoutez votre clé Swiftly."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "अपनी Swiftly कुंजी जोड़ें।"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoute kle Swiftly ou a."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly のキーを入力してください。"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "សូមបញ្ចូលកូនសោ Swiftly របស់អ្នក។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly 키를 입력하세요."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ກະລຸນາໃສ່ກະແຈ Swiftly ຂອງທ່ານ."
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Furtuu Swiftly kee dabali."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਆਪਣੀ Swiftly ਕੁੰਜੀ ਸ਼ਾਮਲ ਕਰੋ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dodaj swój klucz Swiftly."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Adicione a sua chave da Swiftly."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Добавьте ваш ключ Swiftly."
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faʻaopoopo lau ki Swiftly."
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ku dar furahaaga Swiftly."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናይ Swiftly መፍትሕካ ወስኽ።"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Додайте ваш ключ Swiftly."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hãy thêm khóa Swiftly của bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "请添加您的 Swiftly 密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "請加入您的 Swiftly 金鑰。"
+          }
+        }
+      }
+    },
+    "Add your agency’s name at Swiftly." : {
+      "comment" : "Feed form: a Swiftly key was entered without the agency’s name. Keep “Swiftly” as is.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "በSwiftly ያለውን የድርጅትዎን ስም ያክሉ።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أضف اسم هيئة النقل لديك في Swiftly."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add your agency’s name at Swiftly."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agrega el nombre de tu agencia en Swiftly."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "نام شرکت حمل‌ونقل خود در Swiftly را وارد کنید."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idagdag ang pangalan ng iyong ahensya sa Swiftly."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoutez le nom de votre réseau chez Swiftly."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly पर अपनी एजेंसी का नाम जोड़ें।"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoute non ajans ou a nan Swiftly."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly での事業者名を入力してください。"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "សូមបញ្ចូលឈ្មោះទីភ្នាក់ងាររបស់អ្នកនៅ Swiftly។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly의 기관 이름을 입력하세요."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ກະລຸນາໃສ່ຊື່ອົງການຂອງທ່ານຢູ່ Swiftly."
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Maqaa dhaabbata keessanii Swiftly irratti dabali."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly ’ਤੇ ਆਪਣੀ ਏਜੰਸੀ ਦਾ ਨਾਮ ਸ਼ਾਮਲ ਕਰੋ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dodaj nazwę swojego przewoźnika w Swiftly."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Adicione o nome da sua empresa na Swiftly."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Добавьте название вашего перевозчика в Swiftly."
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faʻaopoopo le igoa o lau kamupani pasi i Swiftly."
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ku dar magaca hay'addaada ee Swiftly."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ስም ትካልካ ኣብ Swiftly ወስኽ።"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Додайте назву вашого перевізника у Swiftly."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hãy thêm tên cơ quan vận tải của bạn tại Swiftly."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "请添加您的机构在 Swiftly 的名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "請加入您的業者在 Swiftly 的名稱。"
           }
         }
       }
@@ -5664,6 +6284,161 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "將此站牌加入「我的站牌」"
+          }
+        }
+      }
+    },
+    "Agency name at Swiftly" : {
+      "comment" : "Feed form field: the short name Swiftly uses for the agency in its links, such as “nctd”. Keep “Swiftly” as is.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "በSwiftly ያለው የድርጅቱ ስም"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "اسم الهيئة لدى Swiftly"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agency name at Swiftly"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nombre de la agencia en Swiftly"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "نام شرکت در Swiftly"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pangalan ng ahensya sa Swiftly"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nom du réseau chez Swiftly"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly पर एजेंसी का नाम"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Non ajans lan nan Swiftly"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly での事業者名"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ឈ្មោះទីភ្នាក់ងារនៅ Swiftly"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly의 기관 이름"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ຊື່ອົງການຢູ່ Swiftly"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Maqaa dhaabbataa Swiftly irratti"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly ’ਤੇ ਏਜੰਸੀ ਦਾ ਨਾਮ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nazwa przewoźnika w Swiftly"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nome da empresa na Swiftly"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Название перевозчика в Swiftly"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Igoa o le kamupani i Swiftly"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Magaca hay'adda ee Swiftly"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ስም ትካል ኣብ Swiftly"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Назва перевізника у Swiftly"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tên cơ quan tại Swiftly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "机构在 Swiftly 的名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "業者在 Swiftly 的名稱"
           }
         }
       }
@@ -6284,6 +7059,161 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "您所在的地方已經有 OneBusAway 了嗎？"
+          }
+        }
+      }
+    },
+    "As a header" : {
+      "comment" : "Feed form, a choice for “Send the key”: in an HTTP header.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "እንደ ራስጌ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "في الترويسة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As a header"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Como encabezado"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "به‌صورت سرآیند"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bilang header"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dans un en-tête"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "हेडर के रूप में"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kòm antèt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ヘッダーで"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ជាក្បាល"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "헤더로"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ເປັນສ່ວນຫົວ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Akka mataa dureetti"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਹੈਡਰ ਵਜੋਂ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "W nagłówku"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Como cabeçalho"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "В заголовке"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O se ulutala"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Madax ahaan"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ከም ርእሲ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "У заголовку"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trong tiêu đề"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "作为标头"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "作為標頭"
           }
         }
       }
@@ -7697,6 +8627,161 @@
         }
       }
     },
+    "Change Real-Time…" : {
+      "comment" : "Settings button: change the agency’s real-time links and key.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "የቀጥታ መረጃ ቀይር…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "تغيير الوقت الحقيقي…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Real-Time…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cambiar tiempo real…"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "تغییر اطلاعات لحظه‌ای…"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Baguhin ang Real-Time…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Modifier le temps réel…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "वास्तविक समय बदलें…"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chanje Tan Reyèl…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リアルタイムを変更…"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ប្ដូរពេលវេលាជាក់ស្តែង…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "실시간 변경…"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ປ່ຽນເວລາຈິງ…"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Yeroo Qabatamaa Jijjiiri…"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਅਸਲ-ਸਮਾਂ ਬਦਲੋ…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zmień czas rzeczywisty…"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Alterar tempo real…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Изменить реальное время…"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sui le Taimi Moni…"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beddel Waqtiga Dhabta ah…"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናይ ብቐጥታ ሓበሬታ ቀይር…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Змінити реальний час…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đổi thời gian thực…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "更改实时数据…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "變更即時資料…"
+          }
+        }
+      }
+    },
     "Checking real-time" : {
       "comment" : "Setup step: checking the agency’s real-time feed.",
       "localizations" : {
@@ -7848,6 +8933,161 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "正在檢查即時資料"
+          }
+        }
+      }
+    },
+    "Checking real-time…" : {
+      "comment" : "Settings, Real-Time: the new links are being tried, after Save.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "የቀጥታ መረጃን በማረጋገጥ ላይ…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "جارٍ التحقق من البيانات في الوقت الحقيقي…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking real-time…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Comprobando el tiempo real…"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "در حال بررسی اطلاعات لحظه‌ای…"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sinusuri ang real-time…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vérification du temps réel…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "वास्तविक समय की जांच हो रही है…"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ap verifye tan reyèl la…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リアルタイム情報を確認中…"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "កំពុងពិនិត្យពេលវេលាជាក់ស្តែង…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "실시간 정보 확인 중…"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ກຳລັງກວດສອບເວລາຈິງ…"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Yeroo qabatamaa mirkaneessaa jira…"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਅਸਲ-ਸਮੇਂ ਦੀ ਜਾਂਚ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sprawdzanie danych w czasie rzeczywistym…"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verificando o tempo real…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Проверка данных в реальном времени…"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O loʻo siakiina le taimi moni…"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hubinta waqtiga dhabta ah…"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናይ ብቐጥታ ሓበሬታ ይፍተሽ ኣሎ…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Перевірка даних у реальному часі…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đang kiểm tra thời gian thực…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "正在检查实时数据…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "正在檢查即時資料…"
           }
         }
       }
@@ -12036,6 +13276,161 @@
         }
       }
     },
+    "Get a Key" : {
+      "comment" : "Link to the web page where an agency gives out keys for its real-time arrival times.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቁልፍ ያግኙ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الحصول على مفتاح"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get a Key"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Obtener una clave"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "دریافت کلید"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kumuha ng Key"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Obtenir une clé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "कुंजी पाएं"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Jwenn yon Kle"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "キーを入手"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ទទួលបានកូនសោ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "키 받기"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ຂໍກະແຈ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Furtuu Argadhu"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਕੁੰਜੀ ਲਓ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Uzyskaj klucz"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Obter uma chave"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Получить ключ"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Maua se Ki"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hel Fure"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "መፍትሕ ርኸብ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Отримати ключ"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lấy khóa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "获取密钥"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "取得金鑰"
+          }
+        }
+      }
+    },
     "Get the Full OneBusAway" : {
       "comment" : "Settings button. Keep “OneBusAway” as is.",
       "localizations" : {
@@ -12501,157 +13896,157 @@
         }
       }
     },
-    "If your agency needs an API key, add it here. It’s sent with every request to these links." : {
+    "If your agency’s real-time needs an API key, add it here. It’s sent only with real-time requests, never to the schedule’s link." : {
       "comment" : "Feed form, under the API key fields.",
       "localizations" : {
         "am" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "ድርጅትዎ የAPI ቁልፍ የሚፈልግ ከሆነ፣ እዚህ ያክሉት። ወደ እነዚህ ሊንኮች በሚላክ እያንዳንዱ ጥያቄ አብሮ ይላካል።"
+            "value" : "የድርጅትዎ የቀጥታ መረጃ የAPI ቁልፍ የሚፈልግ ከሆነ፣ እዚህ ያክሉት። የሚላከው ከቀጥታ መረጃ ጥያቄዎች ጋር ብቻ ነው፤ ወደ ጊዜ ሰሌዳው ሊንክ በጭራሽ አይላክም።"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "إذا كانت هيئة النقل لديك تتطلب مفتاح API، فأضفه هنا. يُرسَل المفتاح مع كل طلب إلى هذه الروابط."
+            "value" : "إذا كانت بيانات الوقت الحقيقي لهيئة النقل لديك تتطلب مفتاح API، فأضفه هنا. يُرسَل المفتاح فقط مع طلبات الوقت الحقيقي، ولا يُرسَل أبدًا إلى رابط الجدول."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If your agency needs an API key, add it here. It’s sent with every request to these links."
+            "value" : "If your agency’s real-time needs an API key, add it here. It’s sent only with real-time requests, never to the schedule’s link."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Si tu agencia requiere una clave de API, agrégala aquí. Se envía con cada solicitud a estos enlaces."
+            "value" : "Si el tiempo real de tu agencia requiere una clave de API, agrégala aquí. Solo se envía con las solicitudes de tiempo real, nunca al enlace del horario."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "اگر شرکت حمل‌ونقل شما کلید API لازم دارد، آن را اینجا وارد کنید. این کلید همراه هر درخواست به این پیوندها ارسال می‌شود."
+            "value" : "اگر اطلاعات لحظه‌ای شرکت حمل‌ونقل شما کلید API لازم دارد، آن را اینجا وارد کنید. این کلید فقط همراه درخواست‌های اطلاعات لحظه‌ای ارسال می‌شود و هرگز به پیوند برنامهٔ زمانی فرستاده نمی‌شود."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Kung kailangan ng iyong ahensya ng API key, idagdag ito rito. Ipinapadala ito kasama ng bawat request sa mga link na ito."
+            "value" : "Kung kailangan ng API key ang real-time ng iyong ahensya, idagdag ito rito. Ipinapadala lang ito kasama ng mga real-time na request, hindi kailanman sa link ng iskedyul."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Si votre réseau exige une clé API, ajoutez-la ici. Elle est envoyée avec chaque requête vers ces liens."
+            "value" : "Si le temps réel de votre réseau exige une clé API, ajoutez-la ici. Elle est envoyée seulement avec les requêtes de temps réel, jamais vers le lien des horaires."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "अगर आपकी एजेंसी को API कुंजी चाहिए, तो उसे यहां जोड़ें। यह इन लिंक पर भेजे गए हर अनुरोध के साथ जाती है।"
+            "value" : "अगर आपकी एजेंसी के वास्तविक समय के लिए API कुंजी चाहिए, तो उसे यहां जोड़ें। यह सिर्फ़ वास्तविक समय के अनुरोधों के साथ भेजी जाती है, समय-सारणी के लिंक पर कभी नहीं।"
           }
         },
         "ht" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Si ajans ou a bezwen yon kle API, ajoute l isit la. Nou voye l ak chak demann ki ale nan lyen sa yo."
+            "value" : "Si tan reyèl ajans ou a bezwen yon kle API, ajoute l isit la. Nou voye l sèlman ak demann tan reyèl yo, jamè nan lyen orè a."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "交通事業者が API キーを必要とする場合は、ここに入力してください。これらのリンクへのすべてのリクエストに付けて送信されます。"
+            "value" : "交通事業者のリアルタイム情報に API キーが必要な場合は、ここに入力してください。キーはリアルタイムのリクエストにのみ付けて送信され、時刻表のリンクには送信されません。"
           }
         },
         "km" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "ប្រសិនបើទីភ្នាក់ងាររបស់អ្នកត្រូវការកូនសោ API សូមបញ្ចូលវានៅទីនេះ។ វានឹងត្រូវផ្ញើជាមួយរាល់សំណើទៅតំណទាំងនេះ។"
+            "value" : "ប្រសិនបើពេលវេលាជាក់ស្តែងរបស់ទីភ្នាក់ងាររបស់អ្នកត្រូវការកូនសោ API សូមបញ្ចូលវានៅទីនេះ។ វាត្រូវផ្ញើតែជាមួយសំណើពេលវេលាជាក់ស្តែងប៉ុណ្ណោះ មិនដែលផ្ញើទៅតំណកាលវិភាគឡើយ។"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "교통 기관에서 API 키가 필요하면 여기에 입력하세요. 이 링크로 보내는 모든 요청에 함께 전송됩니다."
+            "value" : "교통 기관의 실시간 정보에 API 키가 필요하면 여기에 입력하세요. 키는 실시간 요청에만 함께 전송되며 시간표 링크로는 전송되지 않습니다."
           }
         },
         "lo" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "ຖ້າອົງການຂອງທ່ານຕ້ອງການກະແຈ API, ກະລຸນາໃສ່ຢູ່ບ່ອນນີ້. ມັນຈະຖືກສົ່ງໄປພ້ອມທຸກຄຳຮ້ອງຂໍໄປຫາລິ້ງເຫຼົ່ານີ້."
+            "value" : "ຖ້າເວລາຈິງຂອງອົງການຂອງທ່ານຕ້ອງການກະແຈ API, ກະລຸນາໃສ່ຢູ່ບ່ອນນີ້. ມັນຈະຖືກສົ່ງໄປພ້ອມຄຳຮ້ອງຂໍເວລາຈິງເທົ່ານັ້ນ, ບໍ່ເຄີຍສົ່ງໄປຫາລິ້ງຕາຕະລາງເວລາ."
           }
         },
         "om" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Dhaabbanni keessan furtuu API yoo barbaade, as dabali. Gaaffii liinkiiwwan kanaaf ergamu hunda wajjin ni ergama."
+            "value" : "Yeroon qabatamaa dhaabbata keessanii furtuu API yoo barbaade, as dabali. Gaaffii yeroo qabatamaa qofa wajjin ergama, gonkumaa gara liinkii sagantaatti hin ergamu."
           }
         },
         "pa" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "ਜੇ ਤੁਹਾਡੀ ਏਜੰਸੀ ਨੂੰ API ਕੁੰਜੀ ਦੀ ਲੋੜ ਹੈ, ਤਾਂ ਇਸਨੂੰ ਇੱਥੇ ਸ਼ਾਮਲ ਕਰੋ। ਇਹ ਇਹਨਾਂ ਲਿੰਕਾਂ ਨੂੰ ਭੇਜੀ ਜਾਣ ਵਾਲੀ ਹਰ ਬੇਨਤੀ ਦੇ ਨਾਲ ਭੇਜੀ ਜਾਂਦੀ ਹੈ।"
+            "value" : "ਜੇ ਤੁਹਾਡੀ ਏਜੰਸੀ ਦੇ ਅਸਲ-ਸਮੇਂ ਲਈ API ਕੁੰਜੀ ਦੀ ਲੋੜ ਹੈ, ਤਾਂ ਇਸਨੂੰ ਇੱਥੇ ਸ਼ਾਮਲ ਕਰੋ। ਇਹ ਸਿਰਫ਼ ਅਸਲ-ਸਮੇਂ ਦੀਆਂ ਬੇਨਤੀਆਂ ਨਾਲ ਭੇਜੀ ਜਾਂਦੀ ਹੈ, ਸਮਾਂ-ਸਾਰਣੀ ਦੇ ਲਿੰਕ ਨੂੰ ਕਦੇ ਨਹੀਂ।"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Jeśli Twój przewoźnik wymaga klucza API, dodaj go tutaj. Jest wysyłany z każdym zapytaniem do tych linków."
+            "value" : "Jeśli dane w czasie rzeczywistym Twojego przewoźnika wymagają klucza API, dodaj go tutaj. Jest wysyłany tylko z zapytaniami o dane w czasie rzeczywistym, nigdy do linku z rozkładem jazdy."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Se a sua empresa exigir uma chave de API, adicione-a aqui. Ela é enviada em todas as solicitações a esses links."
+            "value" : "Se o tempo real da sua empresa exigir uma chave de API, adicione-a aqui. Ela é enviada apenas nas solicitações de tempo real, nunca ao link dos horários."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Если вашему перевозчику нужен API-ключ, добавьте его здесь. Он отправляется с каждым запросом по этим ссылкам."
+            "value" : "Если для данных в реальном времени вашего перевозчика нужен API-ключ, добавьте его здесь. Он отправляется только с запросами данных в реальном времени и никогда не отправляется по ссылке на расписание."
           }
         },
         "sm" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Afai e manaʻomia e lau kamupani pasi se ki API, faʻaopoopo iinei. E auina atu faatasi ma talosaga uma i nei sootaga."
+            "value" : "Afai e manaʻomia e le taimi moni a lau kamupani pasi se ki API, faʻaopoopo iinei. E auina atu na o talosaga o le taimi moni, e lē auina atu lava i le sootaga o le fuataga."
           }
         },
         "so" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Haddii hay'addaadu u baahato furaha API, halkan ku dar. Waxaa lala diraa codsi kasta oo loo diro xiriiriyayaashan."
+            "value" : "Haddii waqtiga dhabta ah ee hay'addaadu u baahdo furaha API, halkan ku dar. Waxaa lala diraa oo keliya codsiyada waqtiga dhabta ah, weligeedna looma diro xiriiriyaha jadwalka."
           }
         },
         "ti" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "ትካልካ API መፍትሕ እንተ ደልዩ፣ ኣብዚ ወስኾ። ምስ ነፍሲ ወከፍ ሕቶ ናብዞም ሊንክታት ይለኣኽ።"
+            "value" : "ናይ ትካልካ ናይ ብቐጥታ ሓበሬታ API መፍትሕ እንተ ደልዩ፣ ኣብዚ ወስኾ። ምስ ናይ ብቐጥታ ሕቶታት ጥራይ ይለኣኽ፣ ናብ ሊንክ ሰሌዳ ግዜ ፈጺሙ ኣይለኣኽን።"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Якщо вашому перевізнику потрібен ключ API, додайте його тут. Він надсилається з кожним запитом за цими посиланнями."
+            "value" : "Якщо для даних у реальному часі вашого перевізника потрібен ключ API, додайте його тут. Він надсилається лише із запитами даних у реальному часі й ніколи не надсилається за посиланням на розклад."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Nếu cơ quan vận tải của bạn yêu cầu khóa API, hãy thêm vào đây. Khóa sẽ được gửi kèm mọi yêu cầu đến các liên kết này."
+            "value" : "Nếu thời gian thực của cơ quan vận tải yêu cầu khóa API, hãy thêm vào đây. Khóa chỉ được gửi kèm các yêu cầu thời gian thực, không bao giờ gửi đến liên kết lịch trình."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "如果您的公交机构需要 API 密钥，请在此添加。每次请求这些链接时都会发送该密钥。"
+            "value" : "如果您的公交机构的实时数据需要 API 密钥，请在此添加。密钥只随实时数据请求发送，绝不会发送到时刻表链接。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "如果您的客運業者需要 API 金鑰，請在此加入。每次向這些連結發出請求時都會一併傳送。"
+            "value" : "如果您客運業者的即時資料需要 API 金鑰，請在此加入。金鑰只會隨即時資料請求傳送，絕不會傳送到時刻表連結。"
           }
         }
       }
@@ -12807,6 +14202,161 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "進行中"
+          }
+        }
+      }
+    },
+    "In the link" : {
+      "comment" : "Feed form, a choice for “Send the key”: added to the end of the link.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "በሊንኩ ውስጥ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "في الرابط"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the link"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En el enlace"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "در پیوند"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sa link"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dans le lien"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "लिंक में"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nan lyen an"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リンクに含める"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ក្នុងតំណ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "링크에 포함"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ໃນລິ້ງ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liinkii keessatti"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਲਿੰਕ ਵਿੱਚ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "W linku"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No link"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "В ссылке"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "I le sootaga"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Xiriiriyaha dhexdiisa"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኣብ ሊንክ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "У посиланні"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trong liên kết"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "放在链接中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "放在連結中"
           }
         }
       }
@@ -13432,7 +14982,7 @@
       }
     },
     "Key name" : {
-      "comment" : "Feed form field: the name of the HTTP header that carries an API key.",
+      "comment" : "Feed form field: the name the agency gives its API key, such as “x-api-key”.",
       "localizations" : {
         "am" : {
           "stringUnit" : {
@@ -13892,6 +15442,161 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "King County Metro，已為您設定好"
+          }
+        }
+      }
+    },
+    "Links" : {
+      "comment" : "Feed form, a choice for “Real-time from”: the rider pastes the agency’s real-time links.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ሊንኮች"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الروابط"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enlaces"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "پیوندها"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mga Link"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liens"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "लिंक"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lyen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リンク"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "តំណ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "링크"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ລິ້ງ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liinkiiwwan"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਲਿੰਕ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Linki"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Links"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ссылки"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sootaga"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Xiriiriyayaal"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ሊንክታት"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Посилання"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liên kết"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "链接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "連結"
           }
         }
       }
@@ -19954,6 +21659,161 @@
         }
       }
     },
+    "Paste your key, or use scheduled times only." : {
+      "comment" : "An agency’s key screen: the key was left empty. “Use Scheduled Times Only” is the button below.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቁልፍዎን ይለጥፉ፣ ወይም የታቀዱ ሰዓቶችን ብቻ ይጠቀሙ።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الصق مفتاحك، أو استخدم المواعيد المجدولة فقط."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste your key, or use scheduled times only."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pega tu clave o usa solo las horas programadas."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "کلید خود را جای‌گذاری کنید، یا فقط از زمان‌های برنامه‌ریزی شده استفاده کنید."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "I-paste ang iyong key, o gamitin lang ang mga naka-iskedyul na oras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Collez votre clé, ou utilisez seulement les horaires prévus."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "अपनी कुंजी पेस्ट करें, या सिर्फ़ निर्धारित समय इस्तेमाल करें।"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kole kle ou a, oswa sèvi ak lè pwograme yo sèlman."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "キーを貼り付けるか、時刻表の時刻のみを使ってください。"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "សូមបិទភ្ជាប់កូនសោរបស់អ្នក ឬប្រើតែម៉ោងតាមកាលវិភាគ។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "키를 붙여 넣거나 시간표 기준 시간만 사용하세요."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ກະລຸນາວາງກະແຈຂອງທ່ານ ຫຼື ໃຊ້ແຕ່ເວລາຕາມກຳນົດເທົ່ານັ້ນ."
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Furtuu kee maxxansi, yookaan yeroo sagantaa'e qofa fayyadami."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਆਪਣੀ ਕੁੰਜੀ ਪੇਸਟ ਕਰੋ, ਜਾਂ ਸਿਰਫ਼ ਨਿਰਧਾਰਿਤ ਸਮੇਂ ਵਰਤੋ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wklej swój klucz albo używaj tylko godzin z rozkładu."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cole a sua chave ou use apenas os horários programados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Вставьте ключ или используйте только время по расписанию."
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faʻapipiʻi lau ki, pe faʻaaogā na o taimi fuataina."
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ku dheji furahaaga, ama isticmaal wakhtiyada jadwalka oo keliya."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "መፍትሕካ ለጥፍ፣ ወይ ዝተመደበ ሰዓታት ጥራይ ተጠቐም።"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Вставте ключ або користуйтеся лише часом за розкладом."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hãy dán khóa của bạn, hoặc chỉ dùng giờ theo lịch trình."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "请粘贴您的密钥，或仅使用计划时间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "請貼上您的金鑰，或只使用預定時間。"
+          }
+        }
+      }
+    },
     "Placing stops on the map" : {
       "comment" : "Setup: what building the stop map is doing.",
       "localizations" : {
@@ -20264,6 +22124,161 @@
         }
       }
     },
+    "Real-Time" : {
+      "comment" : "Title of the Settings screen for the agency’s real-time links and key.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "የቀጥታ መረጃ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الوقت الحقيقي"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Real-Time"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tiempo real"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "اطلاعات لحظه‌ای"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Real-Time"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Temps réel"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "वास्तविक समय"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tan Reyèl"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リアルタイム"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ពេលវេលាជាក់ស្តែង"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "실시간"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ເວລາຈິງ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Yeroo Qabatamaa"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਅਸਲ-ਸਮਾਂ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Czas rzeczywisty"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tempo real"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Реальное время"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Taimi Moni"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Waqtiga Dhabta ah"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናይ ብቐጥታ ሓበሬታ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Реальний час"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thời gian thực"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "实时数据"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "即時資料"
+          }
+        }
+      }
+    },
     "Real-time (recommended)" : {
       "comment" : "Feed form section header.",
       "localizations" : {
@@ -20419,6 +22434,161 @@
         }
       }
     },
+    "Real-time from" : {
+      "comment" : "Feed form: label of the choice between “Links” and “Swiftly” (a company that runs real-time for agencies).",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "የቀጥታ መረጃ ምንጭ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "مصدر الوقت الحقيقي"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Real-time from"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Origen del tiempo real"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "منبع اطلاعات لحظه‌ای"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pinagmulan ng real-time"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Source du temps réel"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "वास्तविक समय का स्रोत"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sous tan reyèl la"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リアルタイムの取得元"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ប្រភពពេលវេលាជាក់ស្តែង"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "실시간 정보 출처"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ແຫຼ່ງເວລາຈິງ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Madda yeroo qabatamaa"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਅਸਲ-ਸਮੇਂ ਦਾ ਸਰੋਤ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Źródło czasu rzeczywistego"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Origem do tempo real"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Источник данных в реальном времени"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Puna o le taimi moni"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Isha waqtiga dhabta ah"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ምንጪ ናይ ብቐጥታ ሓበሬታ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Джерело даних у реальному часі"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nguồn thời gian thực"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "实时数据来源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "即時資料來源"
+          }
+        }
+      }
+    },
     "Real-time not checked yet" : {
       "comment" : "Settings: the real-time feed hasn’t been fetched yet.",
       "localizations" : {
@@ -20570,6 +22740,161 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "尚未檢查即時資料"
+          }
+        }
+      }
+    },
+    "Real-time with a key" : {
+      "comment" : "Find Your Agency: this agency gives real-time arrival times only to people who have a key from it.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "የቀጥታ መረጃ በቁልፍ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الوقت الحقيقي بمفتاح"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Real-time with a key"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tiempo real con clave"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "اطلاعات لحظه‌ای با کلید"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Real-time kapag may key"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Temps réel avec une clé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "कुंजी के साथ वास्तविक समय"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tan reyèl ak yon kle"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リアルタイムはキーが必要"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ពេលវេលាជាក់ស្តែងដោយប្រើកូនសោ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "키가 있으면 실시간 제공"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ເວລາຈິງດ້ວຍກະແຈ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Yeroo qabatamaa furtuudhaan"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਕੁੰਜੀ ਨਾਲ ਅਸਲ-ਸਮਾਂ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Czas rzeczywisty z kluczem"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tempo real com chave"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Реальное время с ключом"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Taimi moni pe a iai se ki"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Waqtiga dhabta ah oo fure leh"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ብቐጥታ ብመፍትሕ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Реальний час із ключем"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thời gian thực khi có khóa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "有密钥可用实时数据"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "有金鑰可用即時資料"
           }
         }
       }
@@ -21655,6 +23980,161 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "路線"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "comment" : "Settings, Real-Time: button that saves the links and key, then tries them.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "አስቀምጥ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "حفظ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Guardar"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ذخیره"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "I-save"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enregistrer"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "सहेजें"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Anrejistre"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "保存"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "រក្សាទុក"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "저장"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ບັນທຶກ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Olkaa'i"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਸੰਭਾਲੋ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zachowaj"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Salvar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Сохранить"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Teu"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kaydi"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ዓቅብ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Зберегти"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lưu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "保存"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "儲存"
           }
         }
       }
@@ -23050,6 +25530,161 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "搜尋"
+          }
+        }
+      }
+    },
+    "Send the key" : {
+      "comment" : "Feed form: label of the choice of how the API key is sent, “As a header” or “In the link”.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቁልፉን ላክ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "إرسال المفتاح"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send the key"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enviar la clave"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ارسال کلید"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ipadala ang key"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Envoyer la clé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "कुंजी भेजें"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voye kle a"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "キーの送信方法"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ផ្ញើកូនសោ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "키 전송 방식"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ສົ່ງກະແຈ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Furtuu ergi"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਕੁੰਜੀ ਭੇਜੋ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wysyłaj klucz"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enviar a chave"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Отправлять ключ"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auina atu le ki"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dir furaha"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "መፍትሕ ስደድ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Надсилати ключ"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gửi khóa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "密钥发送方式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "金鑰傳送方式"
           }
         }
       }
@@ -27702,6 +30337,161 @@
         }
       }
     },
+    "Swiftly runs real-time for many agencies. Its name for yours is in your agency’s Swiftly links, after “real-time/”." : {
+      "comment" : "Feed form, under “Agency name at Swiftly”. Keep “Swiftly” and “real-time/” (part of a web link) as is.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly ለብዙ ድርጅቶች የቀጥታ መረጃ ያቀርባል። ለድርጅትዎ የሚጠቀምበት ስም በድርጅትዎ የSwiftly ሊንኮች ውስጥ ከ“real-time/” በኋላ ይገኛል።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "تشغّل Swiftly بيانات الوقت الحقيقي لكثير من هيئات النقل. الاسم الذي تستخدمه لهيئتك موجود في روابط Swiftly الخاصة بها، بعد “real-time/”."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swiftly runs real-time for many agencies. Its name for yours is in your agency’s Swiftly links, after “real-time/”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly ofrece el tiempo real de muchas agencias. El nombre que usa para la tuya está en los enlaces de Swiftly de tu agencia, después de “real-time/”."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly اطلاعات لحظه‌ای بسیاری از شرکت‌های حمل‌ونقل را ارائه می‌کند. نامی که برای شرکت شما به کار می‌برد در پیوندهای Swiftly آن شرکت، بعد از «real-time/» آمده است."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ang Swiftly ang nagpapatakbo ng real-time ng maraming ahensya. Makikita ang pangalan nito para sa iyong ahensya sa mga Swiftly link ng ahensya mo, pagkatapos ng “real-time/”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly fournit le temps réel de nombreux réseaux. Le nom qu’il donne au vôtre se trouve dans les liens Swiftly de votre réseau, après « real-time/ »."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly कई एजेंसियों का वास्तविक समय चलाता है। आपकी एजेंसी के लिए उसका नाम आपकी एजेंसी के Swiftly लिंक में “real-time/” के बाद होता है।"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly jere tan reyèl pou anpil ajans. Non li bay ajans ou a nan lyen Swiftly ajans ou a, apre “real-time/”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly は多くの交通事業者のリアルタイム情報を運用しています。Swiftly での事業者名は、事業者の Swiftly リンクの「real-time/」のあとにあります。"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly ដំណើរការពេលវេលាជាក់ស្តែងសម្រាប់ទីភ្នាក់ងារជាច្រើន។ ឈ្មោះដែលវាប្រើសម្រាប់ទីភ្នាក់ងាររបស់អ្នក មាននៅក្នុងតំណ Swiftly របស់ទីភ្នាក់ងាររបស់អ្នក បន្ទាប់ពី “real-time/”។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly는 여러 교통 기관의 실시간 정보를 운영합니다. Swiftly에서 쓰는 기관 이름은 해당 기관의 Swiftly 링크에서 “real-time/” 뒤에 있습니다."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly ໃຫ້ບໍລິການເວລາຈິງສຳລັບຫຼາຍອົງການ. ຊື່ທີ່ມັນໃຊ້ສຳລັບອົງການຂອງທ່ານຢູ່ໃນລິ້ງ Swiftly ຂອງອົງການຂອງທ່ານ, ຫຼັງ “real-time/”."
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly dhaabbilee hedduuf yeroo qabatamaa dhiyeessa. Maqaan inni dhaabbata keessaniif fayyadamu liinkiiwwan Swiftly dhaabbata keessanii keessatti, “real-time/” booda argama."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly ਕਈ ਏਜੰਸੀਆਂ ਲਈ ਅਸਲ-ਸਮਾਂ ਚਲਾਉਂਦਾ ਹੈ। ਤੁਹਾਡੀ ਏਜੰਸੀ ਲਈ ਇਸਦਾ ਨਾਮ ਤੁਹਾਡੀ ਏਜੰਸੀ ਦੇ Swiftly ਲਿੰਕਾਂ ਵਿੱਚ “real-time/” ਤੋਂ ਬਾਅਦ ਹੁੰਦਾ ਹੈ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly obsługuje dane w czasie rzeczywistym wielu przewoźników. Nazwa, której używa dla Twojego, znajduje się w linkach Swiftly Twojego przewoźnika, po „real-time/”."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A Swiftly opera o tempo real de muitas empresas. O nome que ela usa para a sua está nos links da Swiftly da sua empresa, depois de “real-time/”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly обслуживает данные в реальном времени для многих перевозчиков. Название вашего перевозчика в Swiftly указано в его ссылках Swiftly после «real-time/»."
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "E faʻatautaia e Swiftly le taimi moni mo le tele o kamupani pasi. O le igoa na te faʻaaogāina mo lau kamupani o loʻo i totonu o sootaga Swiftly a lau kamupani, pe a uma le “real-time/”."
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly waxay waqtiga dhabta ah u maamushaa hay'ado badan. Magaca ay u taqaan hay'addaada wuxuu ku jiraa xiriiriyayaasha Swiftly ee hay'addaada, kadib “real-time/”."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly ንብዙሓት ትካላት ናይ ብቐጥታ ሓበሬታ የዳሉ። ንትካልካ ዝጥቀመሉ ስም ኣብ ናይ ትካልካ Swiftly ሊንክታት፣ ድሕሪ “real-time/” ይርከብ።"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly обслуговує дані в реальному часі для багатьох перевізників. Назва вашого перевізника у Swiftly вказана в його посиланнях Swiftly після «real-time/»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly vận hành thời gian thực cho nhiều cơ quan vận tải. Tên Swiftly dùng cho cơ quan của bạn nằm trong các liên kết Swiftly của cơ quan đó, sau “real-time/”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly 为许多公交机构提供实时数据。它对您所在机构的称呼位于该机构的 Swiftly 链接中“real-time/”之后。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Swiftly 為許多客運業者提供即時資料。它對您業者的稱呼位於該業者的 Swiftly 連結中「real-time/」之後。"
+          }
+        }
+      }
+    },
     "Tap any stop on the map to see when its next bus comes. Save the ones you ride, and they’ll wait for you here." : {
       "comment" : "My Stops, before the rider saves a stop.",
       "localizations" : {
@@ -28630,6 +31420,316 @@
         }
       }
     },
+    "The server didn’t accept this key. Check it and try again." : {
+      "comment" : "Settings, Real-Time: the agency’s server refused the API key the rider entered.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ሰርቨሩ ይህን ቁልፍ አልተቀበለም። ያረጋግጡትና እንደገና ይሞክሩ።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "لم يقبل الخادم هذا المفتاح. تحقق منه وحاول مرة أخرى."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server didn’t accept this key. Check it and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El servidor no aceptó esta clave. Revísala e inténtalo de nuevo."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "سرور این کلید را نپذیرفت. آن را بررسی کنید و دوباره امتحان کنید."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hindi tinanggap ng server ang key na ito. Tingnan ito at subukang muli."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le serveur n’a pas accepté cette clé. Vérifiez-la et réessayez."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "सर्वर ने यह कुंजी स्वीकार नहीं की। इसे जांचें और फिर से कोशिश करें।"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sèvè a pa aksepte kle sa a. Verifye l epi eseye ankò."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "サーバーがこのキーを受け付けませんでした。キーを確認して、もう一度お試しください。"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ម៉ាស៊ីនមេមិនបានទទួលយកកូនសោនេះទេ។ សូមពិនិត្យវា ហើយព្យាយាមម្តងទៀត។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "서버가 이 키를 받아들이지 않았습니다. 키를 확인하고 다시 시도하세요."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ເຊີບເວີບໍ່ຍອມຮັບກະແຈນີ້. ກະລຸນາກວດສອບ ແລ້ວລອງໃໝ່."
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sarvarichi furtuu kana hin fudhanne. Mirkaneessii irra deebi'ii yaali."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਸਰਵਰ ਨੇ ਇਹ ਕੁੰਜੀ ਸਵੀਕਾਰ ਨਹੀਂ ਕੀਤੀ। ਇਸਨੂੰ ਜਾਂਚੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Serwer nie przyjął tego klucza. Sprawdź go i spróbuj ponownie."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O servidor não aceitou esta chave. Verifique a chave e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Сервер не принял этот ключ. Проверьте его и повторите попытку."
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "E leʻi taliaina e le server lenei ki. Siaki ma toe taumafai."
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Server-ku ma aqbalin furahan. Hubi oo isku day mar kale."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ሰርቨር ነዚ መፍትሕ ኣይተቐበሎን። ፈትሾ እሞ እንደገና ፈትን።"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Сервер не прийняв цей ключ. Перевірте його і спробуйте ще раз."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Máy chủ không chấp nhận khóa này. Hãy kiểm tra và thử lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "服务器未接受此密钥。请检查后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "伺服器未接受此金鑰。請檢查後再試一次。"
+          }
+        }
+      }
+    },
+    "This agency shares real-time arrival times only with people who have a key. Paste yours to see where your bus is, or carry on with scheduled times and add a key later in Settings." : {
+      "comment" : "An agency’s key screen, under the agency’s name. “Settings” is a screen’s name.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ይህ ድርጅት የቀጥታ የመድረሻ ሰዓቶችን የሚያጋራው ቁልፍ ላላቸው ሰዎች ብቻ ነው። አውቶቡስዎ የት እንዳለ ለማየት የእርስዎን ቁልፍ ይለጥፉ፣ ወይም በታቀዱ ሰዓቶች ይቀጥሉና በኋላ በቅንብሮች ውስጥ ቁልፍ ያክሉ።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "تشارك هيئة النقل هذه مواعيد الوصول في الوقت الحقيقي فقط مع من لديهم مفتاح. الصق مفتاحك لترى أين حافلتك، أو تابع بالمواعيد المجدولة وأضف مفتاحًا لاحقًا من الإعدادات."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This agency shares real-time arrival times only with people who have a key. Paste yours to see where your bus is, or carry on with scheduled times and add a key later in Settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta agencia solo comparte las horas de llegada en tiempo real con quienes tienen una clave. Pega la tuya para ver dónde está tu autobús, o continúa con las horas programadas y agrega una clave más tarde en Ajustes."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "این شرکت حمل‌ونقل زمان‌های رسیدن لحظه‌ای را فقط در اختیار کسانی می‌گذارد که کلید دارند. کلید خود را جای‌گذاری کنید تا ببینید اتوبوستان کجاست، یا با زمان‌های برنامه‌ریزی شده ادامه دهید و بعداً در تنظیمات کلید اضافه کنید."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ibinibigay lang ng ahensyang ito ang mga real-time na oras ng pagdating sa mga may key. I-paste ang sa iyo para makita kung nasaan ang bus mo, o magpatuloy gamit ang mga naka-iskedyul na oras at magdagdag ng key sa Mga Setting sa ibang pagkakataon."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce réseau ne partage les heures d’arrivée en temps réel qu’avec les personnes qui ont une clé. Collez la vôtre pour voir où est votre bus, ou continuez avec les horaires prévus et ajoutez une clé plus tard dans Réglages."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "यह एजेंसी वास्तविक समय के आगमन समय सिर्फ़ उन लोगों को देती है जिनके पास कुंजी है। अपनी बस कहां है यह देखने के लिए अपनी कुंजी पेस्ट करें, या निर्धारित समय के साथ आगे बढ़ें और बाद में सेटिंग्स में कुंजी जोड़ें।"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajans sa a pataje lè arive an tan reyèl sèlman ak moun ki gen yon kle. Kole pa w la pou wè kote bis ou a ye, oswa kontinye ak lè pwograme yo epi ajoute yon kle pita nan Paramèt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "この交通事業者は、キーを持っている人にだけリアルタイムの到着時刻を提供しています。バスの現在地を見るにはキーを貼り付けてください。時刻表の時刻のまま続けて、あとで設定からキーを追加することもできます。"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ទីភ្នាក់ងារនេះចែករំលែកម៉ោងមកដល់តាមពេលវេលាជាក់ស្តែង តែជាមួយអ្នកដែលមានកូនសោប៉ុណ្ណោះ។ សូមបិទភ្ជាប់កូនសោរបស់អ្នក ដើម្បីមើលថាឡានក្រុងរបស់អ្នកនៅឯណា ឬបន្តជាមួយម៉ោងតាមកាលវិភាគ ហើយបញ្ចូលកូនសោនៅពេលក្រោយក្នុងការកំណត់។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 교통 기관은 키가 있는 사람에게만 실시간 도착 시간을 제공합니다. 버스 위치를 보려면 키를 붙여 넣으세요. 시간표 기준 시간으로 계속하고 나중에 설정에서 키를 추가할 수도 있습니다."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ອົງການນີ້ແບ່ງປັນເວລາມາຮອດຕາມເວລາຈິງສະເພາະກັບຜູ້ທີ່ມີກະແຈເທົ່ານັ້ນ. ວາງກະແຈຂອງທ່ານເພື່ອເບິ່ງວ່າລົດເມຂອງທ່ານຢູ່ໃສ ຫຼື ສືບຕໍ່ດ້ວຍເວລາຕາມກຳນົດ ແລ້ວເພີ່ມກະແຈພາຍຫຼັງໃນການຕັ້ງຄ່າ."
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dhaabbanni kun yeroo ga'umsaa yeroo qabatamaa namoota furtuu qaban qofaaf qooda. Awtoobusiin kee eessa akka jiru arguuf furtuu kee maxxansi, yookaan yeroo sagantaa'een itti fufiitii booda Qindaa'ina keessatti furtuu dabali."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਇਹ ਏਜੰਸੀ ਅਸਲ-ਸਮੇਂ ਦੇ ਪਹੁੰਚਣ ਦੇ ਸਮੇਂ ਸਿਰਫ਼ ਉਹਨਾਂ ਲੋਕਾਂ ਨੂੰ ਦਿੰਦੀ ਹੈ ਜਿਨ੍ਹਾਂ ਕੋਲ ਕੁੰਜੀ ਹੈ। ਆਪਣੀ ਬੱਸ ਕਿੱਥੇ ਹੈ ਇਹ ਦੇਖਣ ਲਈ ਆਪਣੀ ਕੁੰਜੀ ਪੇਸਟ ਕਰੋ, ਜਾਂ ਨਿਰਧਾਰਿਤ ਸਮਿਆਂ ਨਾਲ ਅੱਗੇ ਵਧੋ ਅਤੇ ਬਾਅਦ ਵਿੱਚ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਕੁੰਜੀ ਸ਼ਾਮਲ ਕਰੋ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ten przewoźnik udostępnia godziny przyjazdów w czasie rzeczywistym tylko osobom, które mają klucz. Wklej swój, aby zobaczyć, gdzie jest Twój autobus, albo korzystaj z godzin z rozkładu i dodaj klucz później w Ustawieniach."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta empresa só compartilha os horários de chegada em tempo real com quem tem uma chave. Cole a sua para ver onde está o seu ônibus, ou continue com os horários programados e adicione uma chave depois em Ajustes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Этот перевозчик показывает время прибытия в реальном времени только тем, у кого есть ключ. Вставьте свой ключ, чтобы видеть, где ваш автобус, или продолжайте со временем по расписанию и добавьте ключ позже в Настройках."
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "E faʻasoa e lenei kamupani pasi taimi taunuu i le taimi moni na o tagata e iai se ki. Faʻapipiʻi lau ki e vaʻai ai po o fea o iai lau pasi, pe faʻaauau i taimi fuataina ma faʻaopoopo se ki mulimuli ane i Faʻatulagaga."
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hay'addani waxay wakhtiyada imaatinka ee waqtiga dhabta ah la wadaagtaa oo keliya dadka fure haysta. Ku dheji furahaaga si aad u aragto halka baskaagu joogo, ama ku sii wad wakhtiyada jadwalka oo fure ku dar goor dambe Dejinta."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "እዚ ትካል ናይ ብቐጥታ ሰዓታት ምብጻሕ ንመፍትሕ ዘለዎም ሰባት ጥራይ እዩ ዘካፍል። ኣውቶቡስካ ኣበይ ከም ዘላ ንምርኣይ መፍትሕካ ለጥፍ፣ ወይ ብዝተመደበ ሰዓታት ቀጽል እሞ ደሓር ኣብ ቅጥዕታት መፍትሕ ወስኽ።"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Цей перевізник показує час прибуття в реальному часі лише тим, хто має ключ. Вставте свій ключ, щоб бачити, де ваш автобус, або продовжуйте з часом за розкладом і додайте ключ пізніше в Налаштуваннях."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cơ quan vận tải này chỉ chia sẻ giờ đến theo thời gian thực với những người có khóa. Hãy dán khóa của bạn để xem xe buýt đang ở đâu, hoặc tiếp tục với giờ theo lịch trình và thêm khóa sau trong Cài đặt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "该公交机构只向持有密钥的人提供实时到站时间。粘贴您的密钥即可查看公交车的位置，也可以先使用计划时间，稍后在“设置”中添加密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "這家客運業者只向持有金鑰的人提供即時到站時間。貼上您的金鑰即可查看公車位置，也可以先使用預定時間，稍後在「設定」中加入金鑰。"
+          }
+        }
+      }
+    },
     "This happens once. To get the latest schedule later, use Update Now in Settings." : {
       "comment" : "Setup screen. “Update Now” and “Settings” are the names of a button and a screen.",
       "localizations" : {
@@ -28785,157 +31885,157 @@
         }
       }
     },
-    "This list comes from the Mobility Database, a public catalog of transit feeds. Agencies that ask for an API key aren’t in it." : {
+    "This list comes from the Mobility Database, a public catalog of transit feeds. Agencies whose schedule needs an API key aren’t in it." : {
       "comment" : "Find Your Agency, under “Enter Links Yourself”. Keep “Mobility Database” as is.",
       "localizations" : {
         "am" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "ይህ ዝርዝር የመጣው ከMobility Database፣ ይፋዊ የትራንዚት መረጃ ካታሎግ ነው። የAPI ቁልፍ የሚጠይቁ ኤጀንሲዎች አልተካተቱም።"
+            "value" : "ይህ ዝርዝር የመጣው ከMobility Database፣ ይፋዊ የትራንዚት መረጃ ካታሎግ ነው። የጊዜ ሰሌዳቸው የAPI ቁልፍ የሚፈልግ ኤጀንሲዎች አልተካተቱም።"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "هذه القائمة مأخوذة من Mobility Database، وهو فهرس عام لبيانات النقل. الهيئات التي تتطلب مفتاح API غير مدرجة فيها."
+            "value" : "هذه القائمة مأخوذة من Mobility Database، وهو فهرس عام لبيانات النقل. الهيئات التي يتطلب جدولها مفتاح API غير مدرجة فيها."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This list comes from the Mobility Database, a public catalog of transit feeds. Agencies that ask for an API key aren’t in it."
+            "value" : "This list comes from the Mobility Database, a public catalog of transit feeds. Agencies whose schedule needs an API key aren’t in it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Esta lista proviene de Mobility Database, un catálogo público de datos de transporte. No incluye las agencias que piden una clave de API."
+            "value" : "Esta lista proviene de Mobility Database, un catálogo público de datos de transporte. No incluye las agencias cuyo horario requiere una clave de API."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "این فهرست از Mobility Database، یک کاتالوگ عمومی از داده‌های حمل‌ونقل، گرفته شده است. سازمان‌هایی که کلید API می‌خواهند در آن نیستند."
+            "value" : "این فهرست از Mobility Database، یک کاتالوگ عمومی از داده‌های حمل‌ونقل، گرفته شده است. سازمان‌هایی که برنامهٔ زمانی‌شان کلید API می‌خواهد در آن نیستند."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Galing ang listahang ito sa Mobility Database, isang pampublikong katalogo ng mga transit feed. Wala rito ang mga ahensyang humihingi ng API key."
+            "value" : "Galing ang listahang ito sa Mobility Database, isang pampublikong katalogo ng mga transit feed. Wala rito ang mga ahensyang nangangailangan ng API key para sa iskedyul."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Cette liste provient de Mobility Database, un catalogue public de données de transport. Les réseaux qui demandent une clé d’API n’y figurent pas."
+            "value" : "Cette liste provient de Mobility Database, un catalogue public de données de transport. Les réseaux dont les horaires exigent une clé d’API n’y figurent pas."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "यह सूची Mobility Database से ली गई है, जो ट्रांज़िट फ़ीड का एक सार्वजनिक कैटलॉग है। API कुंजी माँगने वाली एजेंसियाँ इसमें नहीं हैं।"
+            "value" : "यह सूची Mobility Database से ली गई है, जो ट्रांज़िट फ़ीड का एक सार्वजनिक कैटलॉग है। जिन एजेंसियों की समय-सारणी के लिए API कुंजी चाहिए, वे इसमें नहीं हैं।"
           }
         },
         "ht" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Lis sa a soti nan Mobility Database, yon katalòg piblik done transpò. Ajans ki mande yon kle API pa ladan l."
+            "value" : "Lis sa a soti nan Mobility Database, yon katalòg piblik done transpò. Ajans ki mande yon kle API pou orè yo pa ladan l."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "この一覧は、交通データの公開カタログである Mobility Database のものです。API キーが必要な交通機関は含まれていません。"
+            "value" : "この一覧は、交通データの公開カタログである Mobility Database のものです。時刻表の取得に API キーが必要な交通機関は含まれていません。"
           }
         },
         "km" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "បញ្ជីនេះបានមកពី Mobility Database ដែលជាកាតាឡុកសាធារណៈនៃទិន្នន័យដឹកជញ្ជូន។ ភ្នាក់ងារដែលទាមទារ API key មិនមាននៅក្នុងនោះទេ។"
+            "value" : "បញ្ជីនេះបានមកពី Mobility Database ដែលជាកាតាឡុកសាធារណៈនៃទិន្នន័យដឹកជញ្ជូន។ ភ្នាក់ងារដែលកាលវិភាគទាមទារ API key មិនមាននៅក្នុងនោះទេ។"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "이 목록은 대중교통 데이터 공개 카탈로그인 Mobility Database에서 가져왔습니다. API 키가 필요한 기관은 포함되어 있지 않습니다."
+            "value" : "이 목록은 대중교통 데이터 공개 카탈로그인 Mobility Database에서 가져왔습니다. 시간표에 API 키가 필요한 기관은 포함되어 있지 않습니다."
           }
         },
         "lo" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "ລາຍຊື່ນີ້ມາຈາກ Mobility Database ເຊິ່ງເປັນແຄັດຕາລັອກສາທາລະນະຂອງຂໍ້ມູນການຂົນສົ່ງ. ໜ່ວຍງານທີ່ຕ້ອງໃຊ້ API key ບໍ່ໄດ້ຢູ່ໃນນີ້."
+            "value" : "ລາຍຊື່ນີ້ມາຈາກ Mobility Database ເຊິ່ງເປັນແຄັດຕາລັອກສາທາລະນະຂອງຂໍ້ມູນການຂົນສົ່ງ. ໜ່ວຍງານທີ່ຕາຕະລາງເວລາຕ້ອງໃຊ້ API key ບໍ່ໄດ້ຢູ່ໃນນີ້."
           }
         },
         "om" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tarreen kun Mobility Database, kaataalogii ummataa daataa geejjibaa irraa dhufe. Ejensiiwwan API key gaafatan keessa hin jiran."
+            "value" : "Tarreen kun Mobility Database, kaataalogii ummataa daataa geejjibaa irraa dhufe. Ejensiiwwan sagantaan isaanii API key barbaadu keessa hin jiran."
           }
         },
         "pa" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "ਇਹ ਸੂਚੀ Mobility Database ਤੋਂ ਲਈ ਗਈ ਹੈ, ਜੋ ਟ੍ਰਾਂਜ਼ਿਟ ਫੀਡਾਂ ਦਾ ਇੱਕ ਜਨਤਕ ਕੈਟਾਲਾਗ ਹੈ। API ਕੁੰਜੀ ਮੰਗਣ ਵਾਲੀਆਂ ਏਜੰਸੀਆਂ ਇਸ ਵਿੱਚ ਨਹੀਂ ਹਨ।"
+            "value" : "ਇਹ ਸੂਚੀ Mobility Database ਤੋਂ ਲਈ ਗਈ ਹੈ, ਜੋ ਟ੍ਰਾਂਜ਼ਿਟ ਫੀਡਾਂ ਦਾ ਇੱਕ ਜਨਤਕ ਕੈਟਾਲਾਗ ਹੈ। ਜਿਨ੍ਹਾਂ ਏਜੰਸੀਆਂ ਦੀ ਸਮਾਂ-ਸਾਰਣੀ ਲਈ API ਕੁੰਜੀ ਚਾਹੀਦੀ ਹੈ, ਉਹ ਇਸ ਵਿੱਚ ਨਹੀਂ ਹਨ।"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ta lista pochodzi z Mobility Database, publicznego katalogu danych o transporcie. Nie ma w niej przewoźników wymagających klucza API."
+            "value" : "Ta lista pochodzi z Mobility Database, publicznego katalogu danych o transporcie. Nie ma w niej przewoźników, których rozkład jazdy wymaga klucza API."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Esta lista vem do Mobility Database, um catálogo público de dados de transporte. As agências que pedem uma chave de API não estão nela."
+            "value" : "Esta lista vem do Mobility Database, um catálogo público de dados de transporte. As agências cujos horários exigem uma chave de API não estão nela."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Этот список взят из Mobility Database — открытого каталога транспортных данных. Перевозчиков, которым нужен ключ API, в нём нет."
+            "value" : "Этот список взят из Mobility Database — открытого каталога транспортных данных. Перевозчиков, у которых для расписания нужен ключ API, в нём нет."
           }
         },
         "sm" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "O lenei lisi e sau mai le Mobility Database, o se lisi lautele o fa‘amatalaga o femalaga‘iga. E lē o iai ofisa e mana‘omia se API key."
+            "value" : "O lenei lisi e sau mai le Mobility Database, o se lisi lautele o fa‘amatalaga o femalaga‘iga. E lē o iai ofisa e mana‘omia se API key mo le latou fa‘asologa."
           }
         },
         "so" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Liiskani wuxuu ka yimid Mobility Database, oo ah buug-xogeed dadweyne oo xogta gaadiidka ah. Wakaaladaha u baahan furaha API kuma jiraan."
+            "value" : "Liiskani wuxuu ka yimid Mobility Database, oo ah buug-xogeed dadweyne oo xogta gaadiidka ah. Wakaaladaha jadwalkoodu u baahan yahay furaha API kuma jiraan."
           }
         },
         "ti" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "እዚ ዝርዝር ካብ Mobility Database፣ ህዝባዊ ካታሎግ ዳታ መጓዓዝያ ዝመጸ እዩ። API key ዝሓቱ ኤጀንሲታት ኣይተኻተቱን።"
+            "value" : "እዚ ዝርዝር ካብ Mobility Database፣ ህዝባዊ ካታሎግ ዳታ መጓዓዝያ ዝመጸ እዩ። ሰሌዳ ግዜኦም API key ዝሓትት ኤጀንሲታት ኣይተኻተቱን።"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Цей список узято з Mobility Database — відкритого каталогу транспортних даних. Перевізників, яким потрібен ключ API, у ньому немає."
+            "value" : "Цей список узято з Mobility Database — відкритого каталогу транспортних даних. Перевізників, у яких для розкладу потрібен ключ API, у ньому немає."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Danh sách này lấy từ Mobility Database, một danh mục công khai về dữ liệu giao thông công cộng. Các cơ quan yêu cầu khóa API không có trong danh sách."
+            "value" : "Danh sách này lấy từ Mobility Database, một danh mục công khai về dữ liệu giao thông công cộng. Các cơ quan có lịch trình yêu cầu khóa API không có trong danh sách."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "此列表来自 Mobility Database（公开的公交数据目录）。需要 API 密钥的机构不在其中。"
+            "value" : "此列表来自 Mobility Database（公开的公交数据目录）。时刻表需要 API 密钥的机构不在其中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "此清單來自 Mobility Database（公開的大眾運輸資料目錄）。需要 API 金鑰的機構不在其中。"
+            "value" : "此清單來自 Mobility Database（公開的大眾運輸資料目錄）。時刻表需要 API 金鑰的機構不在其中。"
           }
         }
       }
@@ -30641,6 +33741,161 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "正在更新"
+          }
+        }
+      }
+    },
+    "Use Scheduled Times Only" : {
+      "comment" : "An agency’s key screen: set the agency up without a key, so with no real-time arrival times.",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "የታቀዱ ሰዓቶችን ብቻ ተጠቀም"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "استخدام المواعيد المجدولة فقط"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Scheduled Times Only"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Usar solo las horas programadas"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "فقط استفاده از زمان‌های برنامه‌ریزی شده"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mga Naka-iskedyul na Oras Lang ang Gamitin"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Utiliser seulement les horaires prévus"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "सिर्फ़ निर्धारित समय इस्तेमाल करें"
+          }
+        },
+        "ht" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sèvi ak Lè Pwograme yo Sèlman"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "時刻表の時刻のみを使う"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ប្រើតែម៉ោងតាមកាលវិភាគ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "시간표 기준 시간만 사용"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ໃຊ້ແຕ່ເວລາຕາມກຳນົດເທົ່ານັ້ນ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Yeroo Sagantaa'e Qofa Fayyadami"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ਸਿਰਫ਼ ਨਿਰਧਾਰਿਤ ਸਮੇਂ ਵਰਤੋ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Używaj tylko godzin z rozkładu"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Usar apenas os horários programados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Только время по расписанию"
+          }
+        },
+        "sm" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faʻaaogā Na o Taimi Fuataina"
+          }
+        },
+        "so" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Isticmaal Wakhtiyada Jadwalka Oo Keliya"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ዝተመደበ ሰዓታት ጥራይ ተጠቐም"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Лише час за розкладом"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chỉ dùng giờ theo lịch trình"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "仅使用计划时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "只使用預定時間"
           }
         }
       }

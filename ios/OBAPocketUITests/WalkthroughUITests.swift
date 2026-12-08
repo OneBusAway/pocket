@@ -270,6 +270,7 @@ final class WalkthroughUITests: XCTestCase {
             // A service alert's sheet covers half the screen: the map is above it.
             showsMap: screen == "Map" || screen == "My Stops" || screen.hasPrefix("Selected stop") || screen == "Service alert",
             isForm: screen == "Settings" || screen == "Your Agency's Feeds",
+            isFeedForm: screen == "Your Agency's Feeds",
             panel: header.map { CGRect(x: window.minX, y: $0.frame.minY - 30, width: window.width, height: window.maxY - $0.frame.minY + 30) }
         )
         func describe(_ issue: XCUIAccessibilityAuditIssue) -> String {
@@ -309,6 +310,8 @@ final class WalkthroughUITests: XCTestCase {
         let showsMap: Bool
         /// Settings or the feed form: a scrolling list of rows.
         let isForm: Bool
+        /// The feed form, with its links and key fields.
+        let isFeedForm: Bool
         let panel: CGRect?
     }
 
@@ -331,6 +334,16 @@ final class WalkthroughUITests: XCTestCase {
         // as elements. Inferred, since the audit names nothing; the app's own
         // text is all in the tree.
         if issue.auditType == .elementDetection, issue.element == nil, places.showsMap {
+            return true
+        }
+        // On CI's simulator only, and only in Arabic, the audit of the feed
+        // form adds a Dynamic Type report that names no element, beside the
+        // ones for its lowest rows (below). Not reproduced on a Mac running
+        // the same Xcode and iOS, where the same rows are reported and
+        // nothing else; CI's screenshot shows the link fields still three
+        // lines tall from the audit's enlarged text. testLargestTextSize
+        // audits the form at the largest size.
+        if issue.auditType == .dynamicType, issue.element == nil, places.isFeedForm {
             return true
         }
         guard let element = issue.element else { return false }
@@ -365,7 +378,9 @@ final class WalkthroughUITests: XCTestCase {
         // by reordering Settings' rows: the report follows whichever rows are
         // lowest, whatever they are (on the feed form, the API key's label).
         // testLargestTextSize audits the same rows at the largest size.
-        if issue.auditType == .dynamicType, places.isForm, element.frame.minY > places.window.height * 0.6 {
+        // From halfway down: the feed form's "Real-time from" row put Trip
+        // Updates' label, the one reported there now, at 56% of the height.
+        if issue.auditType == .dynamicType, places.isForm, element.frame.minY > places.window.height * 0.5 {
             return true
         }
         // MapKit's own "Legal" link, in any language (so not by its label):

@@ -19,6 +19,7 @@ mod config;
 mod error;
 mod net;
 mod pocket;
+mod provider;
 mod realtime;
 mod secret;
 mod setup;
@@ -27,12 +28,16 @@ mod testutil;
 mod transport;
 mod view;
 
-pub use catalog::{CatalogFeed, find_feeds};
+pub use catalog::{
+    CatalogFeed, KeyedRealtime, catalog_feed_for, config_with_realtime, find_feeds, keyed_feeds,
+};
 pub use config::{
-    FeedConfig, Header, RealtimeCheck, RealtimeProblem, RealtimeStatus, seattle_preset,
+    FeedConfig, FeedKey, Header, KeyPlacement, RealtimeCheck, RealtimeProblem, RealtimeStatus,
+    seattle_preset,
 };
 pub use error::{PocketError, realtime_problem_message, rider_message};
 pub use pocket::{FeedStatus, MapRegion, Pocket, SetupListener, SetupProgress, SetupState};
+pub use provider::{RealtimeFeeds, swiftly_agency, swiftly_realtime};
 pub use secret::{SecretError, SecretStore};
 pub use transport::{HttpRequest, HttpResponse, HttpTransport, TransportError, set_http_transport};
 pub use view::{

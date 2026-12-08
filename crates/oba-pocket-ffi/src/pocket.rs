@@ -37,11 +37,13 @@ use oba_pocket_core::arrivals::Query;
 use oba_pocket_core::{Index, Realtime, StopFilter};
 use oba_pocket_db::{Bounds, FeedDb, StopLabel};
 
+use crate::config::{FeedKey, KeyPlacement};
 use crate::config::{NoState, State, is_db_file};
 use crate::net::{self, Source, Validators};
+use crate::provider::RealtimeFeeds;
 use crate::secret::SecretStore;
 use crate::view::{AlertItem, ArrivalItem, StopArrivals, StopList, StopSummary};
-use crate::{FeedConfig, PocketError, RealtimeCheck, RealtimeStatus, realtime, setup};
+use crate::{FeedConfig, Header, PocketError, RealtimeCheck, RealtimeStatus, realtime, setup};
 
 /// The Service Alerts feed, if it downloaded, and the cache generation its
 /// link was read in.
@@ -221,6 +223,81 @@ pub(crate) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// Fetches `config`'s Trip Updates, if it has any: the fetch, to cache for
+/// the next board, and how it went.
+fn check_trip_updates(
+    config: &FeedConfig,
+) -> (Option<(String, Instant, realtime::Fetched)>, RealtimeStatus) {
+    let check = config.trip_updates_url.as_ref().map(|link| {
+        let fetched = realtime::fetch(link, &config.realtime_access(link)).and_then(|bytes| {
+            realtime::validate(&bytes)?;
+            Ok(bytes)
+        });
+        (link.clone(), Instant::now(), fetched)
+    });
+    let status = match &check {
+        None => RealtimeStatus::NotConfigured,
+        Some((_, _, fetched)) => realtime::status(fetched),
+    };
+    (check, status)
+}
+
+/// `config` as it's used: a blank optional link (an empty text field) is
+/// none, and so is a header row or key left empty, or a key with no
+/// real-time feed to send it to.
+fn tidied(config: FeedConfig) -> FeedConfig {
+    let blank_is_none = |link: Option<String>| link.filter(|l| !l.trim().is_empty());
+    let trip_updates_url = blank_is_none(config.trip_updates_url);
+    let alerts_url = blank_is_none(config.alerts_url);
+    let has_realtime = trip_updates_url.is_some() || alerts_url.is_some();
+    FeedConfig {
+        headers: config
+            .headers
+            .into_iter()
+            .filter(|h| !(h.name.trim().is_empty() && h.value.trim().is_empty()))
+            .collect(),
+        realtime_key: config
+            .realtime_key
+            .filter(|k| !(k.name.trim().is_empty() && k.value.trim().is_empty()))
+            .filter(|_| has_realtime),
+        trip_updates_url,
+        alerts_url,
+        ..config
+    }
+}
+
+/// Fails if `config`'s real-time links aren't links, or its real-time key
+/// can't be sent.
+fn check_realtime(config: &FeedConfig) -> Result<(), PocketError> {
+    for link in [&config.trip_updates_url, &config.alerts_url]
+        .into_iter()
+        .flatten()
+    {
+        Source::parse(link)?;
+    }
+    check_key(config.realtime_key.as_ref())
+}
+
+/// Fails with [`PocketError::InvalidHeader`] for a real-time key that
+/// can't be sent: one without a name or a value, or, as a header, one HTTP
+/// can't carry.
+fn check_key(key: Option<&FeedKey>) -> Result<(), PocketError> {
+    let Some(key) = key else { return Ok(()) };
+    if key.name.trim().is_empty() || key.value.trim().is_empty() {
+        return Err(PocketError::InvalidHeader {
+            name: key.name.clone(),
+        });
+    }
+    match key.placement {
+        KeyPlacement::Header => net::check_headers(&[Header {
+            name: key.name.clone(),
+            value: key.value.clone(),
+        }]),
+        // Encoded into the link, whatever it is.
+        KeyPlacement::Query => Ok(()),
+    }
+}
+
 fn unix_now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -349,27 +426,10 @@ impl Pocket {
         if canceled() {
             return Err(PocketError::Canceled);
         }
-        // A blank optional link (an empty text field) means none.
-        let blank_is_none = |link: Option<String>| link.filter(|l| !l.trim().is_empty());
-        let config = FeedConfig {
-            trip_updates_url: blank_is_none(config.trip_updates_url),
-            alerts_url: blank_is_none(config.alerts_url),
-            // Likewise a header row left empty.
-            headers: config
-                .headers
-                .into_iter()
-                .filter(|h| !(h.name.trim().is_empty() && h.value.trim().is_empty()))
-                .collect(),
-            ..config
-        };
+        let config = tidied(config);
         let source = Source::parse(&config.static_url)?;
-        for link in [&config.trip_updates_url, &config.alerts_url]
-            .into_iter()
-            .flatten()
-        {
-            Source::parse(link)?;
-        }
         net::check_headers(&config.headers)?;
+        check_realtime(&config)?;
         self.check_writable()?;
         std::fs::create_dir_all(&self.work)?;
         std::fs::create_dir_all(&self.shared)?;
@@ -531,18 +591,7 @@ impl Pocket {
 
         listener.on_progress(SetupProgress::CheckingRealtime);
         // The first arrivals after setup use this fetch.
-        let config = &state.config;
-        let check = config.trip_updates_url.as_ref().map(|link| {
-            let fetched = realtime::fetch(link, &config.headers).and_then(|bytes| {
-                realtime::validate(&bytes)?;
-                Ok(bytes)
-            });
-            (link.clone(), Instant::now(), fetched)
-        });
-        let status = match &check {
-            None => RealtimeStatus::NotConfigured,
-            Some((_, _, fetched)) => realtime::status(fetched),
-        };
+        let (check, status) = check_trip_updates(&state.config);
         listener.on_progress(SetupProgress::RealtimeChecked {
             status: status.clone(),
         });
@@ -572,6 +621,54 @@ impl Pocket {
         // keeps its open copy; one opening it now reads the new links.
         if let Some(previous) = previous.filter(|p| *p != db_file) {
             let _ = std::fs::remove_file(self.shared.join(previous));
+        }
+        self.feed_status()
+    }
+
+    /// Gives the agency already set up these real-time feeds (or none) in
+    /// place of its own, keeping its schedule: nothing is downloaded but
+    /// Trip Updates, once, to say whether they work (`last_realtime` of
+    /// what's returned). The feeds are saved either way, as setup saves
+    /// them, so a key the server refuses is there to correct.
+    ///
+    /// Blocks until checked (up to 20 s), waiting for any setup running.
+    /// Fails, changing nothing, with [`PocketError::NotSetUp`], or for a
+    /// link or key that can't be used.
+    pub fn set_realtime(&self, feeds: RealtimeFeeds) -> Result<FeedStatus, PocketError> {
+        self.check_writable()?;
+        let _one_at_a_time = lock(&self.setup_lock);
+        let mut state = {
+            let mut state = lock(&self.state);
+            self.reload_state(&mut state);
+            state.clone().ok_or(PocketError::NotSetUp)?
+        };
+        state.config = tidied(FeedConfig {
+            trip_updates_url: feeds.trip_updates_url,
+            alerts_url: feeds.alerts_url,
+            realtime_key: feeds.key,
+            ..state.config
+        });
+        check_realtime(&state.config)?;
+        state.last_realtime = None;
+        state.save(&self.shared, self.secrets.as_deref())?;
+        let (check, status) = check_trip_updates(&state.config);
+        state.last_realtime = Some(RealtimeCheck {
+            checked_at: unix_now(),
+            status,
+        });
+        // As in setup: the feeds are saved; failing to add the check to
+        // them mustn't leave the previous ones in memory.
+        let _ = state.save(&self.shared, self.secrets.as_deref());
+        {
+            let mut state_slot = lock(&self.state);
+            *state_slot = Some(state);
+            // Under the links' lock, as in setup, so a board fetch begun
+            // on the previous feeds is of an older generation.
+            match check {
+                Some((link, at, fetched)) => self.realtime.put(&link, at, fetched),
+                None => self.realtime.clear(),
+            }
+            self.alerts.clear();
         }
         self.feed_status()
     }
@@ -760,7 +857,7 @@ impl Pocket {
             let has_keys = {
                 let mut state = lock(&self.state);
                 self.reload_state(&mut state);
-                state.as_ref().is_none_or(|s| !s.config.headers.is_empty())
+                state.as_ref().is_none_or(|s| s.config.has_secrets())
             };
             let forgot = State::forget_secrets(secrets.as_ref());
             if has_keys {
@@ -959,12 +1056,13 @@ impl Pocket {
             // then belong to a newer one, so their feed can't be kept as an
             // older agency's, or the reverse.
             let generation = self.realtime.generation();
-            let (link, headers) = lock(&self.state).as_ref().and_then(|s| {
+            let (link, access) = lock(&self.state).as_ref().and_then(|s| {
                 let link = s.config.trip_updates_url.clone()?;
-                Some((link, s.config.headers.clone()))
+                let access = s.config.realtime_access(&link);
+                Some((link, access))
             })?;
             let got = self.realtime.get(generation, &link, Instant::now(), || {
-                realtime::fetch(&link, &headers)
+                realtime::fetch(&link, &access)
             });
             if let Some((feed, fetched)) = got {
                 return Some((feed, fetched, generation, link));
@@ -987,9 +1085,10 @@ impl Pocket {
         }
         // The generation first, as for Trip Updates.
         let generation = self.alerts.generation();
-        let (link, headers) = lock(&self.state).as_ref().and_then(|s| {
+        let (link, access) = lock(&self.state).as_ref().and_then(|s| {
             let link = s.config.alerts_url.clone()?;
-            Some((link, s.config.headers.clone()))
+            let access = s.config.realtime_access(&link);
+            Some((link, access))
         })?;
         let cache = Arc::clone(&self.alerts);
         let (tx, rx) = mpsc::channel();
@@ -998,7 +1097,7 @@ impl Pocket {
             .spawn(move || {
                 // `None`: the agency changed meanwhile, so no alerts yet.
                 let got = cache.get(generation, &link, Instant::now(), || {
-                    realtime::fetch(&link, &headers)
+                    realtime::fetch(&link, &access)
                 });
                 let feed = got.and_then(|(feed, _)| feed.ok());
                 // Nobody listening: the board went ahead without them.

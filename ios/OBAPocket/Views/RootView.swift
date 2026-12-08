@@ -14,6 +14,8 @@ struct RootView: View {
                 WelcomeView(app: app)
             case .agencies:
                 FindAgencyView(app: app)
+            case let .agencyKey(agency):
+                AgencyKeyView(app: app, agency: agency)
             case .feeds:
                 FeedFormView(app: app)
             case .building:

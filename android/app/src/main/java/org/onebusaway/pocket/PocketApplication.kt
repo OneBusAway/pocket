@@ -17,6 +17,7 @@ import org.onebusaway.pocket.service.DemoPocketService
 import org.onebusaway.pocket.service.LivePocketService
 import org.onebusaway.pocket.service.MemoryStore
 import org.onebusaway.pocket.service.SavedStops
+import org.onebusaway.pocket.service.SealedSecretStore
 import org.onebusaway.pocket.service.SharedPreferencesStore
 import org.onebusaway.pocket.widget.WidgetData
 import org.onebusaway.pocket.widget.WidgetRefresh
@@ -54,7 +55,9 @@ class PocketApplication : Application() {
                 Triple(DemoPocketService(), SavedStops(MemoryStore()), null)
             } else {
                 val root = filesDir.resolve("pocket")
-                val pocket = Pocket.withDirectories(root.resolve("work").path, root.resolve("shared").path)
+                val pocket = Pocket.withDirectories(
+                    root.resolve("work").path, root.resolve("shared").path, SealedSecretStore.forApp(this),
+                )
                 Triple(
                     LivePocketService(pocket),
                     SavedStops(SharedPreferencesStore(this, WidgetData.SAVED_STOPS)),

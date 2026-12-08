@@ -16,7 +16,10 @@ or how you use the app reaches us.
   iPhone the key is kept in the Keychain, readable only by OBA Pocket and
   its widget, and not copied to a new phone. Change Agency (Start Over)
   deletes it; deleting the app may leave it in the Keychain until you set
-  up again or start over.
+  up again or start over. On Android the key is kept in the app's own
+  storage, locked with a key from the Android Keystore that never leaves
+  your phone; Change Agency (Start Over) deletes it, and so does deleting
+  the app.
 
 ## Who the app contacts
 

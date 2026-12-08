@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::PocketError;
 use crate::net::Validators;
+use crate::realtime::Access;
 use crate::secret::SecretStore;
 
 /// The secret store's name for the headers' values: a [`SavedValues`], in
@@ -27,6 +28,28 @@ pub struct Header {
     pub value: String,
 }
 
+/// Where in a request a key goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, uniffi::Enum)]
+pub enum KeyPlacement {
+    /// An HTTP header: `Authorization: <key>`.
+    Header,
+    /// A parameter added to the link: `?api_key=<key>`.
+    Query,
+}
+
+/// A key for an agency's real-time feeds, sent only with requests for
+/// them: the schedule is often on another server, which mustn't see it.
+/// It is Trip Updates' key. Service Alerts get it too only from the same
+/// server (or when there are no Trip Updates for it to belong to).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+pub struct FeedKey {
+    pub placement: KeyPlacement,
+    /// The header's or parameter's name: `Authorization`, `api_key`.
+    pub name: String,
+    /// The key itself.
+    pub value: String,
+}
+
 /// Where an agency publishes its feeds.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
 pub struct FeedConfig {
@@ -43,6 +66,11 @@ pub struct FeedConfig {
     #[serde(default)]
     #[uniffi(default = None)]
     pub alerts_url: Option<String>,
+    /// Sent with requests for Trip Updates and Service Alerts, and never
+    /// for the schedule. Optional to give, like `alerts_url`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[uniffi(default = None)]
+    pub realtime_key: Option<FeedKey>,
 }
 
 /// King County Metro (Seattle), the preset on the Welcome screen.
@@ -55,10 +83,44 @@ pub fn seattle_preset() -> FeedConfig {
         ),
         alerts_url: Some("https://s3.amazonaws.com/kcm-alerts-realtime-prod/alerts.pb".into()),
         headers: Vec::new(),
+        realtime_key: None,
     }
 }
 
 impl FeedConfig {
+    /// Whether these links carry anything to keep in the secret store.
+    pub fn has_secrets(&self) -> bool {
+        !self.headers.is_empty() || self.realtime_key.is_some()
+    }
+
+    /// What a request for `link`, one of the real-time feeds, carries: the
+    /// headers every feed gets, and the real-time key where it goes, if
+    /// `link` is on the server the key is for (Trip Updates', when there
+    /// are any). The key wins over a header of the same name.
+    pub fn realtime_access(&self, link: &str) -> Access {
+        let mut access = Access {
+            headers: self.headers.clone(),
+            query: None,
+        };
+        let for_this_server = self.trip_updates_url.as_deref().is_none_or(|trip_updates| {
+            oba_pocket_core::redirect::keeps_headers(trip_updates.trim(), link.trim())
+        });
+        match self.realtime_key.as_ref().filter(|_| for_this_server) {
+            Some(key) if key.placement == KeyPlacement::Header => {
+                access
+                    .headers
+                    .retain(|h| !h.name.eq_ignore_ascii_case(&key.name));
+                access.headers.push(Header {
+                    name: key.name.clone(),
+                    value: key.value.clone(),
+                });
+            }
+            Some(key) => access.query = Some((key.name.clone(), key.value.clone())),
+            None => {}
+        }
+        access
+    }
+
     /// The preset as it was saved before it had a Service Alerts link:
     /// those riders get the link without setting up again. Only for links
     /// saved before there was one to give: a rider who since left it blank
@@ -223,14 +285,19 @@ impl State {
                 serde_json::from_str(&saved).map_err(|_| NoState::Mismatched)?;
             // Values saved for other links (a crash, or a widget reading,
             // between a save's two writes) aren't these links' keys.
+            let keys = usize::from(state.config.realtime_key.is_some());
             if Some(saved.owner) != state.owner()
-                || saved.values.len() != state.config.headers.len()
+                || saved.values.len() != state.config.headers.len() + keys
             {
                 return Err(NoState::Mismatched);
             }
-            let values = saved.values;
-            for (header, value) in state.config.headers.iter_mut().zip(values) {
+            // The headers' values in order, then the real-time key.
+            let mut values = saved.values.into_iter();
+            for (header, value) in state.config.headers.iter_mut().zip(&mut values) {
                 header.value = value;
+            }
+            if let (Some(key), Some(value)) = (&mut state.config.realtime_key, values.next()) {
+                key.value = value;
             }
         }
         if saved_before_alerts {
@@ -255,9 +322,19 @@ impl State {
         let c = &self.config;
         let names: Vec<&str> = c.headers.iter().map(|h| h.name.as_str()).collect();
         let before_alerts = (&c.static_url, &c.trip_updates_url, names, &self.source_hash);
-        match &c.alerts_url {
-            None => serde_json::to_string(&before_alerts),
-            Some(alerts) => serde_json::to_string(&(before_alerts, alerts)),
+        let before_key = match &c.alerts_url {
+            None => serde_json::to_value(&before_alerts),
+            Some(alerts) => serde_json::to_value(&(before_alerts, alerts)),
+        }
+        .ok()?;
+        // Likewise the real-time key, added later still: named (where it
+        // goes, and as what) only when there is one.
+        match &c.realtime_key {
+            None => serde_json::to_string(&before_key),
+            Some(key) => serde_json::to_string(&(
+                before_key,
+                serde_json::json!({ "realtime_key": (key.placement, &key.name) }),
+            )),
         }
         .ok()
     }
@@ -265,7 +342,7 @@ impl State {
     /// True if this state's headers were loaded from `state.json` but
     /// belong in `secrets`: saved before the app had a store.
     pub fn needs_moving_secrets(&self, secrets: Option<&dyn SecretStore>) -> bool {
-        secrets.is_some() && !self.secret_headers && !self.config.headers.is_empty()
+        secrets.is_some() && !self.secret_headers && self.config.has_secrets()
     }
 
     /// Saves atomically: a crash mid-write leaves the previous state. The
@@ -279,7 +356,7 @@ impl State {
         // links left on disk must still find their keys.
         let before = secrets.and_then(|s| s.get(HEADER_VALUES.into()).ok());
         if let Some(secrets) = secrets {
-            if self.config.headers.is_empty() {
+            if !self.config.has_secrets() {
                 // Best effort: with `secret_headers` false nothing reads a
                 // stale value, and a feed without keys mustn't need the store.
                 let _ = Self::forget_secrets(secrets);
@@ -289,9 +366,13 @@ impl State {
                     .headers
                     .iter()
                     .map(|h| h.value.clone())
+                    .chain(self.config.realtime_key.iter().map(|k| k.value.clone()))
                     .collect();
                 for header in &mut on_disk.config.headers {
                     header.value.clear();
+                }
+                if let Some(key) = &mut on_disk.config.realtime_key {
+                    key.value.clear();
                 }
                 on_disk.secret_headers = true;
                 let saved = SavedValues {
@@ -455,6 +536,128 @@ mod tests {
             secret_headers: false,
             schedule_validators: Validators::default(),
             db_file: None,
+        }
+    }
+
+    fn with_realtime_key(placement: KeyPlacement) -> State {
+        let mut state = with_key();
+        state.config.realtime_key = Some(FeedKey {
+            placement,
+            name: "Authorization".into(),
+            value: "r3alt1me-key".into(),
+        });
+        state
+    }
+
+    #[test]
+    fn the_realtime_key_goes_in_the_secret_store_not_the_file() {
+        for placement in [KeyPlacement::Header, KeyPlacement::Query] {
+            let dir = tempfile::tempdir().unwrap();
+            let store = MemStore::default();
+            // With a header for every feed, and on its own.
+            let mut alone = with_realtime_key(placement);
+            alone.config.headers.clear();
+            for state in [with_realtime_key(placement), alone] {
+                state.save(dir.path(), Some(&store)).unwrap();
+                let file = std::fs::read_to_string(State::path(dir.path())).unwrap();
+                assert!(!file.contains("r3alt1me"), "{file}");
+                assert!(!file.contains("s3cr3t"), "{file}");
+                assert!(file.contains("Authorization"), "{file}");
+                assert_eq!(
+                    State::load(dir.path(), Some(&store)).map(|s| s.config),
+                    Some(state.config)
+                );
+            }
+            // Without a store, it's in the file like the headers.
+            let state = with_realtime_key(placement);
+            state.save(dir.path(), None).unwrap();
+            assert_eq!(State::load(dir.path(), None), Some(state));
+        }
+    }
+
+    #[test]
+    fn a_realtime_key_is_not_paired_with_links_that_place_it_elsewhere() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = MemStore::default();
+        with_realtime_key(KeyPlacement::Header)
+            .save(dir.path(), Some(&store))
+            .unwrap();
+        let file = std::fs::read(State::path(dir.path())).unwrap();
+        // The same links with the key in the link instead, then the app
+        // killed before they were written.
+        with_realtime_key(KeyPlacement::Query)
+            .save(dir.path(), Some(&store))
+            .unwrap();
+        std::fs::write(State::path(dir.path()), file).unwrap();
+        assert_eq!(State::load(dir.path(), Some(&store)), None);
+    }
+
+    #[test]
+    fn the_realtime_key_goes_only_where_real_time_requests_carry_it() {
+        let header = with_realtime_key(KeyPlacement::Header).config;
+        let trip_updates = header.trip_updates_url.clone().unwrap();
+        let access = header.realtime_access(&trip_updates);
+        assert_eq!(access.query, None);
+        assert_eq!(
+            access.headers,
+            [
+                Header {
+                    name: "x-api-key".into(),
+                    value: "s3cr3t-key".into()
+                },
+                Header {
+                    name: "Authorization".into(),
+                    value: "r3alt1me-key".into()
+                },
+            ]
+        );
+        // The schedule's request gets `headers` alone.
+        assert_eq!(header.headers.len(), 1);
+
+        let query = with_realtime_key(KeyPlacement::Query).config;
+        let access = query.realtime_access(&trip_updates);
+        assert_eq!(access.headers, query.headers);
+        assert_eq!(
+            access.query,
+            Some(("Authorization".into(), "r3alt1me-key".into()))
+        );
+
+        // A header of the key's name, in any case, gives way to the key.
+        let mut both = header.clone();
+        both.headers[0].name = "authorization".into();
+        assert_eq!(
+            both.realtime_access(&trip_updates).headers,
+            [Header {
+                name: "Authorization".into(),
+                value: "r3alt1me-key".into()
+            }]
+        );
+
+        // Alerts on Trip Updates' server get the key; on another, only
+        // the headers every feed gets. With no Trip Updates, the key is
+        // the alerts' own.
+        for config in [&header, &query] {
+            let same = "https://s3.amazonaws.com/other/alerts.pb";
+            let other = "https://alerts.example.com/alerts.pb";
+            assert_eq!(
+                config.realtime_access(same),
+                config.realtime_access(&trip_updates)
+            );
+            assert_eq!(
+                config.realtime_access(other),
+                Access {
+                    headers: config.headers.clone(),
+                    query: None
+                }
+            );
+            let alerts_only = FeedConfig {
+                trip_updates_url: None,
+                ..config.clone()
+            };
+            assert_ne!(
+                alerts_only.realtime_access(other),
+                config.realtime_access(other)
+            );
         }
     }
 
