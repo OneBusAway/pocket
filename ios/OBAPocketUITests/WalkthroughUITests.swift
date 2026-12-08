@@ -262,6 +262,10 @@ final class WalkthroughUITests: XCTestCase {
         let window = app.windows.firstMatch.frame
         // The panel under the map: from its header down.
         let header = [app.buttons["my-stops"], app.buttons["close-stop"]].first { $0.exists }
+        let isForm = screen == "Settings" || screen == "Your Agency's Feeds"
+        // Read before the audit, which scrolls the screen and enlarges its text.
+        let lowTexts = !isForm ? [] : app.staticTexts.allElementsBoundByIndex
+            .filter { $0.frame.minY > window.height * 0.5 }.map(\.label)
         let places = Places(
             navigationBars: app.navigationBars.allElementsBoundByIndex.map(\.frame),
             barButtons: ["settings-done", "feeds-cancel", "agencies-cancel", "alert-done"].map { app.buttons[$0] }.filter(\.exists).map(\.frame),
@@ -269,7 +273,8 @@ final class WalkthroughUITests: XCTestCase {
             isSelectedStop: screen.hasPrefix("Selected stop"),
             // A service alert's sheet covers half the screen: the map is above it.
             showsMap: screen == "Map" || screen == "My Stops" || screen.hasPrefix("Selected stop") || screen == "Service alert",
-            isForm: screen == "Settings" || screen == "Your Agency's Feeds",
+            isForm: isForm,
+            lowTexts: Set(lowTexts),
             panel: header.map { CGRect(x: window.minX, y: $0.frame.minY - 30, width: window.width, height: window.maxY - $0.frame.minY + 30) }
         )
         func describe(_ issue: XCUIAccessibilityAuditIssue) -> String {
@@ -309,6 +314,8 @@ final class WalkthroughUITests: XCTestCase {
         let showsMap: Bool
         /// Settings or the feed form: a scrolling list of rows.
         let isForm: Bool
+        /// On a form, the text from halfway down while the screen is still.
+        let lowTexts: Set<String>
         let panel: CGRect?
     }
 
@@ -367,7 +374,12 @@ final class WalkthroughUITests: XCTestCase {
         // testLargestTextSize audits the same rows at the largest size.
         // From halfway down: the feed form's "Real-time from" row put Trip
         // Updates' label, the one reported there now, at 56% of the height.
-        if issue.auditType == .dynamicType, places.isForm, element.frame.minY > places.window.height * 0.5 {
+        // Where the text was before the audit began counts too: on a slow
+        // simulator the audit can report a row while it has it scrolled up
+        // (Trip Updates' label, in Arabic, on CI).
+        if issue.auditType == .dynamicType, places.isForm,
+           element.frame.minY > places.window.height * 0.5
+            || (element.elementType == .staticText && places.lowTexts.contains(element.label)) {
             return true
         }
         // MapKit's own "Legal" link, in any language (so not by its label):
