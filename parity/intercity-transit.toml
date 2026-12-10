@@ -7,6 +7,11 @@
 # from the stop before, and the server doesn't: the two are minutes apart
 # there, every run. That's a difference to settle, not one to fail every
 # check until it is.
+#
+# Nothing is recorded for it in parity/frozen/ yet. In December 2026 the
+# agency published a new schedule (trip IDs ending -v44) and the server
+# kept the old one (-v43), so the two agreed about no trip. Record it with
+# `mise run parity-record` once they agree again.
 
 [parity]
 agency_id = "19"

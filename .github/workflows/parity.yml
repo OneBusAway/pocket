@@ -1,10 +1,18 @@
 name: Parity
 
 # Checks OneBusAway Pocket's arrivals against the production OneBusAway
-# server's, for each agency in parity/, while the evening's buses are
-# running: if the two disagree about a bus, that's a bug, and unit tests
-# only know the feeds we thought of. Each agency's report is in the run's
-# summary.
+# server's, for each agency in parity/: if the two disagree about a bus,
+# that's a bug, and unit tests only know the feeds we thought of. Each
+# agency's report is in the run's summary.
+#
+# A pull request is checked against what was recorded in parity/frozen/:
+# the schedule, the real-time feeds and the server's answers at one moment.
+# Nothing in that changes but our own code, so the check fails only when
+# the change does. The live check, each weekday while the evening's buses
+# are running, is the one that finds new disagreements; it can also fail
+# for reasons that aren't ours (the agency has published a schedule the
+# server hasn't loaded, the server is busy), which is why no pull request
+# waits on it.
 
 on:
   schedule:
@@ -14,10 +22,9 @@ on:
     paths:
       - parity/**
       - scripts/parity.sh
-      - crates/oba-pocket-cli/src/parity.rs
-      - crates/oba-pocket-cli/src/main.rs
-      - crates/oba-pocket-cli/src/config.rs
-      - crates/oba-pocket-cli/src/fetch.rs
+      - crates/**
+      - Cargo.toml
+      - Cargo.lock
       - mise.toml
       - .github/workflows/parity.yml
   workflow_dispatch:
@@ -34,22 +41,34 @@ env:
   CARGO_INCREMENTAL: 0
 
 jobs:
-  parity:
+  frozen:
     name: Arrivals match OneBusAway's
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      # The server's key, if the repository has one; else the public TEST
-      # key, which is shared and rate limited (the check waits and retries).
-      OBA_API_KEY: ${{ secrets.OBA_API_KEY }}
-      # At rush hour every agency has buses to compare: a scheduled check
-      # that compared next to nothing hasn't passed. Any other time (a pull
-      # request at midnight) there may be none.
-      MIN_COMPARED: ${{ github.event_name == 'schedule' && '10' || '0' }}
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
       - uses: Swatinem/rust-cache@v2
         with:
           key: parity
-      - run: mise run parity -- --min-compared "$MIN_COMPARED"
+      - run: mise run parity
+
+  live:
+    name: Arrivals match OneBusAway's (live)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The server's key, if the repository has one; else the public TEST
+      # key, which is shared and rate limited (the check waits and retries).
+      OBA_API_KEY: ${{ secrets.OBA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: parity
+      # At rush hour every agency has buses to compare: a check that
+      # compared next to nothing hasn't passed.
+      - run: mise run parity-live -- --min-compared 10

@@ -136,8 +136,16 @@ dir = "android"
 run = "./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest"
 
 [tasks.parity]
-description = "Check arrivals against the production OneBusAway server for every agency in parity/ (needs the network). Arguments go to `oba-pocket parity`."
-run = "scripts/parity.sh"
+description = "Check arrivals against the OneBusAway server's as recorded in parity/frozen/, for every agency in parity/: no network, the same answer every time. Arguments go to `oba-pocket parity`."
+run = "scripts/parity.sh frozen"
+
+[tasks.parity-live]
+description = "Check arrivals against the production OneBusAway server as it is now, for every agency in parity/ (needs the network). Arguments go to `oba-pocket parity`."
+run = "scripts/parity.sh live"
+
+[tasks.parity-record]
+description = "Run the live parity check and record what it compared in parity/frozen/, for each agency where the two agree about every arrival (needs the network; best at rush hour)."
+run = "scripts/parity.sh record"
 
 [tasks.ci]
 description = "The Rust checks CI runs (the phone apps have their own: ios-test, ios-app-test, android-check, android-test)"
