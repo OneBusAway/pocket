@@ -103,12 +103,16 @@ pub fn is_status(error: &anyhow::Error, status: u16) -> bool {
     })
 }
 
-/// GETs `url` and parses the body as JSON. Errors don't repeat the URL,
-/// which may hold an API key.
-pub fn json<T: serde::de::DeserializeOwned>(url: &str) -> Result<T> {
+/// GETs `url` and returns the body. Errors don't repeat the URL, which may
+/// hold an API key.
+pub fn bytes(url: &str) -> Result<Vec<u8>> {
     let res = call(url, &BTreeMap::new(), &[]).context("request failed")?;
-    let body = std::io::BufReader::new(res.into_body().into_reader());
-    serde_json::from_reader(body).context("unexpected response")
+    let mut body = Vec::new();
+    res.into_body()
+        .into_reader()
+        .read_to_end(&mut body)
+        .context("the response was cut short")?;
+    Ok(body)
 }
 
 /// A reader over the body of a URL or local file, so it can be decoded as it

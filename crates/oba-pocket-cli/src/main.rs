@@ -137,13 +137,6 @@ fn run(cli: Cli) -> Result<()> {
         return run_db(command, &cli, &config, &cache_dir);
     }
 
-    // Before the schedule is downloaded: a parity check that doesn't know
-    // its agency shouldn't take a minute to say so.
-    let parity_target = match &cli.command {
-        Some(Command::Parity(args)) => Some(parity::Target::new(args, config.parity.as_ref())?),
-        _ => None,
-    };
-
     let filters: Vec<StopFilter> = config
         .stops
         .iter()
@@ -154,6 +147,35 @@ fn run(cli: Cli) -> Result<()> {
         })
         .collect();
     let window = (config.window.minutes_before, config.window.minutes_after);
+
+    // A frozen parity check asks no one: the schedule, the feeds, the
+    // server's answers and the time all come from its directory.
+    if let Some(Command::Parity(args)) = &cli.command
+        && let Some(dir) = &args.frozen
+    {
+        let frozen = parity::Frozen::open(dir);
+        let now = frozen.now()?;
+        let index = frozen_index(&frozen, &filters)?;
+        let sources: Vec<String> = (0..)
+            .map(|n| frozen.feed_path(n))
+            .take_while(|path| path.exists())
+            .map(|path| path.display().to_string())
+            .collect();
+        let (realtime, failures) = realtime_feeds(&sources, &config.feeds.headers, &index, None);
+        if let Some(failure) = failures.first() {
+            bail!("the frozen real-time feeds can't be read: {failure:#}");
+        }
+        let per_stop = arrivals::for_stops(&index, &realtime, now, window.0, window.1);
+        let answers = parity::Answers::Frozen(&frozen);
+        return parity::run(args, &answers, &index, &filters, &per_stop, now, window);
+    }
+
+    // Before the schedule is downloaded: a parity check that doesn't know
+    // its agency shouldn't take a minute to say so.
+    let parity_target = match &cli.command {
+        Some(Command::Parity(args)) => Some(parity::Target::new(args, config.parity.as_ref())?),
+        _ => None,
+    };
 
     let started = Instant::now();
     let source = schedule::Source {
@@ -186,7 +208,27 @@ fn run(cli: Cli) -> Result<()> {
     if let Some(command) = &cli.command {
         let index = &schedule.index;
         let now = cli.now.unwrap_or_else(unix_now);
-        let (realtime, failures) = realtime_feeds(&config, index);
+        // `parity --record`: keep what this check compares.
+        let record = match command {
+            Command::Parity(args) => args
+                .record
+                .as_deref()
+                .map(parity::Frozen::create)
+                .transpose()?,
+            _ => None,
+        };
+        if let Some(record) = &record {
+            let mut store = oba_pocket_core::file::FileStore::new(record.index_path());
+            oba_pocket_core::save_index(&mut store, index, schedule.header())
+                .context("couldn't save the schedule's index")?;
+            record.keep_now(now)?;
+        }
+        let (realtime, failures) = realtime_feeds(
+            &configured_feeds(&config),
+            &config.feeds.headers,
+            index,
+            record.as_ref(),
+        );
         let per_stop = arrivals::for_stops(index, &realtime, now, window.0, window.1);
         if matches!(command, Command::Parity(_)) && !failures.is_empty() {
             // The schedule alone against the server's predictions would
@@ -198,7 +240,11 @@ fn run(cli: Cli) -> Result<()> {
         match command {
             Command::Parity(args) => {
                 let target = parity_target.as_ref().expect("resolved above");
-                return parity::run(args, target, index, &filters, &per_stop, now, window);
+                let answers = parity::Answers::Live {
+                    target,
+                    record: record.as_ref(),
+                };
+                return parity::run(args, &answers, index, &filters, &per_stop, now, window);
             }
             Command::Screen {
                 path,
@@ -356,25 +402,68 @@ fn board(
 /// Fetches and decodes the configured real-time feeds. Failures are reported
 /// and the board falls back to the schedule.
 fn fetch_realtime(config: &Config, index: &Index) -> Realtime {
-    let (rt, failures) = realtime_feeds(config, index);
+    let (rt, failures) = realtime_feeds(
+        &configured_feeds(config),
+        &config.feeds.headers,
+        index,
+        None,
+    );
     failures.iter().for_each(warn_no_realtime);
     rt
+}
+
+/// The real-time feeds the config names, in the order they're read.
+fn configured_feeds(config: &Config) -> Vec<String> {
+    [&config.feeds.trip_updates, &config.feeds.vehicle_positions]
+        .into_iter()
+        .flatten()
+        .cloned()
+        .collect()
+}
+
+/// A frozen parity check's index, which must be for the stops the config
+/// names now.
+fn frozen_index(frozen: &parity::Frozen, filters: &[StopFilter]) -> Result<Index> {
+    let path = frozen.index_path();
+    let mut store = oba_pocket_core::file::FileStore::new(path.clone());
+    let (index, _) = oba_pocket_core::load_index(&mut store)
+        .ok()
+        .flatten()
+        .with_context(|| format!("couldn't read {}: record the check again", path.display()))?;
+    let recorded: Vec<&str> = index.stops.iter().map(|s| s.id.as_str()).collect();
+    let configured: Vec<&str> = filters.iter().map(|f| f.stop_id.as_str()).collect();
+    if recorded != configured {
+        bail!(
+            "{} was recorded for stops {recorded:?}, not the config's {configured:?}: record the check again",
+            path.display()
+        );
+    }
+    Ok(index)
 }
 
 fn warn_no_realtime(failure: &anyhow::Error) {
     eprintln!("warning: no real-time data, showing schedule: {failure:#}");
 }
 
-/// The configured real-time feeds, decoded, and why any of them couldn't be.
-fn realtime_feeds(config: &Config, index: &Index) -> (Realtime, Vec<anyhow::Error>) {
+/// The real-time feeds at `sources`, decoded, and why any of them couldn't
+/// be. Each is saved in `record` as it's read, if given.
+fn realtime_feeds(
+    sources: &[String],
+    headers: &std::collections::BTreeMap<String, String>,
+    index: &Index,
+    record: Option<&parity::Frozen>,
+) -> (Realtime, Vec<anyhow::Error>) {
     let mut rt = Realtime::default();
     let mut failures = Vec::new();
-    let feeds = [&config.feeds.trip_updates, &config.feeds.vehicle_positions];
-    for src in feeds.into_iter().flatten() {
+    for (n, src) in sources.iter().enumerate() {
         // Decode while downloading: the body is never held in memory whole.
         // A feed that fails partway (a dropped connection, a corrupt entity)
         // contributes nothing; the core rolls it back.
-        let result = fetch::open(src, &config.feeds.headers).and_then(|body| {
+        let body = fetch::open(src, headers).and_then(|body| match record {
+            Some(record) => record.keep_feed(n, body),
+            None => Ok(body),
+        });
+        let result = body.and_then(|body| {
             rt.decode_feed_for(oba_pocket_core::file::ReadSource(body), index)
                 .with_context(|| format!("decoding {src}"))
         });

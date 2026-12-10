@@ -288,6 +288,92 @@ fn parity_passes_when_oba_agrees() {
     );
 }
 
+/// The binary with only a config: no `--now`, no cache, as a frozen check runs.
+fn run_frozen(config: &Path, frozen: &Path, extra: &[&str]) -> assert_cmd::assert::Assert {
+    Command::cargo_bin("oba-pocket")
+        .unwrap()
+        .args(["--config", config.to_str().unwrap()])
+        .args(["parity", "--frozen", frozen.to_str().unwrap()])
+        .args(extra)
+        .assert()
+}
+
+#[test]
+fn a_recorded_parity_check_compares_the_same_again_asking_no_one() {
+    let s = setup(STOP_1000, Some(&fixtures().join("tripupdates.pb")));
+    let frozen = s.dir.path().join("frozen");
+    // Left by an earlier recording, for a stop no longer in the config.
+    std::fs::create_dir_all(&frozen).unwrap();
+    std::fs::write(frozen.join("stop-999.json"), "{}").unwrap();
+    let (url, server) = serve(vec![oba_response(&[
+        oba_arrival("7-1", T + 7 * 60, None),
+        oba_arrival("E-1", T + 9 * 60, Some(T + 12 * 60 + 20)),
+        oba_arrival("E-2", T + 15 * 60 + 300, None),
+    ])]);
+    let record = [
+        "--server",
+        &url,
+        "--agency-id",
+        "1",
+        "--key",
+        "s3cret-key",
+        "--max-mismatch-percent",
+        "50",
+    ];
+    let live = run_with(
+        &s,
+        &[
+            &["parity", "--record", frozen.to_str().unwrap()],
+            &record[..],
+        ]
+        .concat(),
+    )
+    .success()
+    .stdout(predicate::str::contains("Mismatch rate 33.3% (1 of 3)"));
+    let live = String::from_utf8(live.get_output().stdout.clone()).unwrap();
+    server.join().unwrap();
+    assert!(!frozen.join("stop-999.json").exists());
+    // The server's key isn't kept.
+    for entry in std::fs::read_dir(&frozen).unwrap() {
+        let bytes = std::fs::read(entry.unwrap().path()).unwrap();
+        assert!(!String::from_utf8_lossy(&bytes).contains("s3cret-key"));
+    }
+
+    // Now with the schedule and the real-time feed gone, no server to ask,
+    // and the clock wherever it is: the same report.
+    std::fs::write(
+        &s.config,
+        "[feeds]\nstatic = \"/nowhere/gtfs.zip\"\ntrip_updates = \"/nowhere/tu.pb\"\n[[stops]]\nstop_id = \"1000\"\n",
+    )
+    .unwrap();
+    let again = run_frozen(&s.config, &frozen, &["--max-mismatch-percent", "50"]).success();
+    assert_eq!(
+        String::from_utf8(again.get_output().stdout.clone()).unwrap(),
+        live
+    );
+    // And it still fails when the two sides disagree too much.
+    run_frozen(&s.config, &frozen, &[])
+        .failure()
+        .stderr(predicate::str::contains(
+            "mismatch rate 33.3% is above the 10.0% limit",
+        ));
+
+    // Recorded for other stops than the config's: say so, don't compare.
+    std::fs::write(
+        &s.config,
+        "[feeds]\nstatic = \"x\"\n[[stops]]\nstop_id = \"1001\"\n",
+    )
+    .unwrap();
+    run_frozen(&s.config, &frozen, &[])
+        .failure()
+        .stderr(predicate::str::contains("record the check again"));
+    run_frozen(&s.config, &s.dir.path().join("never-recorded"), &[])
+        .failure()
+        .stderr(predicate::str::contains(
+            "record the check first, with --record",
+        ));
+}
+
 #[test]
 fn parity_fails_without_its_real_time_feed_or_with_too_little_to_compare() {
     // A Trip Updates link that's gone: the schedule alone isn't compared.

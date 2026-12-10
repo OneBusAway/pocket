@@ -5,6 +5,15 @@
 //! asks the server's `arrivals-and-departures-for-stop` for the same time and
 //! window, and diffs the two lists by (trip, service date).
 //!
+//! Both sides change by the minute, and neither is ours: the agency
+//! publishes a new schedule before the server loads it, the server is busy,
+//! a download times out. So a check that gates a change compares a frozen
+//! one instead: `--record DIR` saves everything a live check compared (the
+//! schedule's index for the configured stops, the real-time feeds, the
+//! server's answers and the time), and `--frozen DIR` compares that again,
+//! asking no one. A live check still finds new disagreements; a frozen one
+//! finds the ones a change to our code makes.
+//!
 //! Expected differences to keep in mind when reading a report:
 //! - OneBusAway keeps a vehicle's last prediction for a few minutes after the
 //!   trip leaves the feed; a single run of ours only sees the current feed.
@@ -15,6 +24,8 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
+use std::io::Read;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
@@ -23,7 +34,7 @@ use chrono_tz::Tz;
 use clap::Args;
 use oba_pocket_core::time::local_date;
 use oba_pocket_core::{Arrival, Index, StopFilter, TimeKind};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use oba_pocket_core::render::clock;
 
@@ -52,6 +63,135 @@ pub struct ParityArgs {
     /// hasn't passed.
     #[arg(long, default_value_t = 0, value_name = "ARRIVALS")]
     pub min_compared: usize,
+    /// Also save everything this check compares in DIR (the schedule's
+    /// index for the configured stops, the real-time feeds, the server's
+    /// answers and the time), for `--frozen`.
+    #[arg(long, value_name = "DIR", conflicts_with = "frozen")]
+    pub record: Option<PathBuf>,
+    /// Compare what `--record` saved in DIR, asking no server: the same
+    /// answer every time, until our own code changes it.
+    #[arg(long, value_name = "DIR")]
+    pub frozen: Option<PathBuf>,
+}
+
+/// A check's two sides as `--record` saved them, in a directory.
+#[derive(Debug, Clone)]
+pub struct Frozen {
+    dir: PathBuf,
+}
+
+/// `when.toml`: the moment a frozen check was recorded.
+#[derive(Debug, Serialize, Deserialize)]
+struct When {
+    /// Unix seconds: the "now" both sides were asked about.
+    now: i64,
+}
+
+impl Frozen {
+    /// The directory to record into, made if it isn't there, without what
+    /// an earlier recording left (a stop since dropped from the config).
+    pub fn create(dir: &Path) -> Result<Frozen> {
+        let frozen = Frozen { dir: dir.into() };
+        std::fs::create_dir_all(dir).with_context(|| format!("couldn't make {}", dir.display()))?;
+        for entry in std::fs::read_dir(dir)?.flatten() {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if name.ends_with(".json") || name.ends_with(".pb") {
+                std::fs::remove_file(entry.path())?;
+            }
+        }
+        Ok(frozen)
+    }
+
+    /// A directory `--record` filled.
+    pub fn open(dir: &Path) -> Frozen {
+        Frozen { dir: dir.into() }
+    }
+
+    /// The schedule's index for the configured stops (`export-index`'s format).
+    pub fn index_path(&self) -> PathBuf {
+        self.dir.join("schedule.obax")
+    }
+
+    /// The `n`th configured real-time feed, as downloaded.
+    pub fn feed_path(&self, n: usize) -> PathBuf {
+        self.dir.join(format!("realtime-{n}.pb"))
+    }
+
+    /// The server's answer for a stop. Stop IDs are the agency's to choose:
+    /// anything but letters, digits, `-` and `_` is written as `%XX`.
+    fn stop_path(&self, stop_id: &str) -> PathBuf {
+        self.dir.join(format!(
+            "stop-{}.json",
+            encode(stop_id).replace('.', "%2E").replace('~', "%7E")
+        ))
+    }
+
+    fn when_path(&self) -> PathBuf {
+        self.dir.join("when.toml")
+    }
+
+    /// Saves `body` as the `n`th real-time feed, and returns it to read
+    /// from there: what's compared is what's kept.
+    pub fn keep_feed(&self, n: usize, mut body: impl Read) -> Result<Box<dyn Read>> {
+        let path = self.feed_path(n);
+        let mut file = std::fs::File::create(&path)
+            .with_context(|| format!("couldn't write {}", path.display()))?;
+        std::io::copy(&mut body, &mut file)
+            .with_context(|| format!("saving {}", path.display()))?;
+        drop(file);
+        crate::fetch::open(&path.display().to_string(), &BTreeMap::new())
+    }
+
+    pub fn keep_now(&self, now: i64) -> Result<()> {
+        let text = toml::to_string(&When { now }).context("writing the time")?;
+        std::fs::write(self.when_path(), text)
+            .with_context(|| format!("couldn't write {}", self.when_path().display()))
+    }
+
+    /// The time the check was recorded at.
+    pub fn now(&self) -> Result<i64> {
+        let path = self.when_path();
+        let text = std::fs::read_to_string(&path).with_context(|| {
+            format!(
+                "couldn't read {}: record the check first, with --record",
+                path.display()
+            )
+        })?;
+        let when: When =
+            toml::from_str(&text).with_context(|| format!("reading {}", path.display()))?;
+        Ok(when.now)
+    }
+
+    fn keep_answer(&self, stop_id: &str, body: &[u8]) -> Result<()> {
+        let path = self.stop_path(stop_id);
+        std::fs::write(&path, body).with_context(|| format!("couldn't write {}", path.display()))
+    }
+
+    fn answer(&self, stop_id: &str) -> Result<Vec<ObaArrival>> {
+        let path = self.stop_path(stop_id);
+        let body = std::fs::read(&path).with_context(|| {
+            format!(
+                "couldn't read {}: the stops have changed since the check was recorded",
+                path.display()
+            )
+        })?;
+        let res: Response =
+            serde_json::from_slice(&body).with_context(|| format!("reading {}", path.display()))?;
+        Ok(res.arrivals())
+    }
+}
+
+/// Where the server's side of a check comes from.
+#[derive(Debug)]
+pub enum Answers<'a> {
+    /// The server, now; saved too, with `record`.
+    Live {
+        target: &'a Target,
+        record: Option<&'a Frozen>,
+    },
+    /// What the server said when the check was recorded.
+    Frozen(&'a Frozen),
 }
 
 const PUGET_SOUND: &str = "https://api.pugetsound.onebusaway.org";
@@ -98,6 +238,14 @@ struct Response {
     #[serde(default)]
     text: String,
     data: Option<Data>,
+}
+
+impl Response {
+    fn arrivals(self) -> Vec<ObaArrival> {
+        self.data
+            .map(|d| d.entry.arrivals_and_departures)
+            .unwrap_or_default()
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -300,12 +448,13 @@ fn patiently<T>(
 }
 
 /// OneBusAway's arrivals at a stop, or `None` if it has had too many
-/// requests for now.
+/// requests for now. Its answer is saved in `record`, if given.
 fn fetch_oba(
     target: &Target,
     stop_id: &str,
     now: i64,
     window: (u32, u32),
+    record: Option<&Frozen>,
 ) -> Result<Option<Vec<ObaArrival>>> {
     let path = format!(
         "{}/api/where/arrivals-and-departures-for-stop/{}_{}.json",
@@ -321,17 +470,21 @@ fn fetch_oba(
         window.1
     );
     // Name the endpoint, not the URL, in errors: the URL holds the key.
-    let res: Response = match crate::fetch::json(&url) {
-        Ok(res) => res,
+    let body = match crate::fetch::bytes(&url) {
+        Ok(body) => body,
         Err(e) if crate::fetch::is_status(&e, 429) => return Ok(None),
         Err(e) => return Err(e).with_context(|| format!("asking {path}")),
     };
+    let res: Response = serde_json::from_slice(&body)
+        .context("unexpected response")
+        .with_context(|| format!("asking {path}"))?;
     match res.code {
-        200 => Ok(Some(
-            res.data
-                .map(|d| d.entry.arrivals_and_departures)
-                .unwrap_or_default(),
-        )),
+        200 => {
+            if let Some(record) = record {
+                record.keep_answer(stop_id, &body)?;
+            }
+            Ok(Some(res.arrivals()))
+        }
         // Some servers say so in the body, with HTTP 200.
         429 => Ok(None),
         code => bail!("{path} answered {code}: {}", res.text),
@@ -345,7 +498,7 @@ fn trip(key: &Key) -> String {
 /// Compares every stop and prints a report. Fails as [`verdict`] says.
 pub fn run(
     args: &ParityArgs,
-    target: &Target,
+    answers: &Answers<'_>,
     index: &Index,
     filters: &[StopFilter],
     per_stop: &[Vec<Arrival<'_>>],
@@ -361,20 +514,25 @@ pub fn run(
     let mut waits = WAITS_WHEN_BUSY.into_iter();
     let mut out = String::new();
     for (i, ((stop, ours), filter)) in index.stops.iter().zip(per_stop).zip(filters).enumerate() {
-        if i > 0 {
-            std::thread::sleep(BETWEEN_STOPS);
+        let oba = match answers {
+            Answers::Frozen(frozen) => frozen.answer(&stop.id),
+            Answers::Live { target, record } => {
+                if i > 0 {
+                    std::thread::sleep(BETWEEN_STOPS);
+                }
+                patiently(
+                    || fetch_oba(target, &stop.id, now, window, *record),
+                    &mut waits,
+                    |pause| {
+                        eprintln!(
+                            "The server is busy (429); asking again in {} s …",
+                            pause.as_secs()
+                        );
+                        std::thread::sleep(pause);
+                    },
+                )
+            }
         }
-        let oba = patiently(
-            || fetch_oba(target, &stop.id, now, window),
-            &mut waits,
-            |pause| {
-                eprintln!(
-                    "The server is busy (429); asking again in {} s …",
-                    pause.as_secs()
-                );
-                std::thread::sleep(pause);
-            },
-        )
         .with_context(|| format!("stop {}", stop.id));
         let oba = match oba {
             Ok(oba) => oba,
@@ -480,7 +638,33 @@ mod tests {
             threshold_secs: 60,
             max_mismatch_percent,
             min_compared,
+            record: None,
+            frozen: None,
         }
+    }
+
+    #[test]
+    fn frozen_answers_are_filed_by_stop_whatever_its_id() {
+        let dir = tempfile::tempdir().unwrap();
+        let frozen = Frozen::create(dir.path()).unwrap();
+        // An ID an agency might choose mustn't name a file somewhere else.
+        let id = "../a b/1.2";
+        let path = frozen.stop_path(id);
+        assert_eq!(path.parent(), Some(dir.path()));
+        assert_eq!(
+            path.file_name().unwrap(),
+            "stop-%2E%2E%2Fa%20b%2F1%2E2.json"
+        );
+        frozen
+            .keep_answer(
+                id,
+                br#"{"code":200,"data":{"entry":{"arrivalsAndDepartures":[]}}}"#,
+            )
+            .unwrap();
+        assert!(frozen.answer(id).unwrap().is_empty());
+        assert!(frozen.answer("other").is_err());
+        frozen.keep_now(1_796_076_000).unwrap();
+        assert_eq!(frozen.now().unwrap(), 1_796_076_000);
     }
 
     #[test]
