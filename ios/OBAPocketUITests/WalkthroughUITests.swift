@@ -280,20 +280,46 @@ final class WalkthroughUITests: XCTestCase {
         // if it found anything, a second pass, once the screen is still,
         // fails on whatever is still there.
         var found = false
-        try app.performAccessibilityAudit { issue in
-            if !Self.isKnownFalsePositive(issue, in: places) {
-                found = true
-                print("AUDIT (first pass) \(describe(issue))")
+        try Self.patiently(screen) {
+            found = false
+            try app.performAccessibilityAudit { issue in
+                if !Self.isKnownFalsePositive(issue, in: places) {
+                    found = true
+                    print("AUDIT (first pass) \(describe(issue))")
+                }
+                return true
             }
-            return true
         }
         guard found else { return }
         sleep(3)
-        try app.performAccessibilityAudit { issue in
-            let known = Self.isKnownFalsePositive(issue, in: places)
-            if !known { print("AUDIT \(describe(issue))") }
-            return known
+        try Self.patiently(screen) {
+            try app.performAccessibilityAudit { issue in
+                let known = Self.isKnownFalsePositive(issue, in: places)
+                if !known { print("AUDIT \(describe(issue))") }
+                return known
+            }
         }
+    }
+
+    /// Runs `audit`, and again (twice at most) if it gives up with "Audit
+    /// failed to complete in time". On CI's simulators that happens every
+    /// few runs, on any screen, in changes that touch no screen: the audit
+    /// ran out of time, and found nothing. Whatever an audit does find
+    /// still fails the test the first time.
+    private static func patiently(_ screen: String, _ audit: () throws -> Void) throws {
+        for attempt in 1... {
+            do {
+                return try audit()
+            } catch let error as NSError where isAuditTimeout(error) && attempt < 3 {
+                print("AUDIT \(screen): didn't complete in time (attempt \(attempt)); trying again")
+                sleep(5)
+            }
+        }
+    }
+
+    /// XCTest's "Audit failed to complete in time".
+    static func isAuditTimeout(_ error: NSError) -> Bool {
+        error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56
     }
 
     /// Where things are on the screen being audited.
