@@ -8,7 +8,7 @@
 use alloc::vec::Vec;
 use core::ops::RangeInclusive;
 
-use chrono::{Datelike, Duration, NaiveDate};
+use chrono::{Datelike, NaiveDate};
 
 use crate::index::{Frequency, Index, Service, StopTime};
 use crate::realtime::{
@@ -245,14 +245,20 @@ pub fn arrivals<'a>(index: &'a Index, rt: &'a Realtime, query: &Query<'_>) -> Ve
     let consider_from = show_from - BEFORE_PADDING_SECS;
     let consider_to = show_to + AFTER_PADDING_SECS;
 
-    // 1. Scheduled candidates on every service date that could reach `now`:
-    //    today, tomorrow (for early trips), and as many days back as the
-    //    longest GTFS time (e.g. 25:30:00 reaches into the next day).
-    let today = local_date(now, index.timezone);
-    let days_back = i64::from(index.max_secs() / 86_400);
+    // 1. Scheduled candidates on every service date whose schedule can reach
+    //    `consider_from..=consider_to`: `consider_from` can fall in the
+    //    previous day even when every trip ends before 24:00:00, and wider
+    //    query windows or DST shifts can span further either side of `now`.
+    let first_date = local_date(
+        consider_from.saturating_sub(i64::from(index.max_secs())),
+        index.timezone,
+    );
+    let last_date = local_date(consider_to, index.timezone)
+        .succ_opt()
+        .unwrap_or(NaiveDate::MAX);
     let mut candidates: Vec<Arrival<'a>> = Vec::new();
-    for offset in -days_back..=1 {
-        let date = today + Duration::days(offset);
+    let mut date = first_date;
+    while date <= last_date {
         let day_start = service_day_start(date, index.timezone);
         for st in index.stop_times_for(stop) {
             let trip = &index.trips[st.trip as usize];
@@ -277,6 +283,10 @@ pub fn arrivals<'a>(index: &'a Index, rt: &'a Realtime, query: &Query<'_>) -> Ve
                 }
             }
         }
+        let Some(next) = date.succ_opt() else {
+            break;
+        };
+        date = next;
     }
 
     // 2. Attach real-time data. Like OneBusAway, a bus that already left
@@ -940,6 +950,70 @@ mod tests {
         assert_eq!(a[0].scheduled_arrival, MON + 25 * H + 5 * M);
         // Monday 00:55 → Sunday has no WK service, so nothing.
         assert!(at(&ix, &r, MON + 55 * M).is_empty());
+    }
+
+    #[test]
+    fn pre_midnight_trips_remain_visible_after_midnight() {
+        let mut g = feed();
+        g.0.insert(
+            "stop_times.txt",
+            b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
+T1,23:55:00,23:55:00,S1,1\n\
+T1,23:58:00,23:58:00,S2,2\n\
+T2,00:05:00,00:05:00,S1,1\n\
+T3,23:59:00,23:59:00,S1,1\n",
+        );
+        let ix = build_index(&mut g, &[stop("S1", &[])]).unwrap();
+        assert!(ix.max_secs() < 86_400);
+
+        // At 00:02 Tuesday, Monday's 23:59 trip is 3 minutes ago (inside the
+        // default 5-minute before window).
+        let empty = Realtime::default();
+        let a = at(&ix, &empty, MON + 24 * H + 2 * M);
+        assert_eq!(ids(&a), vec!["T3", "T2"]);
+        assert_eq!(a[0].service_date, d(2026, 11, 30).unwrap());
+
+        // At 00:05 Tuesday, Monday's 23:55 trip (inside BEFORE_PADDING_SECS)
+        // running 10 minutes late reaches 00:05 Tuesday and must still appear.
+        let mut u = tu("T1", vec![stu(1, Some(10 * 60), None)]);
+        u.timestamp = Some(MON + 24 * H);
+        let r = rt(vec![u]);
+        let a = at(&ix, &r, MON + 24 * H + 5 * M);
+        assert_eq!(ids(&a), vec!["T1", "T2"]);
+        let t1 = find(&a, "T1");
+        assert_eq!(t1.service_date, d(2026, 11, 30).unwrap());
+        assert_eq!(t1.predicted_departure, Some(MON + 24 * H + 5 * M));
+
+        // Queries wider than one day reach both earlier and later service days.
+        let past = arrivals(
+            &ix,
+            &empty,
+            &Query {
+                minutes_before: 1460,
+                minutes_after: 0,
+                ..Query::new("S1", MON + 48 * H + 10 * M)
+            },
+        );
+        assert!(
+            past.iter()
+                .any(|a| a.trip_id == "T3" && a.service_date == d(2026, 11, 30).unwrap()),
+            "expected Monday's 23:59 trip from 2 days back in {past:?}"
+        );
+        let future = arrivals(
+            &ix,
+            &empty,
+            &Query {
+                minutes_before: 0,
+                minutes_after: 1500,
+                ..Query::new("S1", MON + 47 * H + 50 * M)
+            },
+        );
+        assert!(
+            future
+                .iter()
+                .any(|a| a.trip_id == "T2" && a.service_date == d(2026, 12, 3).unwrap()),
+            "expected Thursday's 00:05 trip from 2 days ahead in {future:?}"
+        );
     }
 
     #[test]
