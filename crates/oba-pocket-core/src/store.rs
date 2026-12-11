@@ -382,9 +382,10 @@ impl<S: ByteSource> Reader<S> {
         }
         // Lookups binary-search these tables; out of order, they would give
         // wrong answers or panic on a reversed slice.
-        let sorted = trips
-            .windows(2)
-            .all(|w| strings.get(w[0].id) < strings.get(w[1].id))
+        let sorted = routes.windows(2).all(|w| w[0].id < w[1].id)
+            && trips
+                .windows(2)
+                .all(|w| strings.get(w[0].id) < strings.get(w[1].id))
             && stop_times.windows(2).all(|w| w[0].stop <= w[1].stop)
             && frequencies.windows(2).all(|w| w[0].trip <= w[1].trip);
         if !sorted {
@@ -907,5 +908,27 @@ mod tests {
         };
         assert!(install_and_load(&mut store, &bytes).is_err());
         assert_eq!(store.live.as_deref(), Some(&bytes[..]));
+    }
+
+    #[test]
+    fn rejects_out_of_order_or_duplicate_routes_even_with_a_valid_checksum() {
+        let mut ix = index();
+        assert!(ix.routes.len() >= 2);
+        let n = ix.routes.len();
+        ix.routes.reverse();
+        for t in &mut ix.trips {
+            t.route = (n - 1 - usize::from(t.route)) as u16;
+        }
+        assert_eq!(
+            Index::from_bytes(&ix.to_bytes(HEADER)).unwrap_err(),
+            Error::InvalidIndex("table order")
+        );
+
+        let mut ix = index();
+        ix.routes[1].id = ix.routes[0].id.clone();
+        assert_eq!(
+            Index::from_bytes(&ix.to_bytes(HEADER)).unwrap_err(),
+            Error::InvalidIndex("table order")
+        );
     }
 }
