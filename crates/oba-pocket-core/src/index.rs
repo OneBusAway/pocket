@@ -1139,35 +1139,36 @@ fn finish_trip(
     };
     // Only untimed stops between two timed ones can be interpolated; ones
     // outside that range are dropped, so they mustn't trigger the extra
-    // passes that read stop coordinates.
+    // passes that read stop coordinates or break distance interpolation.
     let first_timed = rows.iter().position(|r| times(r).is_some());
     let last_timed = rows.iter().rposition(|r| times(r).is_some());
-    let has_untimed = match (first_timed, last_timed) {
-        (Some(f), Some(l)) => rows[f..=l].iter().any(|r| times(r).is_none()),
-        _ => false,
+    let timed_rows = match (first_timed, last_timed) {
+        (Some(f), Some(l)) => &rows[f..=l],
+        _ => &[],
     };
+    let has_untimed = timed_rows.iter().any(|r| times(r).is_none());
     let dists = if has_untimed {
-        distances(rows, coords)
+        distances(timed_rows, coords)
     } else {
         None
     };
     let needs_coords = has_untimed && dists.is_none() && coords.is_none();
 
-    let mut stops: Vec<ScheduledStop> = Vec::with_capacity(rows.len());
-    for (k, r) in rows.iter().enumerate() {
+    let mut stops: Vec<ScheduledStop> = Vec::with_capacity(timed_rows.len());
+    for (k, r) in timed_rows.iter().enumerate() {
         let (arr, dep) = match (times(r), &dists) {
             (Some(t), _) => t,
             (None, Some(d)) => {
-                let prev = rows[..k].iter().rposition(|r| times(r).is_some());
-                let next = rows[k + 1..]
+                let prev = timed_rows[..k].iter().rposition(|r| times(r).is_some());
+                let next = timed_rows[k + 1..]
                     .iter()
                     .position(|r| times(r).is_some())
                     .map(|n| k + 1 + n);
                 let (Some(p), Some(n)) = (prev, next) else {
                     continue;
                 };
-                let from = f64::from(times(&rows[p]).expect("timed").1);
-                let to = f64::from(times(&rows[n]).expect("timed").0);
+                let from = f64::from(times(&timed_rows[p]).expect("timed").1);
+                let to = f64::from(times(&timed_rows[n]).expect("timed").0);
                 let span = d[n] - d[p];
                 let frac = if span > 0.0 {
                     (d[k] - d[p]) / span
@@ -1631,6 +1632,51 @@ T1,07:55:00,08:00:00,S3,1,0\nT1,,,S1,2,500\nT1,08:10:00,08:12:00,S2,3,1000\n",
         );
         let ix = build_index(&mut g, &[stop("S1", &[])]).unwrap();
         assert_eq!(visit(&ix, "T1").departure_secs, 8 * 3600 + 300);
+    }
+
+    #[test]
+    fn outer_untimed_stops_do_not_block_interior_interpolation() {
+        // Outer untimed stops (before the first timed stop or after the last)
+        // are dropped, so missing shape distances or coordinates on them must
+        // not break interpolation of untimed stops in between.
+        let mut g = feed();
+        g.0.insert(
+            "stops.txt",
+            b"stop_id,stop_name,stop_lat,stop_lon\n\
+S1,One,47.610,-122.33\nS2,Two,47.639,-122.33\nS3,Three,47.600,-122.33\nS4,Outer,,\n",
+        );
+        g.0.insert(
+            "stop_times.txt",
+            b"trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\n\
+T1,,,S4,1,\nT1,08:00:00,08:00:00,S3,2,0\nT1,,,S1,3,600\nT1,08:20:00,08:20:00,S2,4,1200\nT1,,,S4,5,\n",
+        );
+        let ix = build_index(&mut g, &[stop("S1", &[])]).unwrap();
+        assert_eq!(visit(&ix, "T1").departure_secs, 8 * 3600 + 600);
+
+        // Even when coordinates exist for the outer stop, shape_dist_traveled
+        // on the timed range still takes precedence over straight-line distance.
+        g.0.insert(
+            "stops.txt",
+            b"stop_id,stop_name,stop_lat,stop_lon\n\
+S1,One,47.610,-122.33\nS2,Two,47.639,-122.33\nS3,Three,47.600,-122.33\nS4,Outer,47.650,-122.33\n",
+        );
+        let ix = build_index(&mut g, &[stop("S1", &[])]).unwrap();
+        assert_eq!(visit(&ix, "T1").departure_secs, 8 * 3600 + 600);
+
+        // Without shape_dist_traveled, an outer untimed stop lacking
+        // coordinates does not stop coordinate interpolation in between.
+        g.0.insert(
+            "stops.txt",
+            b"stop_id,stop_name,stop_lat,stop_lon\n\
+S1,One,47.610,-122.33\nS2,Two,47.639,-122.33\nS3,Three,47.600,-122.33\nS4,Outer,,\n",
+        );
+        g.0.insert(
+            "stop_times.txt",
+            b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
+T1,,,S4,1\nT1,08:00:00,08:00:00,S3,2\nT1,,,S1,3\nT1,08:20:00,08:20:00,S2,4\nT1,,,S4,5\n",
+        );
+        let ix = build_index(&mut g, &[stop("S1", &[])]).unwrap();
+        assert_eq!(visit(&ix, "T1").departure_secs, 8 * 3600 + 307);
     }
 
     #[test]
