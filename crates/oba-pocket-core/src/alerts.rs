@@ -329,8 +329,6 @@ fn decode_selector(buf: &[u8]) -> Result<Selector, Error> {
             _ => r.skip(wire)?,
         }
     }
-    s.route_id = s.route_id.or(trip_route);
-    s.direction_id = s.direction_id.or(trip_direction);
     // Feeds written by protobuf libraries without field presence send ""
     // for "not set".
     for id in [
@@ -338,11 +336,14 @@ fn decode_selector(buf: &[u8]) -> Result<Selector, Error> {
         &mut s.route_id,
         &mut s.trip_id,
         &mut s.stop_id,
+        &mut trip_route,
     ] {
         if id.as_ref().is_some_and(String::is_empty) {
             *id = None;
         }
     }
+    s.route_id = s.route_id.or(trip_route);
+    s.direction_id = s.direction_id.or(trip_direction);
     Ok(s)
 }
 
@@ -520,6 +521,59 @@ mod tests {
                 route_id: Some("R1".into()),
                 ..Default::default()
             }]
+        );
+    }
+
+    #[test]
+    fn empty_selector_route_id_falls_back_to_trip_route_id() {
+        let alerts = decode(vec![pb::alert_entity(
+            "a",
+            selectors(vec![
+                EntitySelector {
+                    route_id: Some(String::new()),
+                    trip: Some(pb::TripDescriptor {
+                        route_id: Some("R2".into()),
+                        direction_id: Some(0),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                },
+                EntitySelector {
+                    route_id: Some("R1".into()),
+                    trip: Some(pb::TripDescriptor {
+                        route_id: Some("R2".into()),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                },
+                EntitySelector {
+                    route_id: Some(String::new()),
+                    trip: Some(pb::TripDescriptor {
+                        route_id: Some(String::new()),
+                        direction_id: Some(1),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                },
+            ]),
+        )]);
+        assert_eq!(
+            alerts[0].informed,
+            vec![
+                Selector {
+                    route_id: Some("R2".into()),
+                    direction_id: Some(0),
+                    ..Default::default()
+                },
+                Selector {
+                    route_id: Some("R1".into()),
+                    ..Default::default()
+                },
+                Selector {
+                    direction_id: Some(1),
+                    ..Default::default()
+                },
+            ]
         );
     }
 
