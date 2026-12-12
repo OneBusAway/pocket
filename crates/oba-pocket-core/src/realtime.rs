@@ -323,40 +323,46 @@ impl Realtime {
         mut prev: Option<&mut Realtime>,
     ) -> Result<(), Error> {
         let mut r = Pb::new(buf);
+        let mut deleted = false;
+        let (mut tu_body, mut vp_body) = (None, None);
         while let Some((field, wire)) = r.key()? {
             match (field, wire) {
-                (3, LEN) => {
-                    let body = r.bytes()?;
-                    if wanted(&peek_trip(body)?) {
-                        let mut tu = decode_trip_update(body)?;
-                        tu.timestamp = tu.timestamp.or(header_ts);
-                        let keep = refine(&mut tu);
-                        if let Some(prev) = prev.as_deref_mut() {
-                            let key = tu.instance();
-                            prev.trip_updates.retain(|p| p.instance() != key);
-                        }
-                        if keep {
-                            self.trip_updates.push(tu);
-                        }
-                    }
-                }
-                (4, LEN) => {
-                    let body = r.bytes()?;
-                    let trip = TripRef {
-                        vehicle: true,
-                        ..peek_trip(body)?
-                    };
-                    if wanted(&trip) {
-                        let mut vp = decode_vehicle(body)?;
-                        vp.timestamp = vp.timestamp.or(header_ts);
-                        if let Some(prev) = prev.as_deref_mut() {
-                            let key = vp.instance();
-                            prev.vehicles.retain(|p| p.instance() != key);
-                        }
-                        self.vehicles.push(vp);
-                    }
-                }
+                (2, VARINT) => deleted = r.varint()? != 0,
+                (3, LEN) => tu_body = Some(r.bytes()?),
+                (4, LEN) => vp_body = Some(r.bytes()?),
                 _ => r.skip(wire)?,
+            }
+        }
+        if deleted {
+            return Ok(());
+        }
+        if let Some(body) = tu_body
+            && wanted(&peek_trip(body)?)
+        {
+            let mut tu = decode_trip_update(body)?;
+            tu.timestamp = tu.timestamp.or(header_ts);
+            let keep = refine(&mut tu);
+            if let Some(prev) = prev.as_deref_mut() {
+                let key = tu.instance();
+                prev.trip_updates.retain(|p| p.instance() != key);
+            }
+            if keep {
+                self.trip_updates.push(tu);
+            }
+        }
+        if let Some(body) = vp_body {
+            let trip = TripRef {
+                vehicle: true,
+                ..peek_trip(body)?
+            };
+            if wanted(&trip) {
+                let mut vp = decode_vehicle(body)?;
+                vp.timestamp = vp.timestamp.or(header_ts);
+                if let Some(prev) = prev {
+                    let key = vp.instance();
+                    prev.vehicles.retain(|p| p.instance() != key);
+                }
+                self.vehicles.push(vp);
             }
         }
         Ok(())
@@ -978,6 +984,74 @@ mod tests {
         let r = decode(&buf);
         assert_eq!(r.trip_updates.len(), 1);
         assert_eq!(r.trip_updates[0].trip_id, "T2");
+    }
+
+    #[test]
+    fn skips_deleted_entities() {
+        let mut deleted_tu = rt::trip_update_entity(
+            "gone-tu",
+            rt::TripUpdate {
+                trip: Some(rt::trip("T1", None)),
+                ..Default::default()
+            },
+        );
+        deleted_tu.is_deleted = Some(true);
+
+        let mut deleted_vp = rt::vehicle_entity(
+            "gone-vp",
+            rt::VehiclePosition {
+                trip: Some(rt::trip("T1", None)),
+                ..Default::default()
+            },
+        );
+        deleted_vp.is_deleted = Some(true);
+
+        let mut active_tu = rt::trip_update_entity(
+            "keep-tu",
+            rt::TripUpdate {
+                trip: Some(rt::trip("T2", None)),
+                ..Default::default()
+            },
+        );
+        active_tu.is_deleted = Some(false);
+
+        let mut active_vp = rt::vehicle_entity(
+            "keep-vp",
+            rt::VehiclePosition {
+                trip: Some(rt::trip("T2", None)),
+                ..Default::default()
+            },
+        );
+        active_vp.is_deleted = Some(false);
+
+        let buf = rt::encode(100, vec![deleted_tu, deleted_vp, active_tu, active_vp]);
+        let r = decode(&buf);
+        assert_eq!(r.trip_updates.len(), 1);
+        assert_eq!(r.trip_updates[0].trip_id, "T2");
+        assert_eq!(r.vehicles.len(), 1);
+        assert_eq!(r.vehicles[0].trip_id, "T2");
+
+        // Protobuf fields may arrive out of tag order: field 3 (trip_update)
+        // before field 2 (is_deleted = true) must still be skipped, and must
+        // not drop `prev` records in `decode_feed_superseding`.
+        let raw_tu = prost::Message::encode_to_vec(&rt::TripUpdate {
+            trip: Some(rt::trip("T2", None)),
+            ..Default::default()
+        });
+        let mut out_of_order_entity = Vec::new();
+        prost::encoding::bytes::encode(3, &raw_tu, &mut out_of_order_entity);
+        prost::encoding::bool::encode(2, &true, &mut out_of_order_entity);
+        let mut feed_bytes = Vec::new();
+        prost::encoding::bytes::encode(2, &out_of_order_entity, &mut feed_bytes);
+
+        let mut prev = decode(&buf);
+        let mut fresh = Realtime::default();
+        fresh
+            .decode_feed_superseding(&feed_bytes[..], |_| true, |_| true, &mut prev)
+            .unwrap();
+        assert!(fresh.trip_updates.is_empty());
+        assert_eq!(prev.trip_updates.len(), 1);
+        assert_eq!(prev.trip_updates[0].trip_id, "T2");
     }
 
     #[test]
