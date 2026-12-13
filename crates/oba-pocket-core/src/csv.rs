@@ -126,7 +126,7 @@ impl<S: ByteSource> CsvReader<S> {
         let (mut nout, mut nends) = (0, 0);
         self.ends.resize(self.ends.capacity().max(16), 0);
         loop {
-            if self.pos == self.len && !self.eof {
+            while self.pos == self.len && !self.eof {
                 self.fill()?;
             }
             let (res, nin, o, e) = self.rdr.read_record(
@@ -166,10 +166,18 @@ impl<S: ByteSource> CsvReader<S> {
             self.eof = true;
         } else if !self.started {
             self.started = true;
-            // Strip a UTF-8 byte order mark. It always arrives in the first read
-            // unless the source hands out fewer than three bytes at a time.
-            if self.input[..self.len].starts_with(b"\xEF\xBB\xBF") {
-                self.pos = 3;
+            const BOM: &[u8] = b"\xEF\xBB\xBF";
+            // Resolve a possible BOM before passing any bytes to the CSV parser.
+            while self.len < BOM.len() && BOM.starts_with(&self.input[..self.len]) {
+                let read = self.src.read(&mut self.input[self.len..])?;
+                if read == 0 {
+                    self.eof = true;
+                    break;
+                }
+                self.len += read;
+            }
+            if self.input[..self.len].starts_with(BOM) {
+                self.pos = BOM.len();
             }
         }
         Ok(())
@@ -211,6 +219,41 @@ mod tests {
         let r = CsvReader::new(&b"\xEF\xBB\xBFid,name\r\n\r\n1,A\r\n2,B"[..], "t").unwrap();
         assert_eq!(r.column("id"), Some(0));
         assert_eq!(rows(r), vec![vec!["1", "A"], vec!["2", "B"]]);
+    }
+
+    #[test]
+    fn strips_bom_split_across_reads_before_a_quoted_header() {
+        let data = b"\xEF\xBB\xBF\"id\",name\n1,A\n";
+        let r = CsvReader::new(Trickle(data), "t").unwrap();
+        assert_eq!(r.column("id"), Some(0));
+        assert_eq!(rows(r), vec![vec!["1", "A"]]);
+    }
+
+    #[test]
+    fn handles_bom_delivered_as_exact_first_chunk_and_bom_only_input() {
+        struct Chunked<'a>(&'a [&'a [u8]]);
+        impl ByteSource for Chunked<'_> {
+            fn read(&mut self, buf: &mut [u8]) -> Result<usize, Error> {
+                let Some((head, tail)) = self.0.split_first() else {
+                    return Ok(0);
+                };
+                self.0 = tail;
+                let n = head.len().min(buf.len());
+                buf[..n].copy_from_slice(&head[..n]);
+                Ok(n)
+            }
+        }
+
+        let r = CsvReader::new(Chunked(&[b"\xEF\xBB\xBF", b"id,name\n1,A\n"]), "t").unwrap();
+        assert_eq!(r.column("id"), Some(0));
+        assert_eq!(rows(r), vec![vec!["1", "A"]]);
+
+        let empty = CsvReader::new(Trickle(b"\xEF\xBB\xBF"), "t").unwrap();
+        assert_eq!(empty.column("id"), None);
+        assert!(rows(empty).is_empty());
+
+        let err = CsvReader::new(Trickle(b"\xEF\xBB"), "t").unwrap_err();
+        assert_eq!(err, Error::InvalidUtf8 { file: "t", line: 1 });
     }
 
     #[test]
