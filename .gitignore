@@ -26,3 +26,12 @@ xcuserdata/
 
 # Python's cache, from running or importing scripts/.
 __pycache__/
+
+# macOS's folder metadata.
+.DS_Store
+
+# Editor and IDE state (Android Studio and IntelliJ, VS Code, vim).
+.idea/
+*.iml
+.vscode/
+*.swp
