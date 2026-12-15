@@ -289,7 +289,7 @@ pub fn arrivals<'a>(index: &'a Index, rt: &'a Realtime, query: &Query<'_>) -> Ve
         }) {
             a.stops_away = vp
                 .current_stop_sequence
-                .and_then(|seq| a.stop_sequence.checked_sub(seq));
+                .and_then(|seq| stops_between(index, a.trip_id, seq, a.stop_sequence));
             a.vehicle_id = vp.vehicle_id.as_deref();
         }
         if let Some(tu) = find_rt(&rt.trip_updates, &candidates, i, now, |t| {
@@ -411,6 +411,23 @@ fn wanted(trip: &TripRef<'_>, index: &Index) -> bool {
     };
     index.trip_index(trip_id).is_some()
         || (!trip.vehicle && trip.relationship.is_extra() && trip.route_id.is_some_and(ours))
+}
+
+/// How many of the trip's stops lie after the vehicle's `current` stop
+/// sequence, up to and including `target`. `None` once it is past `target`.
+/// Sequences only need to increase, so counting is the only safe way: feeds
+/// number stops 10, 20, 30 as often as 1, 2, 3.
+fn stops_between(index: &Index, trip_id: &str, current: u32, target: u32) -> Option<u32> {
+    if current > target {
+        return None;
+    }
+    let trip = index.trip_index(trip_id)?;
+    let count = index
+        .trip_stops(trip)
+        .skip_while(|s| s.stop_sequence <= current)
+        .take_while(|s| s.stop_sequence <= target)
+        .count();
+    u32::try_from(count).ok()
 }
 
 /// True if `tu` is too old at `now` to predict from.
@@ -1501,6 +1518,34 @@ mod tests {
         assert_eq!(t3.stops_away, Some(1));
         assert_eq!(t3.vehicle_id, Some("4326"));
         assert_eq!(find(&a, "T1").stops_away, None);
+    }
+
+    #[test]
+    fn stops_away_counts_stops_not_sequence_numbers() {
+        // The feed numbers T3's stops 10, 20, 30; the bus is at the first.
+        let mut g = feed();
+        g.0.insert(
+            "stop_times.txt",
+            b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
+T3,08:00:00,08:00:00,S3,10\n\
+T3,08:14:00,08:15:00,S1,20\n\
+T3,08:30:00,08:30:00,S2,30\n",
+        );
+        let ix = build_index(&mut g, &[stop("S1", &[])]).unwrap();
+        let r = Realtime {
+            trip_updates: vec![],
+            vehicles: vec![VehiclePosition {
+                trip_id: "T3".into(),
+                start_date: d(2026, 11, 30),
+                start_time: None,
+                vehicle_id: None,
+                current_stop_sequence: Some(10),
+                stop_id: None,
+                timestamp: Some(MON + 8 * H),
+            }],
+        };
+        let a = at(&ix, &r, MON + 8 * H);
+        assert_eq!(find(&a, "T3").stops_away, Some(1));
     }
 
     fn seqs(tu: &TripUpdate) -> Vec<Option<u32>> {
