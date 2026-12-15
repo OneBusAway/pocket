@@ -109,10 +109,16 @@ impl<S: ByteSource> CsvReader<S> {
             rec.ends.clear();
             rec.ends.extend_from_slice(&self.ends);
             let bytes = &self.out[..self.ends.last().copied().unwrap_or(0)];
-            let text = core::str::from_utf8(bytes).map_err(|_| Error::InvalidUtf8 {
+            let bad_utf8 = Error::InvalidUtf8 {
                 file: self.file,
                 line: self.line,
-            })?;
+            };
+            let text = core::str::from_utf8(bytes).map_err(|_| bad_utf8.clone())?;
+            // The whole row can be valid while a comma splits a character
+            // in two, and slicing a field there would panic.
+            if !self.ends.iter().all(|&end| text.is_char_boundary(end)) {
+                return Err(bad_utf8);
+            }
             rec.data.clear();
             rec.data.push_str(text);
             return Ok(true);
@@ -252,6 +258,20 @@ mod tests {
             Error::MissingColumn {
                 file: "stops.txt",
                 column: "stop_id"
+            }
+        );
+    }
+
+    #[test]
+    fn rejects_a_character_split_across_fields() {
+        // C3 A9 is "é", but the comma between the bytes cuts it in two.
+        let mut r = CsvReader::new(&b"a,b\n\xC3,\xA9\n"[..], "stops.txt").unwrap();
+        let mut rec = Record::default();
+        assert_eq!(
+            r.next_record(&mut rec).unwrap_err(),
+            Error::InvalidUtf8 {
+                file: "stops.txt",
+                line: 2
             }
         );
     }
