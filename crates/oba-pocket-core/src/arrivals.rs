@@ -416,7 +416,7 @@ fn wanted(trip: &TripRef<'_>, index: &Index) -> bool {
 /// True if `tu` is too old at `now` to predict from.
 fn is_stale(tu: &TripUpdate, now: i64) -> bool {
     tu.timestamp
-        .is_some_and(|ts| now - ts > STALE_PREDICTION_SECS)
+        .is_some_and(|ts| now.saturating_sub(ts) > STALE_PREDICTION_SECS)
 }
 
 /// Drops stop time updates that can't affect any of our stops' arrivals:
@@ -747,10 +747,10 @@ fn apply_trip_update<'a>(index: &Index, a: &mut Arrival<'a>, tu: &'a TripUpdate,
                 let arr = event_delay(u.arrival, Some(a.scheduled_arrival));
                 let dep = event_delay(u.departure, Some(a.scheduled_departure));
                 if let Some(arr) = arr.or(dep) {
-                    a.predicted_arrival = Some(a.scheduled_arrival + arr);
+                    a.predicted_arrival = Some(a.scheduled_arrival.saturating_add(arr));
                 }
                 if let Some(dep) = dep.or(arr) {
-                    a.predicted_departure = Some(a.scheduled_departure + dep);
+                    a.predicted_departure = Some(a.scheduled_departure.saturating_add(dep));
                 }
             }
         }
@@ -780,8 +780,8 @@ fn apply_trip_update<'a>(index: &Index, a: &mut Arrival<'a>, tu: &'a TripUpdate,
             .or_else(|| r.later.and_then(|i| delay_of(&updates[i]))),
     };
     if let Some(delay) = delay {
-        a.predicted_arrival = Some(a.scheduled_arrival + delay);
-        a.predicted_departure = Some(a.scheduled_departure + delay);
+        a.predicted_arrival = Some(a.scheduled_arrival.saturating_add(delay));
+        a.predicted_departure = Some(a.scheduled_departure.saturating_add(delay));
     }
 }
 
@@ -810,7 +810,7 @@ fn event_delay(ev: Option<StopTimeEvent>, scheduled: Option<i64>) -> Option<i64>
     let ev = ev?;
     ev.time
         .zip(scheduled)
-        .map(|(t, s)| t - s)
+        .map(|(t, s)| t.saturating_sub(s))
         .or(ev.delay.map(i64::from))
 }
 
@@ -1442,6 +1442,23 @@ mod tests {
         let r = rt(vec![u]);
         let a = at(&ix, &r, MON + 8 * H);
         assert!(!find(&a, "T1").is_predicted());
+    }
+
+    #[test]
+    fn absurd_feed_times_do_not_overflow() {
+        let ix = index();
+        // A timestamp from the dawn of time is stale, not an overflow.
+        let mut old = tu("T1", vec![stu(2, Some(120), None)]);
+        old.timestamp = Some(i64::MIN);
+        let r = rt(vec![old]);
+        let a = at(&ix, &r, MON + 8 * H);
+        assert!(!find(&a, "T1").is_predicted());
+
+        // An event time that far off puts the bus outside the window.
+        let wild = tu("T1", vec![stu(2, None, Some(i64::MIN))]);
+        let r = rt(vec![wild]);
+        let a = at(&ix, &r, MON + 8 * H);
+        assert!(a.iter().all(|a| a.trip_id != "T1"));
     }
 
     #[test]
