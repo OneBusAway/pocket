@@ -1273,8 +1273,9 @@ fn read_routes<G: GtfsSource>(
         });
     }
     out.into_iter()
-        .collect::<Option<Vec<_>>>()
-        .ok_or(invalid("trips.txt", 0, "route_id"))
+        .zip(wanted)
+        .map(|(route, &id)| route.ok_or_else(|| Error::UnknownRoute(String::from(strings.get(id)))))
+        .collect()
 }
 
 /// Services for `wanted` (sorted interned IDs), in the same order. A service
@@ -1777,11 +1778,7 @@ T2,11:00:00,12:00:00,600,0\n",
         g.0.insert("routes.txt", b"route_id,route_short_name\nR1,1\n");
         assert_eq!(
             build_index(&mut g, &[stop("S1", &[])]).unwrap_err(),
-            Error::InvalidField {
-                file: "trips.txt",
-                line: 0,
-                column: "route_id"
-            }
+            Error::UnknownRoute("R2".into())
         );
     }
 
