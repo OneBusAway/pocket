@@ -25,6 +25,8 @@ pub enum Error {
     },
     /// A configured stop ID does not exist in `stops.txt`.
     UnknownStop(String),
+    /// A trip refers to a route that is not in `routes.txt`.
+    UnknownRoute(String),
     /// `agency.txt` names a timezone we don't know.
     UnknownTimezone(String),
     /// A GTFS-RT payload is not valid protobuf.
@@ -50,6 +52,7 @@ impl fmt::Display for Error {
                 write!(f, "{file} line {line}: invalid {column}")
             }
             Error::UnknownStop(id) => write!(f, "stop {id} is not in stops.txt"),
+            Error::UnknownRoute(id) => write!(f, "route {id} is not in routes.txt"),
             Error::UnknownTimezone(tz) => write!(f, "unknown agency timezone {tz}"),
             Error::Protobuf(msg) => write!(f, "invalid GTFS-RT protobuf: {msg}"),
             Error::TooLarge(what) => write!(f, "too many {what} for the index"),
