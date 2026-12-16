@@ -49,7 +49,10 @@ pub struct CsvReader<S> {
     len: usize,
     eof: bool,
     started: bool,
+    /// Line the latest record started on.
     line: u64,
+    /// Newlines read so far, including those inside quoted fields.
+    newlines: u64,
     out: Vec<u8>,
     ends: Vec<usize>,
 }
@@ -68,6 +71,7 @@ impl<S: ByteSource> CsvReader<S> {
             eof: false,
             started: false,
             line: 0,
+            newlines: 0,
             out: alloc::vec![0; 256],
             ends: alloc::vec![0; 16],
         };
@@ -91,7 +95,8 @@ impl<S: ByteSource> CsvReader<S> {
         })
     }
 
-    /// Line number of the most recently read record (header is line 1).
+    /// Line of the file the most recently read record starts on (the header
+    /// is line 1). A quoted field with a line break in it spans several lines.
     pub fn line(&self) -> u64 {
         self.line
     }
@@ -124,6 +129,7 @@ impl<S: ByteSource> CsvReader<S> {
     fn read_raw(&mut self) -> Result<bool, Error> {
         use csv_core::ReadRecordResult as R;
         let (mut nout, mut nends) = (0, 0);
+        let start = self.newlines + 1;
         self.ends.resize(self.ends.capacity().max(16), 0);
         loop {
             if self.pos == self.len && !self.eof {
@@ -134,6 +140,10 @@ impl<S: ByteSource> CsvReader<S> {
                 &mut self.out[nout..],
                 &mut self.ends[nends..],
             );
+            self.newlines += self.input[self.pos..self.pos + nin]
+                .iter()
+                .filter(|&&b| b == b'\n')
+                .count() as u64;
             self.pos += nin;
             // csv-core reports field ends relative to the whole record, not to
             // this call's output slice, so no adjustment is needed.
@@ -150,7 +160,7 @@ impl<S: ByteSource> CsvReader<S> {
                     self.ends.resize(n, 0);
                 }
                 R::Record => {
-                    self.line += 1;
+                    self.line = start;
                     self.ends.truncate(nends);
                     return Ok(true);
                 }
@@ -242,6 +252,17 @@ mod tests {
         r.next_record(&mut rec).unwrap();
         r.next_record(&mut rec).unwrap();
         assert_eq!(r.line(), 3);
+    }
+
+    #[test]
+    fn line_numbers_count_lines_not_records() {
+        // The quoted field in the first row runs over two lines.
+        let mut r = CsvReader::new(&b"a,b\n\"x\ny\",1\n2,3\n"[..], "t").unwrap();
+        let mut rec = Record::default();
+        r.next_record(&mut rec).unwrap();
+        assert_eq!(r.line(), 2);
+        r.next_record(&mut rec).unwrap();
+        assert_eq!(r.line(), 4);
     }
 
     #[test]
