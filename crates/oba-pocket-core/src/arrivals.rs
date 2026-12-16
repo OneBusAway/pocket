@@ -367,11 +367,26 @@ struct Relevant {
 
 /// The single source of the engine's update-selection rules, shared by
 /// [`apply_trip_update`] and [`retain_relevant_updates`] so they can't drift.
-fn relevant_updates(updates: &[StopTimeUpdate], stop_sequence: u32, stop_id: &str) -> Relevant {
-    let ours = updates.iter().position(|u| match u.stop_sequence {
-        Some(seq) => seq == stop_sequence,
-        None => u.stop_id.as_deref() == Some(stop_id),
-    });
+fn relevant_updates(
+    updates: &[StopTimeUpdate],
+    stop_sequence: u32,
+    stop_id: &str,
+    visit: usize,
+) -> Relevant {
+    // A trip can call at one stop twice, and an update without a sequence
+    // names only the stop: the first such update is for the first visit,
+    // the second for the second.
+    let ours = updates
+        .iter()
+        .position(|u| u.stop_sequence == Some(stop_sequence))
+        .or_else(|| {
+            updates
+                .iter()
+                .enumerate()
+                .filter(|(_, u)| u.stop_sequence.is_none() && u.stop_id.as_deref() == Some(stop_id))
+                .nth(visit)
+                .map(|(i, _)| i)
+        });
     let usable = |(_, u): &(usize, &StopTimeUpdate)| u.relationship != StopRelationship::Skipped;
     let seq = |(_, u): &(usize, &StopTimeUpdate)| u.stop_sequence;
     let earlier = updates
@@ -462,7 +477,8 @@ fn retain_relevant_updates(tu: &mut TripUpdate, index: &Index) -> bool {
     let mut keep = alloc::vec![false; tu.stop_time_updates.len()];
     for st in index.stop_times.iter().filter(|st| Some(st.trip) == trip) {
         let stop_id = &index.stops[usize::from(st.stop)].id;
-        let r = relevant_updates(&tu.stop_time_updates, st.stop_sequence, stop_id);
+        let visit = visit_number(index, st);
+        let r = relevant_updates(&tu.stop_time_updates, st.stop_sequence, stop_id, visit);
         for i in [r.ours, r.earlier, r.later].into_iter().flatten() {
             keep[i] = true;
         }
@@ -480,6 +496,15 @@ fn retain_relevant_updates(tu: &mut TripUpdate, index: &Index) -> bool {
         }
     }
     true
+}
+
+/// How many earlier visits to `st`'s stop its trip makes: 0 for a first visit.
+fn visit_number(index: &Index, st: &StopTime) -> usize {
+    index
+        .stop_times_for(u32::from(st.stop))
+        .iter()
+        .filter(|o| o.trip == st.trip && o.stop_sequence < st.stop_sequence)
+        .count()
 }
 
 /// An extra trip's visit to `stop`, if `update` is one that can be listed:
@@ -737,7 +762,17 @@ fn apply_trip_update<'a>(index: &Index, a: &mut Arrival<'a>, tu: &'a TripUpdate,
     }
 
     let updates = &tu.stop_time_updates;
-    let r = relevant_updates(updates, a.stop_sequence, a.stop_id);
+    let visit = index
+        .trip_index(a.trip_id)
+        .zip(index.stop_index(a.stop_id))
+        .map_or(0, |(trip, stop)| {
+            index
+                .stop_times_for(stop)
+                .iter()
+                .filter(|st| st.trip == trip && st.stop_sequence < a.stop_sequence)
+                .count()
+        });
+    let r = relevant_updates(updates, a.stop_sequence, a.stop_id, visit);
 
     if let Some(u) = r.ours.map(|i| &updates[i]) {
         match u.relationship {
@@ -1501,6 +1536,41 @@ mod tests {
         assert_eq!(t3.stops_away, Some(1));
         assert_eq!(t3.vehicle_id, Some("4326"));
         assert_eq!(find(&a, "T1").stops_away, None);
+    }
+
+    #[test]
+    fn a_trip_calling_at_a_stop_twice_gets_each_visits_own_update() {
+        // T3 loops: S1 at 08:14 and again at 08:40.
+        let mut g = feed();
+        g.0.insert(
+            "stop_times.txt",
+            b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
+T3,08:00:00,08:00:00,S3,1\n\
+T3,08:14:00,08:15:00,S1,2\n\
+T3,08:30:00,08:30:00,S2,3\n\
+T3,08:40:00,08:41:00,S1,4\n",
+        );
+        let ix = build_index(&mut g, &[stop("S1", &[])]).unwrap();
+        let by_stop = |delay: i32| StopTimeUpdate {
+            stop_sequence: None,
+            stop_id: Some("S1".into()),
+            arrival: Some(StopTimeEvent {
+                delay: Some(delay),
+                time: None,
+            }),
+            departure: None,
+            relationship: StopRelationship::Scheduled,
+        };
+        let r = rt(vec![tu("T3", vec![by_stop(60), by_stop(600)])]);
+        let q = Query {
+            minutes_after: 90,
+            ..Query::new("S1", MON + 8 * H)
+        };
+        let a = arrivals(&ix, &r, &q);
+        let visits: Vec<_> = a.iter().filter(|x| x.trip_id == "T3").collect();
+        assert_eq!(visits.len(), 2);
+        assert_eq!(visits[0].predicted_arrival, Some(MON + 8 * H + 15 * M));
+        assert_eq!(visits[1].predicted_arrival, Some(MON + 8 * H + 50 * M));
     }
 
     fn seqs(tu: &TripUpdate) -> Vec<Option<u32>> {
