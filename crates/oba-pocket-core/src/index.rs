@@ -382,7 +382,17 @@ impl Index {
     /// Largest scheduled time of day in the index, in seconds, including
     /// frequency instances.
     pub fn max_secs(&self) -> u32 {
-        self.stop_times
+        self.latest_secs(&self.stop_times)
+    }
+
+    /// Like [`max_secs`](Self::max_secs), for the visits to `stop` alone: how
+    /// far past midnight a service day reaches at that stop.
+    pub fn max_secs_at(&self, stop: u32) -> u32 {
+        self.latest_secs(self.stop_times_for(stop))
+    }
+
+    fn latest_secs(&self, stop_times: &[StopTime]) -> u32 {
+        stop_times
             .iter()
             .map(|st| {
                 let t = st.arrival_secs.max(st.departure_secs);
@@ -1519,6 +1529,16 @@ mod tests {
         assert!(t5.has(StopTime::LAST_STOP) && t5.has(StopTime::NO_PICKUP));
         assert_eq!(t5.departure_secs, 25 * 3600 + 5 * 60);
         assert_eq!(ix.max_secs(), 25 * 3600 + 5 * 60);
+    }
+
+    #[test]
+    fn max_secs_at_looks_at_one_stop() {
+        let ix = build_index(&mut feed(), &[stop("S1", &[]), stop("S2", &[])]).unwrap();
+        let s1 = ix.stop_index("S1").unwrap();
+        let s2 = ix.stop_index("S2").unwrap();
+        assert_eq!(ix.max_secs_at(s1), 25 * 3600 + 5 * 60);
+        assert_eq!(ix.max_secs_at(s2), 10 * 3600 + 10 * 60);
+        assert_eq!(ix.max_secs(), ix.max_secs_at(s1));
     }
 
     #[test]
