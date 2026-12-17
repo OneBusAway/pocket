@@ -247,9 +247,9 @@ pub fn arrivals<'a>(index: &'a Index, rt: &'a Realtime, query: &Query<'_>) -> Ve
 
     // 1. Scheduled candidates on every service date that could reach `now`:
     //    today, tomorrow (for early trips), and as many days back as the
-    //    longest GTFS time (e.g. 25:30:00 reaches into the next day).
+    //    longest GTFS time at this stop (e.g. 25:30:00 reaches into the next day).
     let today = local_date(now, index.timezone);
-    let days_back = i64::from(index.max_secs() / 86_400);
+    let days_back = i64::from(index.max_secs_at(stop) / 86_400);
     let mut candidates: Vec<Arrival<'a>> = Vec::new();
     for offset in -days_back..=1 {
         let date = today + Duration::days(offset);
