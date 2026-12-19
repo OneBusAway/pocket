@@ -62,7 +62,8 @@ jobs:
       # Kotlin bindings (the image has the Android SDK and NDK); then the
       # app's JVM unit tests, lint, and a debug build: a core change that
       # breaks the Kotlin side, or a string missing a translation, fails here.
-      - run: mise run android-check
+      - id: android_check
+        run: mise run android-check
       # The emulator needs the runner's hardware virtualization.
       - name: Let the emulator use KVM
         run: |
@@ -88,6 +89,14 @@ jobs:
             android/app/build/outputs/androidTest-results
           if-no-files-found: ignore
           retention-days: 7
+      - name: Upload Android debug APK
+        if: ${{ !cancelled() && steps.android_check.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
 
   ios:
     name: iOS app and Swift package

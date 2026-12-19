@@ -2,6 +2,22 @@
 
 The Android app: every stop in your city on a map, with real-time arrivals read straight from your transit agency's public GTFS and GTFS-Realtime feeds. No account and no server. It does what the [iPhone app](../ios) does, on the same Rust core ([`oba-pocket-ffi`](../crates/oba-pocket-ffi)), called from Kotlin through UniFFI.
 
+## Try a CI build
+
+Debug APKs are built on pushes to `main`, pull requests, and manual CI runs. They run on Android 8.0 (API 26) and newer on ARM64 (`arm64-v8a`) or `x86_64` devices.
+
+1. Sign in to GitHub and open [Actions → CI](https://github.com/OneBusAway/pocket/actions/workflows/ci.yml).
+2. Select the run for the branch and commit you want to test. Once the **Android app** job's **Upload Android debug APK** step succeeds, download **android-debug-apk** from the run's **Artifacts** section. Artifacts are kept for 14 days; the APK is uploaded even if the emulator tests fail, so check their result separately.
+3. Extract `app-debug.apk` from the downloaded ZIP, copy it to your phone, and open it. If prompted, allow that browser or file manager to install unknown apps.
+
+Alternatively, with Android Platform Tools installed, enable USB debugging, connect the phone, approve its debugging prompt, and run:
+
+```sh
+adb install -r app-debug.apk
+```
+
+These APKs use Gradle's debug signing key. CI runners can generate different keys between builds, so Android may refuse to install a newer CI APK over an existing CI or locally built app (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). If that happens, uninstall OBA Pocket and then install the new APK. **Uninstalling deletes the app's downloaded schedules, saved stops, and settings.** The `-r` flag only preserves app data when the signing keys match.
+
 ## Prerequisites
 
 - **Android Studio**, or the Android SDK on its own, with:
