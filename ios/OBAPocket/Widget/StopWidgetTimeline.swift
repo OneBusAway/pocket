@@ -113,6 +113,8 @@ struct StopWidgetTimeline: Sendable {
     let service: (any PocketService)?
     /// My Stops, in order.
     let savedStopIDs: [String]
+    /// The routes picked at saved stops; a stop with none shows them all.
+    var savedRoutes: [String: Set<String>] = [:]
     var locale: Locale = .current
 
     /// The entries from `now`: the chosen stop (`stopID`) while it's saved,
@@ -161,9 +163,12 @@ struct StopWidgetTimeline: Sendable {
         let asOf = formatter.time(now.unixTime)
         let minute = Date(unixTime: now.unixTime - now.unixTime % 60)
         let dates = [now] + (1...Self.minutes).map { minute.addingTimeInterval(TimeInterval($0 * 60)) }
+        let picked = savedRoutes[stopID] ?? []
+        // Before counting off the rows shown, so other routes don't use them up.
+        let arrivals = picked.isEmpty ? board.arrivals : board.arrivals.filter { picked.contains($0.routeName) }
         return dates.map { date in
             return StopWidgetEntry(date: date, content: .board(StopWidgetBoard(
-                stopID: stopID, title: board.stopName, rows: Self.rows(board.arrivals, at: date, formatter),
+                stopID: stopID, title: board.stopName, rows: Self.rows(arrivals, at: date, formatter),
                 isLive: board.realtime == .available, asOf: asOf
             )))
         }

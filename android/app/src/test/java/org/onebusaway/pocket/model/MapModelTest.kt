@@ -276,10 +276,10 @@ class MapModelTest {
         map.select(pike)
         advanceUntilIdle()
         assertEquals(listOf("10", "11", "49"), map.now.selectedRoutes)
-        assertNull(map.now.selectedFilter)
-        map.setFilter("10")
+        assertTrue(map.now.selectedFilter.isEmpty())
+        map.toggleRoute("10")
         assertEquals(listOf("Capitol Hill", "Capitol Hill"), map.now.filteredSelectedRows.map { it.headsign })
-        map.setFilter(null)
+        map.toggleRoute(null)
         assertEquals(4, map.now.filteredSelectedRows.size)
     }
 
@@ -288,12 +288,49 @@ class MapModelTest {
         val map = model()
         map.select(pike)
         advanceUntilIdle()
-        map.setFilter("49")
+        map.toggleRoute("49")
         service.arrivals["431"] = listOf(item(route = "10", minutes = 1))
         map.select(pike)
         advanceUntilIdle()
-        assertNull(map.now.selectedFilter)
+        assertTrue(map.now.selectedFilter.isEmpty())
         assertEquals(1, map.now.filteredSelectedRows.size)
+    }
+
+    @Test fun aSavedStopRemembersItsRoutes() = runTest {
+        service.arrivals["431"] = listOf(item(route = "10", minutes = 4), item(route = "11", minutes = 9), item(route = "49", minutes = 16))
+        val map = model()
+        map.select(pike)
+        advanceUntilIdle()
+        // Picked before saving: saving keeps it.
+        map.toggleRoute("11")
+        map.toggleSave("431")
+        map.toggleRoute("49")
+        advanceUntilIdle()
+        assertEquals(setOf("11", "49"), saved.routes.value["431"])
+        assertEquals(listOf(listOf("11", "49")), map.now.board.map { stop -> map.now.rows(stop).map { it.route } })
+        map.closeSelection()
+        service.arrivals["431"] = listOf(item(route = "10", minutes = 2), item(route = "49", minutes = 16))
+        map.select(pike)
+        advanceUntilIdle()
+        // 11 has no bus now: still picked, and still there to unpick.
+        assertEquals(setOf("11", "49"), map.now.selectedFilter)
+        assertEquals(listOf("10", "49", "11"), map.now.filterRoutes)
+        assertEquals(listOf("49"), map.now.filteredSelectedRows.map { it.route })
+        map.toggleSave("431")
+        assertTrue(saved.routes.value.isEmpty())
+    }
+
+    @Test fun savedRoutesSurviveARelaunch() {
+        val store = MemoryStore()
+        val first = SavedStops(store)
+        // Not a saved stop: nothing to remember.
+        first.setRoutes("431", setOf("10"))
+        assertTrue(first.routes.value.isEmpty())
+        first.toggle("431")
+        first.setRoutes("431", setOf("E Line", "10"))
+        assertEquals(mapOf("431" to setOf("10", "E Line")), SavedStops(store).routes.value)
+        first.removeAll()
+        assertTrue(SavedStops(store).routes.value.isEmpty())
     }
 
     @Test fun anotherStopStartsUnfiltered() = runTest {
@@ -301,9 +338,9 @@ class MapModelTest {
         val map = model()
         map.select(pike)
         advanceUntilIdle()
-        map.setFilter("49")
+        map.toggleRoute("49")
         map.select(fourth)
-        assertNull(map.now.selectedFilter)
+        assertTrue(map.now.selectedFilter.isEmpty())
     }
 
     @Test fun selectionSaysWhenItsArrivalsHaveLoaded() = runTest {

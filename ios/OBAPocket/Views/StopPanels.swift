@@ -256,7 +256,7 @@ struct SelectedStopPanel: View {
     /// Every bus in the next 35 minutes, which the panel pulled up shows
     /// more of.
     private var content: some View {
-        let routes = map.selectedRoutes
+        let routes = map.filterRoutes
         let rows = map.filteredSelectedRows
         return VStack(alignment: .leading, spacing: 12) {
             if let note = map.scheduleNote {
@@ -265,8 +265,9 @@ struct SelectedStopPanel: View {
             if !map.selectedAlerts.isEmpty {
                 AlertsCard(alerts: map.selectedAlerts) { readingAlert = $0 }
             }
-            if routes.count > 1 {
-                RouteFilter(routes: routes, filter: $map.selectedFilter)
+            // Once the buses are in, so the picked routes don't show alone first.
+            if map.selectedRows != nil, routes.count > 1 || !map.selectedFilter.isEmpty {
+                RouteFilter(routes: routes, picked: map.selectedFilter, toggle: map.toggleRoute)
             }
 
             VStack(spacing: 0) {

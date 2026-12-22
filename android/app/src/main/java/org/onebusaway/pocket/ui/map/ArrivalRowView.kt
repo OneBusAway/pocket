@@ -148,14 +148,14 @@ private fun Words(row: ArrivalRow, maxLines: Int) {
     }
 }
 
-/** "All", then a chip per route. */
+/** "All", then a chip per route; any number of routes can be on. */
 @Composable
-fun RouteFilter(routes: List<String>, filter: String?, onFilter: (String?) -> Unit, modifier: Modifier = Modifier) {
+fun RouteFilter(routes: List<String>, picked: Set<String>, onToggle: (String?) -> Unit, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.filter_by_route)
     val chips = @Composable {
-        Chip(stringResource(R.string.route_all), stringResource(R.string.route_all_spoken), filter == null, "route-all") { onFilter(null) }
+        Chip(stringResource(R.string.route_all), stringResource(R.string.route_all_spoken), picked.isEmpty(), "route-all") { onToggle(null) }
         routes.forEach { route ->
-            Chip(route, stringResource(R.string.route_spoken, route), filter == route, "route-$route") { onFilter(route) }
+            Chip(route, stringResource(R.string.route_spoken, route), route in picked, "route-$route") { onToggle(route) }
         }
     }
     val container = modifier.fillMaxWidth().semantics { contentDescription = label }
@@ -173,7 +173,7 @@ private fun Chip(title: String, spoken: String, isOn: Boolean, tag: String, onCl
         Modifier
             .heightIn(min = 48.dp)
             .background(if (isOn) pocketColors.brandFill else pocketColors.card, CircleShape)
-            .selectable(selected = isOn, role = Role.Tab, onClick = onClick)
+            .selectable(selected = isOn, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken; testTagsAsResourceId = true }
             .testTag(tag)
             .padding(horizontal = 16.dp),

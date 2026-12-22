@@ -61,28 +61,52 @@ class SharedPreferencesStore(context: Context, name: String) : KeyValueStore {
     }
 }
 
-/** The stops the rider saved ("My Stops"), in the order they saved them. */
+/**
+ * The stops the rider saved ("My Stops"), in the order they saved them, and
+ * the routes they picked at each.
+ */
 class SavedStops(private val store: KeyValueStore) {
     private val _ids = MutableStateFlow(store.getStringList(KEY).orEmpty())
     val ids: StateFlow<List<String>> = _ids.asStateFlow()
 
+    private val _routes = MutableStateFlow(
+        _ids.value.mapNotNull { id -> store.getStringList(routesKey(id))?.let { id to it.toSet() } }.toMap(),
+    )
+
+    /** The routes picked at saved stops; a stop with none shows them all. */
+    val routes: StateFlow<Map<String, Set<String>>> = _routes.asStateFlow()
+
     fun contains(id: String): Boolean = id in _ids.value
 
-    /** Saves [id] at the end of the list, or unsaves it. */
-    fun toggle(id: String) {
+    /** Saves [id] at the end of the list, showing [picked] there, or unsaves it and forgets its routes. */
+    fun toggle(id: String, picked: Set<String> = emptySet()) {
         val now = _ids.value
         val next = if (id in now) now - id else now + id
         _ids.value = next
         store.putStringList(KEY, next)
+        putRoutes(id, if (id in next) picked else emptySet())
+    }
+
+    /** The routes to show at the saved stop [id]: none means all. */
+    fun setRoutes(id: String, picked: Set<String>) {
+        if (contains(id)) putRoutes(id, picked)
+    }
+
+    private fun putRoutes(id: String, picked: Set<String>) {
+        store.putStringList(routesKey(id), picked.takeIf { it.isNotEmpty() }?.sorted())
+        _routes.value = if (picked.isEmpty()) _routes.value - id else _routes.value + (id to picked)
     }
 
     /** Forgets every stop (Change Agency: the old stops mean nothing now). */
     fun removeAll() {
+        _ids.value.forEach { putRoutes(it, emptySet()) }
         _ids.value = emptyList()
         store.putStringList(KEY, null)
     }
 
     companion object {
         const val KEY = "savedStopIDs"
+
+        private fun routesKey(id: String) = "savedStopRoutes:$id"
     }
 }

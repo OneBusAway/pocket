@@ -71,8 +71,8 @@ final class MapModel {
     private(set) var selectionAnnouncement: Announcement?
     /// Why the selected stop has no live times, when real-time failed.
     private(set) var selectedRealtimeNote: String?
-    /// The selected stop's route shown, or `nil` for all.
-    var selectedFilter: String?
+    /// The selected stop's picked routes; none shows them all.
+    private(set) var selectedFilter: Set<String> = []
     /// Service alerts for the selected stop and its buses.
     private(set) var selectedAlerts: [AlertItem] = []
 
@@ -329,6 +329,7 @@ final class MapModel {
         if selected?.id != stop.id {
             forgetSelectionsTimes()
             selectionAsOf = .distantPast
+            selectedFilter = savedStops.routes[stop.id] ?? []
         }
         selected = StopListing(stop, locale: locale)
         sheetExpanded = false
@@ -348,7 +349,7 @@ final class MapModel {
         selectedRows = nil
         selectionProblem = nil
         selectedRealtimeNote = nil
-        selectedFilter = nil
+        selectedFilter = []
         selectedAlerts = []
     }
 
@@ -363,6 +364,25 @@ final class MapModel {
         Self.firstOfEachRoute(selectedRows ?? []).map(\.route)
     }
 
+    /// The route filter's choices: the routes with a bus on the list, then
+    /// any picked one without, so it can still be unpicked.
+    var filterRoutes: [String] {
+        let running = selectedRoutes
+        return running + selectedFilter.subtracting(running).sorted()
+    }
+
+    /// Picks or unpicks `route` at the selected stop; nil shows every route.
+    /// A saved stop remembers it.
+    func toggleRoute(_ route: String?) {
+        if let route {
+            selectedFilter.formSymmetricDifference([route])
+        } else {
+            selectedFilter = []
+        }
+        guard let id = selected?.id else { return }
+        savedStops.setRoutes(selectedFilter, at: id)
+    }
+
     /// The next bus of each route on the selected stop's list, in the order
     /// they come: VoiceOver's Routes rotor jumps between them.
     var nextBusOfEachRoute: [ArrivalRow] {
@@ -374,11 +394,13 @@ final class MapModel {
         return rows.filter { seen.insert($0.route).inserted }
     }
 
-    /// The selected stop's buses on the filtered route, or all of them.
+    /// The selected stop's buses on the picked routes, or all of them.
     var filteredSelectedRows: [ArrivalRow] {
-        let rows = selectedRows ?? []
-        guard let selectedFilter else { return rows }
-        return rows.filter { $0.route == selectedFilter }
+        Self.rows(selectedRows ?? [], on: selectedFilter)
+    }
+
+    private static func rows(_ rows: [ArrivalRow], on routes: Set<String>) -> [ArrivalRow] {
+        routes.isEmpty ? rows : rows.filter { routes.contains($0.route) }
     }
 
     /// `byRider`: the rider asked (tapped the stop), so a problem is said
@@ -405,7 +427,9 @@ final class MapModel {
         selectionAsOf = asOf
         selectedRows = board.arrivals.map(formatter.row)
         selectedAlerts = board.alerts
-        if let selectedFilter, !selectedRoutes.contains(selectedFilter) { self.selectedFilter = nil }
+        // A saved stop's routes are kept while they have no bus; a passing
+        // pick at another stop goes with its last one.
+        if !savedStops.contains(id) { selectedFilter.formIntersection(selectedRoutes) }
         if case let .unavailable(reason) = board.realtime {
             selectedRealtimeNote = realtimeProblem(reason, locale: locale)
         } else {
@@ -431,7 +455,7 @@ final class MapModel {
     /// its times, not every saved stop's again.
     func toggleSave(_ id: String) {
         let wasKnown = savedStops.ids == knownSavedIDs
-        savedStops.toggle(id)
+        savedStops.toggle(id, picked: selected?.id == id ? selectedFilter : [])
         // Not if something else changed them first: My Stops still needs
         // to follow that change.
         if wasKnown { knownSavedIDs = savedStops.ids }
@@ -489,7 +513,8 @@ final class MapModel {
 
     /// Two buses per stop, or four with the sheet expanded.
     func rows(for stop: BoardStop) -> [ArrivalRow] {
-        Array(stop.rows.prefix(sheetExpanded ? 4 : 2))
+        let picked = savedStops.routes[stop.id] ?? []
+        return Array(Self.rows(stop.rows, on: picked).prefix(sheetExpanded ? 4 : 2))
     }
 
     func refreshBoard() async {

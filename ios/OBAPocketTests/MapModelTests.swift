@@ -322,10 +322,10 @@ struct MapModelTests {
         map.select(pike)
         await map.pendingSelection?.value
         #expect(map.selectedRoutes == ["10", "11", "49"])
-        #expect(map.selectedFilter == nil)
-        map.selectedFilter = "10"
+        #expect(map.selectedFilter.isEmpty)
+        map.toggleRoute("10")
         #expect(map.filteredSelectedRows.map(\.headsign) == ["Capitol Hill", "Capitol Hill"])
-        map.selectedFilter = nil
+        map.toggleRoute(nil)
         #expect(map.filteredSelectedRows.count == 4)
     }
 
@@ -345,7 +345,7 @@ struct MapModelTests {
         #expect(next.map(\.route) == ["10", "11", "49"])
         #expect(next.first?.id == map.filteredSelectedRows.first?.id)
         // Filtered to one route, only it.
-        map.selectedFilter = "11"
+        map.toggleRoute("11")
         #expect(map.nextBusOfEachRoute.map(\.route) == ["11"])
     }
 
@@ -354,12 +354,40 @@ struct MapModelTests {
         let map = model()
         map.select(pike)
         await map.pendingSelection?.value
-        map.selectedFilter = "49"
+        map.toggleRoute("49")
         service.state.withLock { $0.arrivals["431"] = [item(route: "10", minutes: 1)] }
         map.select(pike)
         await map.pendingSelection?.value
-        #expect(map.selectedFilter == nil)
+        #expect(map.selectedFilter.isEmpty)
         #expect(map.filteredSelectedRows.count == 1)
+    }
+
+    @Test func aSavedStopRemembersItsRoutes() async {
+        service.state.withLock {
+            $0.arrivals["431"] = [
+                item(route: "10", minutes: 4), item(route: "11", minutes: 9), item(route: "49", minutes: 16),
+            ]
+        }
+        let map = model()
+        map.select(pike)
+        await map.pendingSelection?.value
+        // Picked before saving: saving keeps it.
+        map.toggleRoute("11")
+        map.toggleSave("431")
+        map.toggleRoute("49")
+        await map.pendingBoard?.value
+        #expect(saved.routes["431"] == ["11", "49"])
+        #expect(map.board.map { map.rows(for: $0).map(\.route) } == [["11", "49"]])
+        map.closeSelection()
+        service.state.withLock { $0.arrivals["431"] = [item(route: "10", minutes: 2), item(route: "49", minutes: 16)] }
+        map.select(pike)
+        await map.pendingSelection?.value
+        // 11 has no bus now: still picked, and still there to unpick.
+        #expect(map.selectedFilter == ["11", "49"])
+        #expect(map.filterRoutes == ["10", "49", "11"])
+        #expect(map.filteredSelectedRows.map(\.route) == ["49"])
+        map.toggleSave("431")
+        #expect(saved.routes.isEmpty)
     }
 
     @Test func anotherStopStartsUnfiltered() async {
@@ -367,9 +395,9 @@ struct MapModelTests {
         let map = model()
         map.select(pike)
         await map.pendingSelection?.value
-        map.selectedFilter = "49"
+        map.toggleRoute("49")
         map.select(fourth)
-        #expect(map.selectedFilter == nil)
+        #expect(map.selectedFilter.isEmpty)
     }
 
     @Test func selectionSaysWhenItsArrivalsHaveLoaded() async {

@@ -66,8 +66,8 @@ class MapModel(
         val selectionProblem: String? = null,
         /** Why the selected stop has no live times, when real-time failed. */
         val selectedRealtimeNote: String? = null,
-        /** The selected stop's route shown, or `null` for all. */
-        val selectedFilter: String? = null,
+        /** The selected stop's picked routes; none shows them all. */
+        val selectedFilter: Set<String> = emptySet(),
         /** Service alerts for the selected stop and its buses. */
         val selectedAlerts: List<AlertItem> = emptyList(),
         val board: List<BoardStop> = emptyList(),
@@ -77,6 +77,8 @@ class MapModel(
         /** The panel under the map is pulled all the way up. */
         val sheetExpanded: Boolean = false,
         val savedIds: List<String> = emptyList(),
+        /** The routes picked at saved stops. */
+        val savedRoutes: Map<String, Set<String>> = emptyMap(),
     ) {
         val isSearching: Boolean get() = query.isNotBlank()
 
@@ -90,28 +92,29 @@ class MapModel(
         /** Each route at the selected stop, in the order its next bus comes. */
         val selectedRoutes: List<String> get() = selectedRows.orEmpty().map { it.route }.distinct()
 
-        /** The selected stop's buses on the filtered route, or all of them. */
-        val filteredSelectedRows: List<ArrivalRow>
-            get() {
-                val rows = selectedRows.orEmpty()
-                val filter = selectedFilter ?: return rows
-                return rows.filter { it.route == filter }
-            }
+        /** The route filter's choices: the routes with a bus on the list, then any picked one without, so it can still be unpicked. */
+        val filterRoutes: List<String> get() = selectedRoutes.let { running -> running + (selectedFilter - running.toSet()).sorted() }
+
+        /** The selected stop's buses on the picked routes, or all of them. */
+        val filteredSelectedRows: List<ArrivalRow> get() = selectedRows.orEmpty().on(selectedFilter)
 
         fun isSaved(id: String): Boolean = id in savedIds
 
         /** Without what was loaded for the selected stop: another stop, or none, is next. */
         fun withoutSelectionsTimes(): State = copy(
-            selectedRows = null, selectionProblem = null, selectedRealtimeNote = null, selectedFilter = null,
+            selectedRows = null, selectionProblem = null, selectedRealtimeNote = null, selectedFilter = emptySet(),
             selectedAlerts = emptyList(),
         )
 
         /** Two buses per stop, or four with the panel pulled up. */
-        fun rows(stop: BoardStop): List<ArrivalRow> = stop.rows.take(if (sheetExpanded) 4 else 2)
+        fun rows(stop: BoardStop): List<ArrivalRow> =
+            stop.rows.on(savedRoutes[stop.id].orEmpty()).take(if (sheetExpanded) 4 else 2)
+
+        private fun List<ArrivalRow>.on(routes: Set<String>) = if (routes.isEmpty()) this else filter { it.route in routes }
     }
 
     private val strings = formatter.strings
-    private val _state = MutableStateFlow(State(boardStatus = strings.get(R.string.my_stops_none_saved), savedIds = savedStops.ids.value))
+    private val _state = MutableStateFlow(State(boardStatus = strings.get(R.string.my_stops_none_saved), savedIds = savedStops.ids.value, savedRoutes = savedStops.routes.value))
     val state: StateFlow<State> = _state.asStateFlow()
 
     private var pendingViewport: Job? = null
@@ -271,6 +274,7 @@ class MapModel(
         if (_state.value.selected?.id != stop.id) {
             _state.update { it.withoutSelectionsTimes() }
             selectionAsOf = Instant.MIN
+            _state.update { it.copy(selectedFilter = savedStops.routes.value[stop.id].orEmpty()) }
         }
         _state.update { it.copy(selected = stop, sheetExpanded = false) }
         pendingSelection?.cancel()
@@ -283,7 +287,17 @@ class MapModel(
         _state.update { it.withoutSelectionsTimes().copy(sheetExpanded = false, selected = null) }
     }
 
-    fun setFilter(route: String?) = _state.update { it.copy(selectedFilter = route) }
+    /** Picks or unpicks [route] at the selected stop; `null` shows every route. A saved stop remembers it. */
+    fun toggleRoute(route: String?) {
+        val current = _state.value
+        val picked = when (route) {
+            null -> emptySet()
+            in current.selectedFilter -> current.selectedFilter - route
+            else -> current.selectedFilter + route
+        }
+        current.selected?.let { savedStops.setRoutes(it.id, picked) }
+        _state.update { it.copy(selectedFilter = picked, savedRoutes = savedStops.routes.value) }
+    }
 
     /** A saved stop tapped in My Stops: centre on it and select it. */
     suspend fun open(id: String) {
@@ -318,7 +332,9 @@ class MapModel(
             current.copy(
                 selectedRows = rows,
                 selectedAlerts = board.alerts,
-                selectedFilter = current.selectedFilter?.takeIf { it in routes },
+                // A saved stop's routes are kept while they have no bus; a
+                // passing pick at another stop goes with its last one.
+                selectedFilter = if (savedStops.contains(id)) current.selectedFilter else current.selectedFilter.intersect(routes.toSet()),
                 selectedRealtimeNote = (realtime as? RealtimeStatus.Unavailable)?.let { realtimeProblem(it.reason) },
                 selectionProblem = null,
             )
@@ -334,9 +350,10 @@ class MapModel(
 
     /** Saves or unsaves [id]. Unsaving drops its card; saving fetches only its times, not every saved stop's again. */
     fun toggleSave(id: String) {
-        savedStops.toggle(id)
+        val current = _state.value
+        savedStops.toggle(id, if (current.selected?.id == id) current.selectedFilter else emptySet())
         if (!savedStops.contains(id)) return removeFromBoard(id)
-        _state.update { it.copy(savedIds = savedStops.ids.value) }
+        _state.update { it.copy(savedIds = savedStops.ids.value, savedRoutes = savedStops.routes.value) }
         scope.launch { addToBoard(id) }
     }
 
@@ -355,6 +372,7 @@ class MapModel(
         _state.update { current ->
             current.copy(
                 savedIds = ids,
+                savedRoutes = savedStops.routes.value,
                 board = current.board.filter { it.id != id },
                 boardStatus = if (ids.isEmpty()) strings.get(R.string.my_stops_none_saved) else current.boardStatus,
             )
@@ -392,7 +410,7 @@ class MapModel(
      */
     private suspend fun refreshBoard(extra: String?): Fetched? {
         val ids = savedStops.ids.value
-        _state.update { it.copy(savedIds = ids) }
+        _state.update { it.copy(savedIds = ids, savedRoutes = savedStops.routes.value) }
         if (ids.isEmpty()) {
             _state.update { it.copy(board = emptyList(), boardStatus = strings.get(R.string.my_stops_none_saved)) }
         }

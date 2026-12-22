@@ -280,8 +280,8 @@ private val AlertSaver = listSaver<AlertItem?, String?>(
 
 /** Every bus in the next 35 minutes, for the stop the rider tapped. */
 @Composable
-fun SelectedStopContent(state: MapModel.State, onFilter: (String?) -> Unit, openSettings: () -> Unit, wantMore: () -> Unit) {
-    val routes = state.selectedRoutes
+fun SelectedStopContent(state: MapModel.State, onToggleRoute: (String?) -> Unit, openSettings: () -> Unit, wantMore: () -> Unit) {
+    val routes = state.filterRoutes
     val rows = state.filteredSelectedRows
     // Kept as it was opened, as on iPhone, and here rather than in the
     // alerts' card: a refresh that drops the alert (or finds none at all,
@@ -292,7 +292,8 @@ fun SelectedStopContent(state: MapModel.State, onFilter: (String?) -> Unit, open
     PanelColumn {
         state.scheduleNote?.let { ScheduleNote(it, openSettings) }
         if (state.selectedAlerts.isNotEmpty()) AlertsCard(state.selectedAlerts) { readingAlert = it }
-        if (routes.size > 1) RouteFilter(routes, state.selectedFilter, onFilter)
+        // Once the buses are in, so the picked routes don't show alone first.
+        if (state.selectedRows != null && (routes.size > 1 || state.selectedFilter.isNotEmpty())) RouteFilter(routes, state.selectedFilter, onToggleRoute)
         PanelCard {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                 if (rows.isEmpty()) {

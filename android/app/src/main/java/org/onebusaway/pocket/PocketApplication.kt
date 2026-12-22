@@ -3,6 +3,7 @@ package org.onebusaway.pocket
 import android.app.Application
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.onebusaway.pocket.core.Pocket
@@ -62,8 +63,10 @@ class PocketApplication : Application() {
                 )
             }
             if (!demo) {
-                // The widget shows My Stops: redraw it when they change.
-                scope.launch { savedStops.ids.drop(1).collect { WidgetRefresh.now(this@PocketApplication) } }
+                // The widget shows My Stops: redraw it when they, or their routes, change.
+                scope.launch {
+                    combine(savedStops.ids, savedStops.routes, ::Pair).drop(1).collect { WidgetRefresh.now(this@PocketApplication) }
+                }
             }
             AppModel(
                 service, savedStops, strings, RiderFormats.device(this), scope,

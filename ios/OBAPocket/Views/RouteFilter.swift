@@ -27,10 +27,12 @@ struct WantMoreLink: View {
     }
 }
 
-/// "All", then a chip per route.
+/// "All", then a chip per route; any number of routes can be on.
 struct RouteFilter: View {
     let routes: [String]
-    @Binding var filter: String?
+    let picked: Set<String>
+    /// A route to pick or unpick, or nil for all.
+    let toggle: (String?) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -53,12 +55,12 @@ struct RouteFilter: View {
     @ViewBuilder private var chips: some View {
         chip(Text("All", comment: "Route filter: show every route at the stop."),
              spoken: Text("All routes", comment: "VoiceOver name for the route filter that shows every route."),
-             isOn: filter == nil) { filter = nil }
+             isOn: picked.isEmpty) { toggle(nil) }
             .accessibilityIdentifier("route-all")
         ForEach(routes, id: \.self) { route in
             chip(Text(verbatim: route),
                  spoken: Text("Route \(route)", comment: "VoiceOver name for a route filter. The variable is the route’s name, such as E Line or 10."),
-                 isOn: filter == route) { filter = route }
+                 isOn: picked.contains(route)) { toggle(route) }
                 .accessibilityIdentifier("route-\(route)")
         }
     }
