@@ -20,8 +20,12 @@ fn local_path(src: &str) -> &Path {
     Path::new(src.strip_prefix("file://").unwrap_or(src))
 }
 
-/// One request's overall time limit, redirects included.
+/// One download's overall time limit, redirects included.
 const TIMEOUT: Duration = Duration::from_secs(300);
+
+/// The same for a real-time feed, which the board waits on: show the
+/// schedule rather than sit on a stalled server. The phone apps allow as long.
+const REALTIME_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// One HTTP agent for the whole run, so `--watch` reuses connections.
 fn agent() -> &'static ureq::Agent {
@@ -38,7 +42,6 @@ fn build_agent() -> ureq::Agent {
         .build();
     ureq::Agent::config_builder()
         .tls_config(tls)
-        .timeout_global(Some(TIMEOUT))
         .user_agent(concat!("oba-pocket/", env!("CARGO_PKG_VERSION")))
         // `call` follows them, keeping API keys to the feed's host.
         .max_redirects(0)
@@ -48,23 +51,23 @@ fn build_agent() -> ureq::Agent {
 
 /// GETs `url` with the configured extra `headers` and `conditional` ones,
 /// following redirects: the extra headers (API keys) go only to `url`'s own
-/// server, not to a host a redirect names.
+/// server, not to a host a redirect names. `timeout` covers every hop and
+/// reading the body.
 fn call(
     url: &str,
     headers: &BTreeMap<String, String>,
     conditional: &[(&str, &str)],
+    timeout: Duration,
 ) -> Result<ureq::http::Response<ureq::Body>> {
     let began = std::time::Instant::now();
     let mut hops = Redirects::new(url);
-    let mut redirected = false;
     loop {
-        let mut req = agent().get(hops.url());
-        if redirected {
-            // The time limit covers every hop, as it did when ureq
-            // followed them.
-            let left = TIMEOUT.saturating_sub(began.elapsed());
-            req = req.config().timeout_global(Some(left)).build();
-        }
+        let left = timeout.saturating_sub(began.elapsed());
+        let mut req = agent()
+            .get(hops.url())
+            .config()
+            .timeout_global(Some(left))
+            .build();
         if hops.send_headers() {
             req = headers.iter().fold(req, |req, (k, v)| req.header(k, v));
         }
@@ -84,12 +87,15 @@ fn call(
             .unwrap_or_default();
         hops.follow(location)
             .map_err(|e| anyhow::anyhow!("redirect ({}): {e}", res.status()))?;
-        redirected = true;
     }
 }
 
-fn get(url: &str, headers: &BTreeMap<String, String>) -> Result<impl Read + use<>> {
-    let res = call(url, headers, &[]).with_context(|| format!("GET {url} failed"))?;
+fn get(
+    url: &str,
+    headers: &BTreeMap<String, String>,
+    timeout: Duration,
+) -> Result<impl Read + use<>> {
+    let res = call(url, headers, &[], timeout).with_context(|| format!("GET {url} failed"))?;
     Ok(res.into_body().into_reader())
 }
 
@@ -106,16 +112,16 @@ pub fn is_status(error: &anyhow::Error, status: u16) -> bool {
 /// GETs `url` and parses the body as JSON. Errors don't repeat the URL,
 /// which may hold an API key.
 pub fn json<T: serde::de::DeserializeOwned>(url: &str) -> Result<T> {
-    let res = call(url, &BTreeMap::new(), &[]).context("request failed")?;
+    let res = call(url, &BTreeMap::new(), &[], TIMEOUT).context("request failed")?;
     let body = std::io::BufReader::new(res.into_body().into_reader());
     serde_json::from_reader(body).context("unexpected response")
 }
 
-/// A reader over the body of a URL or local file, so it can be decoded as it
-/// arrives instead of buffered whole.
+/// A reader over the body of a real-time feed's URL or local file, so it can
+/// be decoded as it arrives instead of buffered whole.
 pub fn open(src: &str, headers: &BTreeMap<String, String>) -> Result<Box<dyn Read>> {
     if is_url(src) {
-        return Ok(Box::new(get(src, headers)?));
+        return Ok(Box::new(get(src, headers, REALTIME_TIMEOUT)?));
     }
     let path = local_path(src);
     let file = File::open(path).with_context(|| format!("couldn't read {}", path.display()))?;
@@ -228,7 +234,7 @@ pub fn static_zip(
             conditional.push(("If-Modified-Since", modified.as_str()));
         }
     }
-    let res = match call(src, headers, &conditional) {
+    let res = match call(src, headers, &conditional, TIMEOUT) {
         Ok(res) => res,
         // Offline or the server is down: a stale schedule beats none. The
         // metadata is left alone, so the next run checks again.
@@ -343,6 +349,25 @@ mod tests {
             .unwrap();
         assert_eq!(out, [1, 2, 3]);
         assert!(open("/nonexistent/x.pb", &BTreeMap::new()).is_err());
+    }
+
+    #[test]
+    fn a_stalled_body_runs_out_of_time() {
+        // Headers and no body, on a connection held open.
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/tu.pb", listener.local_addr().unwrap());
+        let (done, wait) = std::sync::mpsc::channel::<()>();
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _ = stream.read(&mut [0; 1024]).unwrap();
+            std::io::Write::write_all(&mut stream, b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\n")
+                .unwrap();
+            let _ = wait.recv();
+        });
+        let mut body = get(&url, &BTreeMap::new(), Duration::from_millis(500)).unwrap();
+        assert!(body.read_to_end(&mut Vec::new()).is_err());
+        done.send(()).unwrap();
+        server.join().unwrap();
     }
 
     #[test]
