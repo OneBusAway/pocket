@@ -154,7 +154,7 @@ fun MapScreen(app: AppModel, map: MapModel) {
                             onToggleSave = { map.toggleSave(selected.id) },
                             onClose = map::closeSelection,
                         )
-                        SelectedStopContent(state, map::setFilter, app::openSettings) { app.setWantMore(true) }
+                        SelectedStopContent(state, map::toggleRoute, app::openSettings) { app.setWantMore(true) }
                     } else {
                         MyStopsHeader(state) { map.setSheetExpanded(!state.sheetExpanded) }
                         MyStopsContent(

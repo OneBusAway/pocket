@@ -19,8 +19,9 @@ object WidgetData {
     /** Where the app keeps the schedule; see `PocketApplication`. */
     fun sharedDir(context: Context) = context.filesDir.resolve("pocket").resolve("shared")
 
-    fun savedStopIds(context: Context): List<String> =
-        SavedStops(SharedPreferencesStore(context, SAVED_STOPS)).ids.value
+    private fun savedStops(context: Context) = SavedStops(SharedPreferencesStore(context, SAVED_STOPS))
+
+    fun savedStopIds(context: Context): List<String> = savedStops(context).ids.value
 
     /**
      * What [appWidgetId] shows now. A new reader each time, so it sees the
@@ -34,6 +35,7 @@ object WidgetData {
                 savedStopIds(context),
                 ResourceStrings(context),
                 RiderFormats.device(context),
+                savedRoutes = savedStops(context).routes.value,
             )
             return timeline.content(chosenStop(context, appWidgetId), now)
         } finally {

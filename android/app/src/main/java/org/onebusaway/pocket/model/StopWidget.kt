@@ -82,6 +82,8 @@ class StopWidgetTimeline(
     private val strings: Strings,
     private val formats: RiderFormats,
     private val deviceZone: ZoneId = ZoneId.systemDefault(),
+    /** The routes picked at saved stops; a stop with none shows them all. */
+    private val savedRoutes: Map<String, Set<String>> = emptyMap(),
 ) {
     /**
      * The chosen stop ([chosen]) while it's saved, else the first saved stop
@@ -109,6 +111,9 @@ class StopWidgetTimeline(
             return StopWidgetContent.Unavailable(asked)
         } ?: return StopWidgetContent.Gone(first)
         val stopId = board.stopId
+        val picked = savedRoutes[stopId].orEmpty()
+        // Before counting off the rows shown, so other routes don't use them up.
+        val arrivals = board.arrivals.filter { picked.isEmpty() || it.routeName in picked }
         val status = orNull { service.feedStatus() }
         val formatter = ArrivalFormatter(status?.zone ?: deviceZone, strings, formats)
         val isLive = board.realtime == RealtimeStatus.Available
@@ -117,7 +122,7 @@ class StopWidgetTimeline(
             StopWidgetBoard(
                 stopId = stopId,
                 title = board.stopName,
-                rows = rows(board.arrivals, now, formatter),
+                rows = rows(arrivals, now, formatter),
                 isLive = isLive,
                 asOf = asOf,
                 status = strings.get(if (isLive) R.string.widget_as_of else R.string.my_stops_scheduled, asOf),

@@ -24,6 +24,16 @@ class StopWidgetTest {
         assertEquals(StopWidgetContent.NotSetUp, timeline(FakePocketService(listOf(pike)), listOf("431")).content(null, now))
     }
 
+    @Test fun onlyThePickedRoutesAreShown() = runTest {
+        // Enough of another route's buses to fill the widget by themselves.
+        val service = FakePocketService(listOf(pike), setUp = true)
+        service.arrivals["431"] = (1..StopWidgetTimeline.SHOWN_BUSES).map { item(route = "10", minutes = it.toLong()) } +
+            item(route = "49", minutes = 30)
+        val timeline = StopWidgetTimeline(service, listOf("431"), XmlStrings, RiderFormats.US, SEATTLE, mapOf("431" to setOf("49")))
+        val content = timeline.content(null, now) as StopWidgetContent.Board
+        assertEquals(listOf("49"), content.board.rows.map { it.route })
+    }
+
     @Test fun withNoSavedStopsItAsksToSaveOne() = runTest {
         val service = FakePocketService(listOf(pike), setUp = true)
         assertEquals(StopWidgetContent.NoSavedStops, timeline(service, emptyList()).content(null, now))

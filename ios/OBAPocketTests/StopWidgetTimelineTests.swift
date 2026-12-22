@@ -133,6 +133,18 @@ struct StopWidgetTimelineTests {
         #expect(StopWidgetTimeline.windowMinutes >= ArrivalWindow.minutes + 30)
     }
 
+    @Test func onlyThePickedRoutesAreShown() async throws {
+        // Enough of another route's buses to fill the widget by themselves.
+        service.state.withLock {
+            $0.arrivals["431"] = (1...StopWidgetTimeline.shownBuses).map { item(route: "10", minutes: Int64($0)) }
+                + [item(route: "49", minutes: 30)]
+        }
+        var timeline = timeline()
+        timeline.savedRoutes = ["431": ["49"]]
+        let entries = await timeline.entries(stopID: nil, now: now)
+        #expect(try board(entries.first).rows.map(\.route) == ["49"])
+    }
+
     @Test func entriesStartOnTheMinute() async {
         let late = now.addingTimeInterval(25)
         let entries = await timeline().entries(stopID: nil, now: late)

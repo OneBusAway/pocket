@@ -4,6 +4,21 @@ import Testing
 
 @MainActor
 struct SavedStopsTests {
+    @Test func pickedRoutesAreKeptUntilTheStopGoes() {
+        let defaults = UserDefaults.ephemeral()
+        var changes = 0
+        let saved = SavedStops(defaults: defaults) { changes += 1 }
+        // Not a saved stop: nothing to remember.
+        saved.setRoutes(["10"], at: "431")
+        #expect(changes == 0)
+        saved.toggle("431")
+        saved.setRoutes(["E Line", "10"], at: "431")
+        #expect(changes == 2)
+        #expect(SavedStops(defaults: defaults).routes == ["431": ["10", "E Line"]])
+        saved.removeAll()
+        #expect(SavedStops.routes(in: defaults).isEmpty)
+    }
+
     let defaults = UserDefaults.ephemeral()
 
     @Test func startsEmpty() {

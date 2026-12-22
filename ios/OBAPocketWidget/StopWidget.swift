@@ -73,7 +73,10 @@ enum WidgetData {
     }
 
     static func timeline() -> StopWidgetTimeline {
-        StopWidgetTimeline(service: service(), savedStopIDs: savedStopIDs)
+        StopWidgetTimeline(
+            service: service(), savedStopIDs: savedStopIDs,
+            savedRoutes: SavedStops.routes(in: StorageLocation.sharedDefaults)
+        )
     }
 }
 
