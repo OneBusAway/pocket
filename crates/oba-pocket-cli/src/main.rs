@@ -1,6 +1,7 @@
 //! `oba-pocket`: OneBusAway-style arrivals for your stops, straight from an
 //! agency's GTFS and GTFS-RT feeds. No OneBusAway server required.
 
+mod alerts;
 mod config;
 mod feed_db;
 mod fetch;
@@ -17,11 +18,13 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
+use oba_pocket_core::alerts::Place;
 use oba_pocket_core::display::{KEEP_PER_ROUTE, Snapshot};
 use oba_pocket_core::lcd::{self, Geometry};
 use oba_pocket_core::screen::{AlertStyle, Board, Panel, TimeStyle};
 use oba_pocket_core::{Index, Realtime, StopFilter, arrivals, render};
 
+use crate::alerts::Notice;
 use crate::config::Config;
 use crate::schedule::Schedule;
 
@@ -256,11 +259,19 @@ fn run(cli: Cli) -> Result<()> {
         }
     }
 
+    let places_of = |schedule: &Schedule| match config.feeds.alerts {
+        Some(_) => alerts::places(&schedule.zip, &schedule.index),
+        None => Vec::new(),
+    };
+    let mut places = places_of(&schedule);
     let mut previous = Realtime::default();
     loop {
         if cli.watch.is_some() {
             match schedule.refresh_if_due(SystemTime::now()) {
-                Ok(true) => eprintln!("Loaded a new schedule."),
+                Ok(true) => {
+                    eprintln!("Loaded a new schedule.");
+                    places = places_of(&schedule);
+                }
                 Ok(false) => {}
                 Err(e) => eprintln!("warning: keeping the current schedule: {e:#}"),
             }
@@ -272,11 +283,12 @@ fn run(cli: Cli) -> Result<()> {
         // drops out of the feed.
         realtime.merge_previous(std::mem::take(&mut previous), now);
         let per_stop = arrivals::for_stops(index, &realtime, now, window.0, window.1);
+        let notices = alerts::for_stops(&config.feeds, index, &places, now);
         let mut out = String::new();
         if cli.watch.is_some() && !cli.json {
             out.push_str("\x1b[2J\x1b[H");
         }
-        out += &board(index, &per_stop, now, window.1, cli.json)?;
+        out += &board(index, &per_stop, &notices, now, window.1, cli.json)?;
         print!("{out}");
         std::io::stdout().flush()?;
 
@@ -315,11 +327,21 @@ fn run_db(
                     title: None,
                 })
                 .collect();
-            let index = feed_db::open(&db_path(db))?.index_for_stops(&filters)?;
+            let db = feed_db::open(&db_path(db))?;
+            let index = db.index_for_stops(&filters)?;
             let realtime = fetch_realtime(config, &index);
             let (before, after) = (config.window.minutes_before, config.window.minutes_after);
             let per_stop = arrivals::for_stops(&index, &realtime, now, before, after);
-            print!("{}", board(&index, &per_stop, now, after, cli.json)?);
+            let places: Vec<_> = index
+                .stops
+                .iter()
+                .map(|s| db.alert_place(&s.id).unwrap_or_else(|_| Place::stop(&s.id)))
+                .collect();
+            let notices = alerts::for_stops(&config.feeds, &index, &places, now);
+            print!(
+                "{}",
+                board(&index, &per_stop, &notices, now, after, cli.json)?
+            );
             Ok(())
         }
     }
@@ -329,12 +351,13 @@ fn run_db(
 fn board(
     index: &Index,
     per_stop: &[Vec<arrivals::Arrival<'_>>],
+    notices: &[Vec<Notice>],
     now: i64,
     minutes_after: u32,
     as_json: bool,
 ) -> Result<String> {
     if as_json {
-        return Ok(serde_json::to_string(&json::board(index, per_stop, now))? + "\n");
+        return Ok(serde_json::to_string(&json::board(index, per_stop, notices, now))? + "\n");
     }
     let mut out = String::new();
     for (i, (stop, list)) in index.stops.iter().zip(per_stop).enumerate() {
@@ -349,6 +372,10 @@ fn board(
             index.timezone,
             minutes_after,
         );
+        // Without an alerts feed there are no lists at all.
+        for notice in notices.get(i).into_iter().flatten() {
+            out += &notice.line();
+        }
     }
     Ok(out)
 }

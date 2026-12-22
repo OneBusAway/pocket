@@ -9,6 +9,7 @@
 static = "https://metro.kingcounty.gov/GTFS/google_transit.zip"
 trip_updates = "https://s3.amazonaws.com/kcm-alerts-realtime-prod/tripupdates.pb"
 vehicle_positions = "https://s3.amazonaws.com/kcm-alerts-realtime-prod/vehiclepositions.pb"
+alerts = "https://s3.amazonaws.com/kcm-alerts-realtime-prod/alerts.pb"
 # Some agencies need an API key:
 # headers = { "x-api-key" = "..." }
 

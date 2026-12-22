@@ -35,6 +35,8 @@ pub struct Source {
 #[derive(Debug)]
 pub struct Schedule {
     pub index: Index,
+    /// The static zip the index is from.
+    pub zip: PathBuf,
     header: IndexHeader,
     source: Source,
     checked_at: SystemTime,
@@ -54,6 +56,7 @@ impl Schedule {
         let (index, header, _) = index_cache::load_or_build(&zip, &source.filters, &index_path)?;
         Ok(Schedule {
             index,
+            zip,
             header,
             source,
             checked_at: now,
@@ -86,6 +89,7 @@ impl Schedule {
         let (index, header, _) = index_cache::load_or_build(&zip, &s.filters, &index_path)?;
         self.index = index;
         self.header = header;
+        self.zip = zip;
         Ok(true)
     }
 }

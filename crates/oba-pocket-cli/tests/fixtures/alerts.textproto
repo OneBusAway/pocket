@@ -1,0 +1,44 @@
+# Encoded to alerts.pb by regenerate.sh. "Now" in the tests is
+# 2026-11-30 14:00 PST (1796076000).
+header {
+  gtfs_realtime_version: "2.0"
+  timestamp: 1796075970
+}
+# A stop's own alert, in two languages, the first with a line break.
+entity {
+  id: "stop-closed"
+  alert {
+    active_period { start: 1796000000 }
+    informed_entity { stop_id: "1000" }
+    header_text {
+      translation { language: "en" text: "Stop moved\nto Pine St" }
+      translation { language: "es" text: "Parada trasladada a Pine St" }
+    }
+    description_text { translation { language: "en" text: "Until spring." } }
+    url { translation { language: "en" text: "https://example.com/moved" } }
+  }
+}
+# A route calling at stop 1000.
+entity {
+  id: "e-line"
+  alert {
+    informed_entity { agency_id: "1" route_id: "200" }
+    header_text { translation { text: "E Line is on a detour" } }
+  }
+}
+# Over, and somewhere else.
+entity {
+  id: "ended"
+  alert {
+    active_period { end: 1796070000 }
+    informed_entity { stop_id: "1000" }
+    header_text { translation { text: "Yesterday's news" } }
+  }
+}
+entity {
+  id: "elsewhere"
+  alert {
+    informed_entity { stop_id: "999" }
+    header_text { translation { text: "Not your stop" } }
+  }
+}

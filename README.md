@@ -25,6 +25,8 @@ cargo run --release -- --watch     # refresh real-time data every 30 s, the sche
 
 `--json` prints the same arrivals as JSON (unix-second times, OneBusAway-style field names) for scripts. `oba-pocket screen board.png` draws the board the ESP32's e-ink display shows (`--size 128x64 --mono --countdown` previews other displays), and `oba-pocket lcd --size 20x4` prints a character LCD's screens. To run it on other hardware, see [Adapting OneBusAway Pocket to your display](docs/adapting.md).
 
+With an `alerts` feed in `pocket.toml`, service alerts in effect are listed under each stop's buses (and in `--json` as `alerts`), in your terminal's language if the agency wrote them in it.
+
 A stop in `pocket.toml` can set `title = "3rd & Pike (southbound)"` to replace its GTFS name everywhere, e.g. to tell apart the stops on either side of a street.
 
 ### The whole feed: finding stops, arrivals for any stop
@@ -79,7 +81,7 @@ The phone apps' "Find Your Agency" list is `crates/oba-pocket-ffi/data/feed-cata
 ## MVP limitations
 
 - A trip the agency runs on top of its schedule (`NEW`, or the older `ADDED`) is listed at a stop when the feed names its route, that route serves the stop, and the update gives a time for the stop. It has no scheduled time to be early or late against, and no vehicle position is matched to it.
-- Service alerts show in the phone apps (for the stop, its station, its routes and trips, and its agency), not yet on the CLI's board or the ESP32.
+- Service alerts (for the stop, its station, its routes and trips, and its agency) show in the phone apps and on the CLI's board and `arrivals`, not yet on the ESP32 or the `screen` and `lcd` previews of it.
 - A single run (without `--watch`) only sees the current feed. With `--watch`, like OneBusAway, a trip that drops out of the feed keeps its last prediction for 5 minutes.
 
 ## License

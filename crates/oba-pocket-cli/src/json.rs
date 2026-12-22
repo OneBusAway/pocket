@@ -7,6 +7,8 @@
 use oba_pocket_core::{Arrival, ArrivalStatus, Index, TimeKind};
 use serde::Serialize;
 
+use crate::alerts::Notice;
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Board<'a> {
@@ -20,6 +22,7 @@ pub struct StopBoard<'a> {
     pub stop_id: &'a str,
     pub stop_name: &'a str,
     pub arrivals: Vec<JsonArrival<'a>>,
+    pub alerts: &'a [Notice],
 }
 
 #[derive(Debug, Serialize)]
@@ -89,17 +92,24 @@ impl<'a> From<&Arrival<'a>> for JsonArrival<'a> {
 }
 
 /// The JSON board for every stop in `index`, given each stop's arrivals.
-pub fn board<'a>(index: &'a Index, per_stop: &[Vec<Arrival<'a>>], now: i64) -> Board<'a> {
+pub fn board<'a>(
+    index: &'a Index,
+    per_stop: &[Vec<Arrival<'a>>],
+    notices: &'a [Vec<Notice>],
+    now: i64,
+) -> Board<'a> {
     Board {
         now,
         stops: index
             .stops
             .iter()
             .zip(per_stop)
-            .map(|(stop, list)| StopBoard {
+            .enumerate()
+            .map(|(i, (stop, list))| StopBoard {
                 stop_id: &stop.id,
                 stop_name: &stop.name,
                 arrivals: list.iter().map(JsonArrival::from).collect(),
+                alerts: notices.get(i).map_or(&[], Vec::as_slice),
             })
             .collect(),
     }

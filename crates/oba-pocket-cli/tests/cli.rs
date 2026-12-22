@@ -582,3 +582,72 @@ fn feed_database_errors_are_clear() {
         .stderr(predicate::str::contains("not a readable GTFS zip"));
     assert!(!db.exists());
 }
+
+/// [`setup`] with stop 1000 and an alerts feed.
+fn setup_with_alerts(alerts: &Path) -> Setup {
+    let s = setup(STOP_1000, None);
+    let toml = std::fs::read_to_string(&s.config).unwrap().replace(
+        "[[stops]]",
+        &format!("alerts = {:?}\n[[stops]]", alerts.display().to_string()),
+    );
+    std::fs::write(&s.config, toml).unwrap();
+    s
+}
+
+#[test]
+fn lists_the_alerts_in_effect_under_the_stops_buses() {
+    let s = setup_with_alerts(&fixtures().join("alerts.pb"));
+    Command::cargo_bin("oba-pocket")
+        .unwrap()
+        .env("LC_ALL", "en_US.UTF-8")
+        .args(["--config", s.config.to_str().unwrap(), "--now", NOW])
+        .args(["--cache-dir", s.dir.path().join("cache").to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout(predicate::str::ends_with(
+            "  Alert: Stop moved to Pine St\n  Alert: E Line is on a detour\n",
+        ))
+        .stdout(predicate::str::contains("Yesterday's news").not())
+        .stdout(predicate::str::contains("Not your stop").not());
+}
+
+#[test]
+fn json_has_each_stops_alerts_in_the_terminals_language() {
+    let s = setup_with_alerts(&fixtures().join("alerts.pb"));
+    let out = Command::cargo_bin("oba-pocket")
+        .unwrap()
+        .env("LC_ALL", "es_MX.UTF-8")
+        .args(["--config", s.config.to_str().unwrap(), "--now", NOW])
+        .args(["--cache-dir", s.dir.path().join("cache").to_str().unwrap()])
+        .arg("--json")
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let v: serde_json::Value = serde_json::from_slice(&out).unwrap();
+    let alert = &v["stops"][0]["alerts"][0];
+    assert_eq!(alert["id"], "stop-closed");
+    assert_eq!(alert["title"], "Parada trasladada a Pine St");
+    assert_eq!(alert["body"], "Until spring.");
+    assert_eq!(alert["url"], "https://example.com/moved");
+}
+
+#[test]
+fn arrivals_from_the_feed_database_list_alerts_too() {
+    let s = setup_with_alerts(&fixtures().join("alerts.pb"));
+    run_with(&s, &["import-db"]).success();
+    run_with(&s, &["arrivals", "--stop", "1000"])
+        .success()
+        .stdout(predicate::str::contains("Alert: E Line is on a detour"));
+}
+
+#[test]
+fn an_unreadable_alerts_feed_only_costs_the_alerts() {
+    let s = setup_with_alerts(Path::new("/nonexistent/alerts.pb"));
+    run(&s)
+        .success()
+        .stderr(predicate::str::contains("warning: no service alerts"))
+        .stdout(predicate::str::contains("Rainier Beach"))
+        .stdout(predicate::str::contains("Alert:").not());
+}
