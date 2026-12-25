@@ -36,6 +36,8 @@ pub struct Feeds {
     pub static_gtfs: String,
     pub trip_updates: Option<String>,
     pub vehicle_positions: Option<String>,
+    /// GTFS-RT Service Alerts, shown under each stop's buses.
+    pub alerts: Option<String>,
     /// Extra HTTP headers sent with every request (e.g. API keys).
     #[serde(default)]
     pub headers: BTreeMap<String, String>,
@@ -96,6 +98,7 @@ mod tests {
             static = "https://example.com/gtfs.zip"
             trip_updates = "https://example.com/tu.pb"
             vehicle_positions = "https://example.com/vp.pb"
+            alerts = "https://example.com/al.pb"
             headers = { "x-api-key" = "secret" }
 
             [window]
@@ -117,6 +120,7 @@ mod tests {
             c.feeds.trip_updates.as_deref(),
             Some("https://example.com/tu.pb")
         );
+        assert_eq!(c.feeds.alerts.as_deref(), Some("https://example.com/al.pb"));
         assert_eq!(c.feeds.headers["x-api-key"], "secret");
         assert_eq!(
             c.window,
