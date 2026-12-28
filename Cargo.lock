@@ -884,8 +884,10 @@ dependencies = [
  "embedded-graphics-core",
  "libm",
  "prost",
+ "serde",
  "tempfile",
  "u8g2-fonts",
+ "unicode-width",
 ]
 
 [[package]]

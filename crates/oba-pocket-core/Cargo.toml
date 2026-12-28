@@ -13,12 +13,16 @@ chrono = { version = "0.4.45", default-features = false, features = ["alloc"] }
 chrono-tz = { version = "0.10.4", default-features = false }
 csv-core = "0.1.13"
 libm = "0.2.16"
+unicode-width = "0.2.3"
 embedded-graphics-core = { version = "0.4.1", optional = true }
 u8g2-fonts = { version = "0.9.1", optional = true }
+serde = { version = "1.0.229", optional = true, features = ["derive"] }
 
 [features]
 # Files on a platform with `std` (the CLI, the ESP32's SD card).
 std = []
+# Deserialize shared config types such as [`Window`].
+serde = ["dep:serde"]
 # The arrivals board on a 250x122 tricolor e-ink panel.
 screen = ["dep:embedded-graphics-core", "dep:u8g2-fonts"]
 

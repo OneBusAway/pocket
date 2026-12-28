@@ -185,8 +185,9 @@ fn run(cli: Cli) -> Result<()> {
     // The one-shot commands work from a single snapshot of arrivals.
     if let Some(command) = &cli.command {
         let index = &schedule.index;
-        let now = cli.now.unwrap_or_else(unix_now);
         let (realtime, failures) = realtime_feeds(&config, index);
+        // The feed may take seconds to arrive; count down from when it did.
+        let now = cli.now.unwrap_or_else(unix_now);
         let per_stop = arrivals::for_stops(index, &realtime, now, window.0, window.1);
         if matches!(command, Command::Parity(_)) && !failures.is_empty() {
             // The schedule alone against the server's predictions would
@@ -258,6 +259,7 @@ fn run(cli: Cli) -> Result<()> {
 
     let mut previous = Realtime::default();
     loop {
+        let started = Instant::now();
         if cli.watch.is_some() {
             match schedule.refresh_if_due(SystemTime::now()) {
                 Ok(true) => eprintln!("Loaded a new schedule."),
@@ -266,8 +268,9 @@ fn run(cli: Cli) -> Result<()> {
             }
         }
         let index = &schedule.index;
-        let now = cli.now.unwrap_or_else(unix_now);
         let mut realtime = fetch_realtime(&config, index);
+        // Count down from when the feed arrived, not when the fetch began.
+        let now = cli.now.unwrap_or_else(unix_now);
         // Like OneBusAway, keep predicting a trip for a few minutes after it
         // drops out of the feed.
         realtime.merge_previous(std::mem::take(&mut previous), now);
@@ -282,7 +285,12 @@ fn run(cli: Cli) -> Result<()> {
 
         previous = realtime;
         match cli.watch {
-            Some(secs) => std::thread::sleep(Duration::from_secs(secs.max(5))),
+            Some(secs) => {
+                // Keep a steady cadence: time spent fetching and drawing
+                // counts toward the interval.
+                let interval = Duration::from_secs(secs.max(5));
+                std::thread::sleep(interval.saturating_sub(started.elapsed()));
+            }
             None => return Ok(()),
         }
     }
@@ -297,10 +305,10 @@ fn run_db(
 ) -> Result<()> {
     use feed_db::DbCommand;
     let db_path = |db: &feed_db::DbArg| db.path(cache_dir, &config.feeds.static_gtfs);
-    let now = cli.now.unwrap_or_else(unix_now);
     match command {
         DbCommand::ImportDb { db } => feed_db::import(config, cache_dir, &db_path(db), cli.refresh),
         DbCommand::StopsNear(args) => {
+            let now = cli.now.unwrap_or_else(unix_now);
             feed_db::stops_near(&feed_db::open(&db_path(&args.db))?, args, now, cli.json)
         }
         DbCommand::SearchStops { query, limit, db } => {
@@ -317,6 +325,7 @@ fn run_db(
                 .collect();
             let index = feed_db::open(&db_path(db))?.index_for_stops(&filters)?;
             let realtime = fetch_realtime(config, &index);
+            let now = cli.now.unwrap_or_else(unix_now);
             let (before, after) = (config.window.minutes_before, config.window.minutes_after);
             let per_stop = arrivals::for_stops(&index, &realtime, now, before, after);
             print!("{}", board(&index, &per_stop, now, after, cli.json)?);

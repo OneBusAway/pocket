@@ -131,6 +131,7 @@ pub fn snapshot(stops: Vec<crate::display::StopSnapshot>) -> crate::display::Sna
         stops,
         tz: chrono_tz::America::Los_Angeles,
         minutes_after: 35,
+        polled_at: 1_796_076_000,
     }
 }
 

@@ -68,7 +68,7 @@ pub fn screens(snapshot: &Snapshot, now: i64, geometry: Geometry) -> Vec<Screen>
         let title = fold_title(&stop.title, &stop.stop_id, charset);
         let upcoming: Vec<_> = stop.buses().filter(|b| b.minutes_away(now) >= 0).collect();
         if upcoming.is_empty() {
-            let note = format!("No buses in {}m", snapshot.minutes_after);
+            let note = format!("No buses in {}m", snapshot.remaining_minutes(now));
             out.push(screen(&title, &[note]));
             continue;
         }
@@ -119,22 +119,49 @@ fn time(b: &impl Departure, now: i64) -> String {
 fn line(route: &str, times: impl Iterator<Item = String>, cols: usize) -> String {
     let route = short_route(route);
     // A short route still lines up with two-character ones.
-    let mut out = format!("{route:<2}");
-    for t in times {
-        if out.chars().count() + 1 + t.len() > cols {
-            break;
+    let prefix = format!("{route:<2}");
+    let times: Vec<String> = times.collect();
+    let mut out = prefix.clone();
+    // Prefer times that fit whole, skipping a long one if a later, shorter
+    // status still fits on the row.
+    for t in &times {
+        if out.chars().count() + 1 + t.len() <= cols {
+            out.push(' ');
+            out += t;
         }
-        out.push(' ');
-        out += &t;
+    }
+    if out == prefix
+        && let Some(first) = times.first()
+    {
+        // Nothing fit; make room for the first time by shortening the route.
+        return fit(&fit_first_time(&route, first, cols), cols);
     }
     fit(&out, cols)
 }
 
+fn fit_first_time(route: &str, time: &str, cols: usize) -> String {
+    let t_len = time.chars().count();
+    if t_len >= cols {
+        return time.chars().take(cols).collect();
+    }
+    let room = cols - t_len - 1;
+    if room == 0 {
+        return time.chars().take(cols).collect();
+    }
+    let route: String = route.chars().take(room).collect();
+    format!("{route} {time}")
+}
+
 /// A route name in at most 4 characters: `C Line` becomes `C`, since its
-/// first word is what riders call it; longer names are cut.
+/// first word is what riders call it; `Route 10` becomes `10`; longer names
+/// are cut.
 fn short_route(name: &str) -> String {
-    let first = name.split_whitespace().next().unwrap_or("");
-    let name = if name.chars().count() > 4 && first.chars().count() <= 4 {
+    let mut words = name.split_whitespace();
+    let first = words.next().unwrap_or("");
+    let second = words.next();
+    let name = if first.eq_ignore_ascii_case("route") && second.is_some() {
+        second.unwrap_or("")
+    } else if name.chars().count() > 4 && first.chars().count() <= 4 {
         first
     } else {
         name
@@ -218,8 +245,16 @@ mod tests {
                 .all(|r| r.chars().count() == COLS)
         );
         assert_eq!(
-            ["C Line", "RapidRide", "1 Line", "545"].map(short_route),
-            ["C", "Rapi", "1", "545"]
+            [
+                "C Line",
+                "RapidRide",
+                "1 Line",
+                "545",
+                "Route 10",
+                "Route 20"
+            ]
+            .map(short_route),
+            ["C", "Rapi", "1", "545", "10", "20"]
         );
     }
 
@@ -318,6 +353,36 @@ mod tests {
         let s = screens(&p, NOW, Geometry::LCD_1602);
         assert_eq!(s[0], [fit("Cote-Vertu", COLS), fit("Lign 3m", COLS)]);
         assert_eq!(s[1][0], fit("Stop 1", COLS));
+    }
+
+    #[test]
+    fn narrow_rows_shrink_route_for_a_status_or_skip_it_for_a_later_time() {
+        let mut c = arrival("Lign", 9);
+        c.status = ArrivalStatus::Canceled;
+        let narrow = Geometry {
+            cols: 8,
+            ..Geometry::LCD_1602
+        };
+        // With only a time too long for "Lign" and "canc", the route gives way.
+        let p = pages(&[("Stop", &[c])]);
+        assert_eq!(screens(&p, NOW, narrow)[0][1], "Lig canc");
+
+        // A long first status doesn't hide a shorter later time.
+        let mut c = arrival("Lign", 5);
+        c.status = ArrivalStatus::Canceled;
+        let times = [c, arrival("Lign", 6)];
+        let p = pages(&[("Stop", &times)]);
+        assert_eq!(screens(&p, NOW, narrow)[0][1], "Lign 6m ");
+    }
+
+    #[test]
+    fn empty_note_counts_down_from_the_poll() {
+        let p = pages(&[("Two", &[])]);
+        assert_eq!(bottom(&p, NOW, 0), fit("No buses in 35m", COLS));
+        let mut p = p;
+        p.polled_at = NOW;
+        assert_eq!(bottom(&p, NOW + 600, 0), fit("No buses in 25m", COLS));
+        assert_eq!(bottom(&p, NOW + 3 * 3600, 0), fit("No buses in 0m", COLS));
     }
 
     #[test]

@@ -74,6 +74,14 @@ impl<S: ByteSource> CsvReader<S> {
         let mut rec = Record::default();
         if r.next_record(&mut rec)? {
             r.headers = (0..rec.len()).map(|i| rec.get(i).trim().into()).collect();
+            for (i, header) in r.headers.iter().enumerate() {
+                if r.headers[..i].contains(header) {
+                    return Err(Error::DuplicateColumn {
+                        file,
+                        column: header.clone(),
+                    });
+                }
+            }
         }
         Ok(r)
     }
@@ -252,6 +260,17 @@ mod tests {
             Error::MissingColumn {
                 file: "stops.txt",
                 column: "stop_id"
+            }
+        );
+    }
+
+    #[test]
+    fn rejects_duplicate_headers() {
+        assert_eq!(
+            CsvReader::new(&b"stop_id,stop_name,stop_name\n1,A,B\n"[..], "stops.txt").unwrap_err(),
+            Error::DuplicateColumn {
+                file: "stops.txt",
+                column: "stop_name".into(),
             }
         );
     }

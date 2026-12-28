@@ -474,7 +474,7 @@ fn write_db<R: Read + Seek>(
     Ok(())
 }
 
-/// Stores `agency.txt` and returns the first agency's timezone, which the
+/// Stores `agency.txt` and returns the agencies' shared timezone, which the
 /// core uses for the whole feed.
 fn import_agency<R: Read + Seek>(
     feed: &mut Feed<'_, '_, R>,
@@ -487,10 +487,19 @@ fn import_agency<R: Read + Seek>(
     let mut insert =
         tx.prepare("INSERT INTO agency (agency_id, name, timezone) VALUES (?1, ?2, ?3)")?;
     let mut rec = Record::default();
-    let mut first = None;
+    let mut first: Option<String> = None;
     while csv.next_record(&mut rec)? {
         let tz = rec.get(tz_col).trim();
-        first.get_or_insert_with(|| tz.to_owned());
+        match &first {
+            None => first = Some(tz.to_owned()),
+            Some(prev) if prev != tz => {
+                return Err(Error::Gtfs(CoreError::MixedTimezones(
+                    prev.clone(),
+                    tz.to_owned(),
+                )));
+            }
+            Some(_) => {}
+        }
         insert.execute(params![opt(&rec, id_col), field(&rec, name_col), tz])?;
     }
     let tz = first.ok_or(invalid(F, 2, "agency_timezone"))?;
@@ -537,15 +546,23 @@ fn import_stops<R: Read + Seek>(
     let mut rec = Record::default();
     while csv.next_record(&mut rec)? {
         let id = rec.get(id_col).trim();
-        let num = |col| field(&rec, col).parse::<f64>().ok();
+        if ids.contains_key(id) {
+            return Err(Error::Gtfs(CoreError::DuplicateStop(id.to_owned())));
+        }
+        let coord = |col, range: core::ops::RangeInclusive<f64>| {
+            field(&rec, col)
+                .parse::<f64>()
+                .ok()
+                .filter(|v| v.is_finite() && range.contains(v))
+        };
         let row = insert.query_row(
             params![
                 id,
                 sample_key(id),
                 opt(&rec, code),
                 field(&rec, name),
-                num(lat),
-                num(lon),
+                coord(lat, -90.0..=90.0),
+                coord(lon, -180.0..=180.0),
                 field(&rec, kind).parse::<i64>().ok(),
                 opt(&rec, parent),
                 opt(&rec, direction).and_then(compass_point),
@@ -985,17 +1002,20 @@ fn import_calendars<R: Read + Seek>(
         )?;
         while csv.next_record(&mut rec)? {
             let line = csv.line();
-            let days = day_cols
-                .iter()
-                .enumerate()
-                .filter(|(_, c)| rec.get(**c).trim() == "1")
-                .fold(0u8, |m, (i, _)| m | (1 << i));
-            insert.execute(params![
-                rec.get(id_col).trim(),
-                days,
-                date_int(F, line, "start_date", rec.get(start_col))?,
-                date_int(F, line, "end_date", rec.get(end_col))?,
-            ])?;
+            let mut days = 0u8;
+            for (i, (&col, day)) in day_cols.iter().zip(DAYS).enumerate() {
+                match rec.get(col).trim() {
+                    "0" => {}
+                    "1" => days |= 1 << i,
+                    _ => return Err(invalid(F, line, day)),
+                }
+            }
+            let start = date_int(F, line, "start_date", rec.get(start_col))?;
+            let end = date_int(F, line, "end_date", rec.get(end_col))?;
+            if end < start {
+                return Err(invalid(F, line, "end_date"));
+            }
+            insert.execute(params![rec.get(id_col).trim(), days, start, end])?;
         }
     }
     if let Some(mut csv) = feed.open("calendar_dates.txt")? {
@@ -1398,6 +1418,45 @@ mod tests {
                 "agency_timezone\nMars/Olympus_Mons\n"
             )),
             Error::Gtfs(CoreError::UnknownTimezone(_))
+        ));
+        assert!(matches!(
+            err(&replace(
+                "agency.txt",
+                "agency_timezone\nAmerica/Los_Angeles\nAmerica/New_York\n"
+            )),
+            Error::Gtfs(CoreError::MixedTimezones(first, other))
+                if first == "America/Los_Angeles" && other == "America/New_York"
+        ));
+        assert!(matches!(
+            err(&replace(
+                "stops.txt",
+                "stop_id,stop_name\n1000,First\n1000,Second\n"
+            )),
+            Error::Gtfs(CoreError::DuplicateStop(id)) if id == "1000"
+        ));
+        assert!(matches!(
+            err(&replace(
+                "calendar.txt",
+                "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+                 WK,2,1,1,1,1,0,0,20260101,20261231\n"
+            )),
+            Error::Gtfs(CoreError::InvalidField {
+                file: "calendar.txt",
+                line: 2,
+                column: "monday"
+            })
+        ));
+        assert!(matches!(
+            err(&replace(
+                "calendar.txt",
+                "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+                 WK,1,1,1,1,1,0,0,20261231,20260101\n"
+            )),
+            Error::Gtfs(CoreError::InvalidField {
+                file: "calendar.txt",
+                line: 2,
+                column: "end_date"
+            })
         ));
         assert!(!path.exists());
     }

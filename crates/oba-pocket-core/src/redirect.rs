@@ -10,7 +10,7 @@
 //! The URL handling is a deliberate subset of RFC 3986, enough for the
 //! `Location` headers feed servers send: absolute, scheme-relative,
 //! absolute-path, query-only, fragment-only, and plain relative paths.
-//! `.` and `..` segments are passed through for the server to resolve.
+//! `.` and `..` path segments are resolved as RFC 3986 requires.
 
 use alloc::format;
 use alloc::string::String;
@@ -125,9 +125,61 @@ fn target(from: &str, location: &str) -> Option<String> {
     if base.scheme.eq_ignore_ascii_case("https") && !scheme.eq_ignore_ascii_case("https") {
         return None;
     }
+    let to = normalize_url_path(&to);
     // A host or port that won't parse ("//:x", "//h:abc") isn't one to try.
     Url::parse(&to)?;
     Some(escape(&to))
+}
+
+/// Resolves `.` and `..` segments in the path part of an absolute `url`,
+/// leaving its authority, query, and fragment alone.
+fn normalize_url_path(url: &str) -> String {
+    let Some(scheme_end) = url.find("://") else {
+        return String::from(url);
+    };
+    let after = scheme_end + 3;
+    let path_start = match url[after..].find(['/', '?', '#']) {
+        Some(i) if url.as_bytes()[after + i] == b'/' => after + i,
+        _ => return String::from(url),
+    };
+    let path_end = url[path_start..]
+        .find(['?', '#'])
+        .map_or(url.len(), |i| path_start + i);
+    format!(
+        "{}{}{}",
+        &url[..path_start],
+        remove_dot_segments(&url[path_start..path_end]),
+        &url[path_end..]
+    )
+}
+
+/// RFC 3986 section 5.2.4: removes `.` and `..` segments from a path.
+fn remove_dot_segments(path: &str) -> String {
+    let mut input = path;
+    let mut output = String::with_capacity(path.len());
+    while !input.is_empty() {
+        if let Some(rest) = input.strip_prefix("../") {
+            input = rest;
+        } else if let Some(rest) = input.strip_prefix("./") {
+            input = rest;
+        } else if input.starts_with("/./") {
+            input = &input[2..];
+        } else if input == "/." {
+            input = "/";
+        } else if input.starts_with("/../") || input == "/.." {
+            input = if input == "/.." { "/" } else { &input[3..] };
+            let cut = output.rfind('/').unwrap_or(0);
+            output.truncate(cut);
+        } else if input == "." || input == ".." {
+            input = "";
+        } else {
+            let start = usize::from(input.starts_with('/'));
+            let end = input[start..].find('/').map_or(input.len(), |i| start + i);
+            output.push_str(&input[..end]);
+            input = &input[end..];
+        }
+    }
+    output
 }
 
 /// `url` with spaces, control characters, non-ASCII bytes, and `<`, `>`,
@@ -318,6 +370,27 @@ mod tests {
         assert_eq!(
             target("https://u:p@feeds.example.com:8443/a/b", "/c").as_deref(),
             Some("https://feeds.example.com:8443/c")
+        );
+        // Dot segments are resolved before the request is made.
+        assert_eq!(
+            target(FROM, "../feed.pb").as_deref(),
+            Some("https://feeds.example.com/feed.pb")
+        );
+        assert_eq!(
+            target(FROM, "./feed.pb?key=2").as_deref(),
+            Some("https://feeds.example.com/rt/feed.pb?key=2")
+        );
+        assert_eq!(
+            target(FROM, "/v2/../feed.pb").as_deref(),
+            Some("https://feeds.example.com/feed.pb")
+        );
+        assert_eq!(
+            target(FROM, "../../../../feed.pb").as_deref(),
+            Some("https://feeds.example.com/feed.pb")
+        );
+        assert_eq!(
+            target(FROM, "https://cdn.example.net/a/../b.pb").as_deref(),
+            Some("https://cdn.example.net/b.pb")
         );
     }
 

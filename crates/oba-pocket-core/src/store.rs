@@ -34,7 +34,7 @@ use crate::{ByteSource, Error};
 /// First four bytes of every saved index.
 pub const MAGIC: [u8; 4] = *b"OBAX";
 /// Bumped whenever the layout changes.
-pub const FORMAT_VERSION: u16 = 1;
+pub const FORMAT_VERSION: u16 = 2;
 const HEADER_LEN: usize = 4 + 2 + 2 + 16 + 4 + 4 + 8;
 
 /// What a saved index says about itself.
@@ -202,6 +202,7 @@ impl Index {
         w.len(self.routes.len());
         for r in &self.routes {
             w.str(&r.id);
+            w.opt_str(r.agency_id.as_deref());
             w.str(&r.short_name);
             w.str(&r.long_name);
             w.u16(r.route_type);
@@ -309,6 +310,7 @@ impl<S: ByteSource> Reader<S> {
         let routes = r.list(1, |r| {
             Ok(Route {
                 id: r.string()?,
+                agency_id: r.opt_string()?,
                 short_name: r.string()?,
                 long_name: r.string()?,
                 route_type: r.u16()?,

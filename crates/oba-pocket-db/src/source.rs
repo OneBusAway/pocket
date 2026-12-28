@@ -120,8 +120,8 @@ impl FeedDb {
         )?;
         file(
             "routes.txt",
-            "route_id,route_short_name,route_long_name,route_type,route_color,route_text_color",
-            "SELECT route_id, short_name, long_name, route_type, color, text_color FROM routes \
+            "route_id,agency_id,route_short_name,route_long_name,route_type,route_color,route_text_color",
+            "SELECT route_id, agency_id, short_name, long_name, route_type, color, text_color FROM routes \
              WHERE route_id IN (SELECT route_id FROM wanted_trips)",
         )?;
         file(
@@ -407,6 +407,7 @@ mod tests {
         let from_zip = build_index(&mut mem_gtfs(files), filters).unwrap();
         let from_db = db.index_for_stops(filters).unwrap();
         assert_eq!(from_db.stops, from_zip.stops);
+        assert_eq!(from_db.routes, from_zip.routes);
         let mut compared = 0;
         for rt in [Realtime::default(), realtime()] {
             for now in times() {

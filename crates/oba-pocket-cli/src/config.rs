@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
+use oba_pocket_core::Window;
 use serde::Deserialize;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -39,22 +40,6 @@ pub struct Feeds {
     /// Extra HTTP headers sent with every request (e.g. API keys).
     #[serde(default)]
     pub headers: BTreeMap<String, String>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Window {
-    pub minutes_before: u32,
-    pub minutes_after: u32,
-}
-
-impl Default for Window {
-    fn default() -> Self {
-        Window {
-            minutes_before: 5,
-            minutes_after: 35,
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

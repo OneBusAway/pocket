@@ -26,13 +26,14 @@ pub mod schedule;
 #[cfg(feature = "screen")]
 pub mod screen;
 pub mod store;
+mod table;
 #[cfg(test)]
 mod testutil;
 pub mod text;
 pub mod time;
 
 pub use arrivals::{
-    Arrival, ArrivalFrequency, ArrivalStatus, Punctuality, Query, TimeKind, arrivals,
+    Arrival, ArrivalFrequency, ArrivalStatus, Punctuality, Query, TimeKind, Window, arrivals,
 };
 pub use error::Error;
 pub use index::{GtfsSource, Index, StopFilter, build_index};

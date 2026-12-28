@@ -63,11 +63,12 @@ impl Departure for Arrival<'_> {
     }
 }
 
-/// A cap on buses kept per route at a stop that suits a character LCD: more
-/// than a 16×2 row of times (at most four fit), with room for the ones that
-/// leave before the next poll. Counted per route, so frequent routes can't
-/// crowd out the rest. A display with more room passes a bigger cap (a
-/// pixel board, the rows it fits).
+/// A cap on buses kept per route and headsign at a stop that suits a
+/// character LCD: more than a 16×2 row of times (at most four fit), with room
+/// for the ones that leave before the next poll. Counted per route and
+/// headsign, so frequent routes can't crowd out the rest, and a second
+/// headsign on the same route still gets its own buses. A display with more
+/// room passes a bigger cap (a pixel board, the rows it fits).
 pub const KEEP_PER_ROUTE: usize = 6;
 
 /// A poll's buses for every stop, owned.
@@ -76,8 +77,11 @@ pub struct Snapshot {
     pub stops: Vec<StopSnapshot>,
     /// The agency's timezone, for clock times.
     pub tz: Tz,
-    /// The arrivals window, for "no buses in the next N min".
+    /// The arrivals window when polled, for "no buses in the next N min".
     pub minutes_after: u32,
+    /// Unix time at which this snapshot was polled, so the empty-board note
+    /// can count down as time passes.
+    pub polled_at: i64,
 }
 
 /// One stop's buses. Each route and headsign pair is stored once, however
@@ -143,7 +147,7 @@ impl Snapshot {
     /// [`arrivals::for_stops`](crate::arrivals::for_stops) returns them.
     /// Buses that have already left (by a rounded minute or more) are
     /// dropped and don't count toward the `keep_per_route` kept for each
-    /// route (see [`KEEP_PER_ROUTE`]).
+    /// route and headsign pair (see [`KEEP_PER_ROUTE`]).
     pub fn for_index(
         index: &Index,
         per_stop: &[Vec<Arrival<'_>>],
@@ -161,13 +165,22 @@ impl Snapshot {
             stops,
             tz: index.timezone,
             minutes_after,
+            polled_at: now,
         }
+    }
+
+    /// Minutes left in the arrivals window at `now`, once time since the
+    /// poll has passed.
+    pub fn remaining_minutes(&self, now: i64) -> u32 {
+        let elapsed = now.saturating_sub(self.polled_at).max(0);
+        let elapsed_mins = u32::try_from(elapsed / 60).unwrap_or(u32::MAX);
+        self.minutes_after.saturating_sub(elapsed_mins)
     }
 }
 
 impl StopSnapshot {
     /// The stop's buses from `list` still to come at `now`, up to
-    /// `keep_per_route` per route.
+    /// `keep_per_route` per route and headsign.
     pub fn new<D: Departure>(
         title: &str,
         stop_id: &str,
@@ -182,19 +195,22 @@ impl StopSnapshot {
             buses: Vec::new(),
         };
         for d in list.iter().filter(|d| d.minutes_away(now) >= 0) {
+            let existing = s
+                .lines
+                .iter()
+                .position(|l| l.route == d.route() && l.headsign == d.headsign());
             let kept = s
                 .buses
                 .iter()
-                .filter(|b| s.lines[usize::from(b.line)].route == d.route())
+                .filter(|b| {
+                    let l = &s.lines[usize::from(b.line)];
+                    l.route == d.route() && l.headsign == d.headsign()
+                })
                 .count();
             if kept >= keep_per_route {
                 continue;
             }
-            let line = match s
-                .lines
-                .iter()
-                .position(|l| l.route == d.route() && l.headsign == d.headsign())
-            {
+            let line = match existing {
                 Some(i) => i,
                 None => {
                     s.lines.push(Line {
@@ -285,5 +301,17 @@ mod tests {
                 Departure::deviation_secs(&a)
             )
         );
+    }
+
+    #[test]
+    fn keeps_buses_per_route_and_headsign() {
+        let mut list: Vec<Arrival<'_>> = (0..KEEP_PER_ROUTE + 2)
+            .map(|m| arrival("7", "Rainier Beach", NOW, (m as i64) * 3))
+            .collect();
+        list.push(arrival("7", "Northgate", NOW, 30));
+        let s = StopSnapshot::new("Stop", "1", &list, NOW, KEEP_PER_ROUTE);
+        assert_eq!(s.lines.len(), 2);
+        let northgate = s.buses().filter(|b| b.headsign() == "Northgate").count();
+        assert_eq!(northgate, 1);
     }
 }

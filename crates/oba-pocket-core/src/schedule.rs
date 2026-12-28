@@ -11,6 +11,8 @@
 
 use alloc::vec::Vec;
 
+use crate::table::Table;
+
 /// Where a trip's schedule lives. 8 bytes, parallel to [`Index::trips`].
 ///
 /// [`Index::trips`]: crate::Index::trips
@@ -33,85 +35,80 @@ pub struct ScheduledStop {
 
 /// Append-only table of encoded patterns, stored back to back.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Patterns {
-    bytes: Vec<u8>,
-    /// End offset of each pattern in `bytes`.
-    ends: Vec<u32>,
-}
+pub struct Patterns(Table<Vec<u8>>);
 
 impl Patterns {
     /// The encoded bytes of pattern `i`.
     pub fn get(&self, i: u32) -> &[u8] {
-        let i = i as usize;
-        let start = if i == 0 { 0 } else { self.ends[i - 1] as usize };
-        &self.bytes[start..self.ends[i] as usize]
+        self.0.get(i as usize)
     }
 
     /// Number of patterns.
     pub fn len(&self) -> usize {
-        self.ends.len()
+        self.0.len()
     }
 
     /// True when the table holds no patterns.
     pub fn is_empty(&self) -> bool {
-        self.ends.is_empty()
+        self.0.is_empty()
     }
 
     /// Heap bytes held, for memory accounting.
     pub fn heap_bytes(&self) -> usize {
-        self.bytes.capacity() + self.ends.capacity() * core::mem::size_of::<u32>()
+        self.0.heap_bytes()
     }
 
     /// The raw table: all patterns back to back, and each one's end offset.
     pub fn raw_parts(&self) -> (&[u8], &[u32]) {
-        (&self.bytes, &self.ends)
+        self.0.raw_parts()
     }
 
     /// Rebuilds a table from [`raw_parts`](Self::raw_parts), or `None` if the
     /// offsets don't describe `bytes`.
     pub fn from_raw_parts(bytes: Vec<u8>, ends: Vec<u32>) -> Option<Self> {
-        let monotonic = ends.windows(2).all(|w| w[0] <= w[1]);
-        let fits = ends.last().is_none_or(|&e| e as usize == bytes.len());
-        (monotonic && fits).then_some(Patterns { bytes, ends })
+        Table::from_raw_parts(bytes, ends).map(Patterns)
     }
 
     fn push(&mut self, pattern: &[u8]) -> u32 {
         // Grow by 25% rather than doubling, like the index's other tables.
-        if self.bytes.capacity() - self.bytes.len() < pattern.len() {
-            self.bytes
-                .reserve_exact((self.bytes.capacity() / 4).max(pattern.len()).max(256));
+        if self.0.bytes.capacity() - self.0.bytes.len() < pattern.len() {
+            self.0
+                .bytes
+                .reserve_exact((self.0.bytes.capacity() / 4).max(pattern.len()).max(256));
         }
-        if self.ends.len() == self.ends.capacity() {
-            self.ends.reserve_exact((self.ends.capacity() / 4).max(16));
+        if self.0.ends.len() == self.0.ends.capacity() {
+            self.0
+                .ends
+                .reserve_exact((self.0.ends.capacity() / 4).max(16));
         }
-        self.bytes.extend_from_slice(pattern);
-        self.ends.push(self.bytes.len() as u32);
-        self.ends.len() as u32 - 1
+        self.0.bytes.extend_from_slice(pattern);
+        self.0.ends.push(self.0.bytes.len() as u32);
+        self.0.ends.len() as u32 - 1
     }
 
     pub(crate) fn shrink_to_fit(&mut self) {
-        self.bytes.shrink_to_fit();
-        self.ends.shrink_to_fit();
+        self.0.bytes.shrink_to_fit();
+        self.0.ends.shrink_to_fit();
     }
 
     /// Removes patterns whose `keep` entry is false and returns, for each old
     /// index, its new one (`u32::MAX` for removed patterns).
     pub(crate) fn retain(&mut self, keep: &[bool]) -> Vec<u32> {
-        let mut new_ids = alloc::vec![u32::MAX; self.ends.len()];
+        let mut new_ids = alloc::vec![u32::MAX; self.0.ends.len()];
         let (mut write, mut start, mut kept) = (0usize, 0usize, 0usize);
-        for i in 0..self.ends.len() {
-            let end = self.ends[i] as usize;
+        for i in 0..self.0.ends.len() {
+            let end = self.0.ends[i] as usize;
             if keep[i] {
-                self.bytes.copy_within(start..end, write);
+                self.0.bytes.copy_within(start..end, write);
                 write += end - start;
-                self.ends[kept] = write as u32;
+                self.0.ends[kept] = write as u32;
                 new_ids[i] = kept as u32;
                 kept += 1;
             }
             start = end;
         }
-        self.bytes.truncate(write);
-        self.ends.truncate(kept);
+        self.0.bytes.truncate(write);
+        self.0.ends.truncate(kept);
         new_ids
     }
 }

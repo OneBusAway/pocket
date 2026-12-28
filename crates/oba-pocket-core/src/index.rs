@@ -17,13 +17,14 @@ use chrono_tz::Tz;
 
 use crate::csv::{CsvReader, Record};
 use crate::schedule::{self, PatternInterner, Patterns, ScheduledStop, TripSchedule};
+use crate::table::Table;
 use crate::time::{parse_gtfs_date, parse_gtfs_time};
 use crate::{ByteSource, Error};
 
 /// Bumped whenever [`build_index`] would build a different index from the
 /// same feed (new rules for interpolation, frequencies, and so on), so
 /// platforms that cache built indexes know to rebuild them.
-pub const BUILD_RULES_VERSION: u32 = 1;
+pub const BUILD_RULES_VERSION: u32 = 2;
 
 /// Supplies GTFS files by name (`"stops.txt"`). Each call opens the file from
 /// the beginning, so a file can be read more than once.
@@ -61,81 +62,75 @@ pub struct Str(pub(crate) u32);
 
 /// Append-only table of strings, stored back to back in one buffer.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Strings {
-    bytes: String,
-    /// End offset of each string in `bytes`; string `i` starts where `i - 1` ends.
-    ends: Vec<u32>,
-}
+pub struct Strings(Table<String>);
 
 impl Strings {
     /// The string behind `s`.
     pub fn get(&self, s: Str) -> &str {
-        let i = s.0 as usize;
-        let start = if i == 0 { 0 } else { self.ends[i - 1] as usize };
-        &self.bytes[start..self.ends[i] as usize]
+        self.0.get(s.0 as usize)
     }
 
     /// Number of strings.
     pub fn len(&self) -> usize {
-        self.ends.len()
+        self.0.len()
     }
 
     /// True when the table holds no strings.
     pub fn is_empty(&self) -> bool {
-        self.ends.is_empty()
+        self.0.is_empty()
     }
 
     /// Heap bytes held, for memory accounting.
     pub fn heap_bytes(&self) -> usize {
-        self.bytes.capacity() + self.ends.capacity() * core::mem::size_of::<u32>()
+        self.0.heap_bytes()
     }
 
     /// The raw table: all strings back to back, and each one's end offset.
     pub fn raw_parts(&self) -> (&str, &[u32]) {
-        (&self.bytes, &self.ends)
+        (self.0.whole(), &self.0.ends)
     }
 
     /// Rebuilds a table from [`raw_parts`](Self::raw_parts), or `None` if the
     /// offsets don't split `bytes` into whole UTF-8 strings.
     pub fn from_raw_parts(bytes: String, ends: Vec<u32>) -> Option<Self> {
-        let monotonic = ends.windows(2).all(|w| w[0] <= w[1]);
-        let fits = ends.last().is_none_or(|&e| e as usize == bytes.len());
         let boundaries = ends.iter().all(|&e| bytes.is_char_boundary(e as usize));
-        (monotonic && fits && boundaries).then_some(Strings { bytes, ends })
+        Table::from_raw_parts(bytes, ends)
+            .filter(|_| boundaries)
+            .map(Strings)
     }
 
     fn push(&mut self, s: &str) -> Str {
-        self.bytes.push_str(s);
-        self.ends.push(self.bytes.len() as u32);
-        Str(self.ends.len() as u32 - 1)
+        self.0.bytes.push_str(s);
+        self.0.ends.push(self.0.bytes.len() as u32);
+        Str(self.0.ends.len() as u32 - 1)
     }
 
     fn shrink_to_fit(&mut self) {
-        self.bytes.shrink_to_fit();
-        self.ends.shrink_to_fit();
+        self.0.bytes.shrink_to_fit();
+        self.0.ends.shrink_to_fit();
     }
 
     /// Removes strings whose `keep` entry is false, compacting in place, and
     /// returns a function mapping old handles of kept strings to new ones.
     fn retain(&mut self, keep: &[bool]) -> impl Fn(Str) -> Str + use<> {
-        let mut bytes = core::mem::take(&mut self.bytes).into_bytes();
-        let mut new_ids = alloc::vec![u32::MAX; self.ends.len()];
+        let mut bytes = core::mem::take(&mut self.0.bytes).into_bytes();
+        let mut new_ids = alloc::vec![u32::MAX; self.0.ends.len()];
         let (mut write, mut start, mut kept) = (0usize, 0usize, 0usize);
-        for i in 0..self.ends.len() {
-            let end = self.ends[i] as usize;
+        for i in 0..self.0.ends.len() {
+            let end = self.0.ends[i] as usize;
             if keep[i] {
                 bytes.copy_within(start..end, write);
                 write += end - start;
-                self.ends[kept] = write as u32;
+                self.0.ends[kept] = write as u32;
                 new_ids[i] = kept as u32;
                 kept += 1;
             }
             start = end;
         }
         bytes.truncate(write);
-        self.ends.truncate(kept);
+        self.0.ends.truncate(kept);
         // Whole strings were moved, so the buffer is still valid UTF-8.
-        self.bytes = String::from_utf8(bytes).expect("whole strings moved");
+        self.0.bytes = String::from_utf8(bytes).expect("whole strings moved");
         move |s: Str| {
             let id = new_ids[s.0 as usize];
             debug_assert_ne!(id, u32::MAX, "string was not kept");
@@ -190,6 +185,8 @@ pub struct Stop {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Route {
     pub id: String,
+    /// GTFS `agency_id`, when the route and feed name one.
+    pub agency_id: Option<String>,
     pub short_name: String,
     pub long_name: String,
     pub route_type: u16,
@@ -660,12 +657,26 @@ fn read_timezone<G: GtfsSource>(src: &mut G) -> Result<Tz, Error> {
     let mut csv = open_csv(src, "agency.txt", true)?.expect("required");
     let col = csv.require("agency_timezone")?;
     let mut rec = Record::default();
-    if !csv.next_record(&mut rec)? {
-        return Err(invalid("agency.txt", 2, "agency_timezone"));
+    let mut timezone: Option<(Tz, String)> = None;
+    while csv.next_record(&mut rec)? {
+        let name = rec.get(col).trim();
+        let tz: Tz = name
+            .parse()
+            .map_err(|_| Error::UnknownTimezone(String::from(name)))?;
+        match &timezone {
+            None => timezone = Some((tz, String::from(name))),
+            Some((first, first_name)) if *first != tz => {
+                return Err(Error::MixedTimezones(
+                    first_name.clone(),
+                    String::from(name),
+                ));
+            }
+            Some(_) => {}
+        }
     }
-    let name = rec.get(col).trim();
-    name.parse()
-        .map_err(|_| Error::UnknownTimezone(String::from(name)))
+    timezone
+        .map(|(tz, _)| tz)
+        .ok_or_else(|| invalid("agency.txt", 2, "agency_timezone"))
 }
 
 fn read_stops<G: GtfsSource>(src: &mut G, filters: &[StopFilter]) -> Result<Vec<Stop>, Error> {
@@ -673,13 +684,21 @@ fn read_stops<G: GtfsSource>(src: &mut G, filters: &[StopFilter]) -> Result<Vec<
     let id_col = csv.require("stop_id")?;
     let name_col = csv.column("stop_name");
     let mut names: Vec<Option<String>> = alloc::vec![None; filters.len()];
+    // Filters sorted by stop ID, so each row of stops.txt costs a binary
+    // search rather than a scan of every configured stop.
+    let mut by_id: Vec<usize> = (0..filters.len()).collect();
+    by_id.sort_by(|&a, &b| filters[a].stop_id.cmp(&filters[b].stop_id));
     let mut rec = Record::default();
     while csv.next_record(&mut rec)? {
         let id = rec.get(id_col).trim();
-        for (i, f) in filters.iter().enumerate() {
-            if f.stop_id == id {
-                names[i] = Some(String::from(field(&rec, name_col)));
+        let mut i = by_id.partition_point(|&i| filters[i].stop_id.as_str() < id);
+        while i < by_id.len() && filters[by_id[i]].stop_id == id {
+            let slot = by_id[i];
+            if names[slot].is_some() {
+                return Err(Error::DuplicateStop(String::from(id)));
             }
+            names[slot] = Some(String::from(field(&rec, name_col)));
+            i += 1;
         }
     }
     filters
@@ -1071,7 +1090,12 @@ fn read_stop_coords<G: GtfsSource>(
         }
         let lat = field(&rec, lat_col).parse::<f64>();
         let lon = field(&rec, lon_col).parse::<f64>();
-        if let (Ok(lat), Ok(lon)) = (lat, lon) {
+        if let (Ok(lat), Ok(lon)) = (lat, lon)
+            && lat.is_finite()
+            && lon.is_finite()
+            && (-90.0..=90.0).contains(&lat)
+            && (-180.0..=180.0).contains(&lon)
+        {
             out.push((id, lat, lon));
         }
     }
@@ -1250,6 +1274,7 @@ fn read_routes<G: GtfsSource>(
 ) -> Result<Vec<Route>, Error> {
     let mut csv = open_csv(src, "routes.txt", true)?.expect("required");
     let id_col = csv.require("route_id")?;
+    let agency_col = csv.column("agency_id");
     let short_col = csv.column("route_short_name");
     let long_col = csv.column("route_long_name");
     let type_col = csv.column("route_type");
@@ -1265,6 +1290,7 @@ fn read_routes<G: GtfsSource>(
         };
         out[i] = Some(Route {
             id: String::from(id),
+            agency_id: opt(field(&rec, agency_col)),
             short_name: String::from(field(&rec, short_col)),
             long_name: String::from(field(&rec, long_col)),
             route_type: field(&rec, type_col).parse().unwrap_or(3),
@@ -1319,16 +1345,24 @@ fn read_services<G: GtfsSource>(
                 continue;
             };
             let line = csv.line();
+            let mut weekdays = 0u8;
+            for (i, (&col, day)) in day_cols.iter().zip(DAYS).enumerate() {
+                match rec.get(col).trim() {
+                    "0" => {}
+                    "1" => weekdays |= 1 << i,
+                    _ => return Err(invalid(F, line, day)),
+                }
+            }
+            let start =
+                parse_gtfs_date(rec.get(start_col)).ok_or(invalid(F, line, "start_date"))?;
+            let end = parse_gtfs_date(rec.get(end_col)).ok_or(invalid(F, line, "end_date"))?;
+            if end < start {
+                return Err(invalid(F, line, "end_date"));
+            }
             let s = &mut out[i];
-            s.weekdays = day_cols
-                .iter()
-                .enumerate()
-                .filter(|(_, c)| rec.get(**c).trim() == "1")
-                .fold(0u8, |m, (i, _)| m | (1 << i));
-            s.start_date =
-                Some(parse_gtfs_date(rec.get(start_col)).ok_or(invalid(F, line, "start_date"))?);
-            s.end_date =
-                Some(parse_gtfs_date(rec.get(end_col)).ok_or(invalid(F, line, "end_date"))?);
+            s.weekdays = weekdays;
+            s.start_date = Some(start);
+            s.end_date = Some(end);
         }
     }
 
@@ -1480,6 +1514,7 @@ mod tests {
         assert_eq!(ix.headsign(t1), "Downtown");
         let r1 = &ix.routes[usize::from(ix.trips[t1.trip as usize].route)];
         assert_eq!(r1.short_name, "1");
+        assert_eq!(r1.agency_id.as_deref(), Some("1"));
         assert_eq!(r1.color.as_deref(), Some("FDB71A"));
         assert_eq!(
             ix.services[usize::from(ix.trips[t1.trip as usize].service)].id,
@@ -1792,6 +1827,100 @@ T2,11:00:00,12:00:00,600,0\n",
         assert_eq!(
             build_index(&mut g, &[stop("S1", &[])]).unwrap_err(),
             Error::UnknownTimezone("Mars/Olympus_Mons".into())
+        );
+    }
+
+    #[test]
+    fn differing_agency_timezones_are_an_error() {
+        let mut g = feed();
+        g.0.insert(
+            "agency.txt",
+            b"agency_timezone\nAmerica/Los_Angeles\nAmerica/New_York\n",
+        );
+        assert_eq!(
+            build_index(&mut g, &[stop("S1", &[])]).unwrap_err(),
+            Error::MixedTimezones("America/Los_Angeles".into(), "America/New_York".into())
+        );
+        // Repeating the same timezone is fine.
+        g.0.insert(
+            "agency.txt",
+            b"agency_timezone\nAmerica/Los_Angeles\nAmerica/Los_Angeles\n",
+        );
+        assert!(build_index(&mut g, &[stop("S1", &[])]).is_ok());
+    }
+
+    #[test]
+    fn a_duplicate_configured_stop_is_an_error() {
+        let mut g = feed();
+        g.0.insert(
+            "stops.txt",
+            b"stop_id,stop_name\nS1,First\nS2,Pine\nS1,Second\n",
+        );
+        assert_eq!(
+            build_index(&mut g, &[stop("S1", &[]), stop("S2", &[])]).unwrap_err(),
+            Error::DuplicateStop("S1".into())
+        );
+    }
+
+    #[test]
+    fn untimed_stops_with_invalid_coordinates_are_not_interpolated() {
+        let invalid_stops: [&'static [u8]; 4] = [
+            b"stop_id,stop_name,stop_lat,stop_lon\n\
+S1,Pike,NaN,-122.33\nS2,Pine,47.6039,-122.33\nS3,Far,47.6000,-122.33\n",
+            b"stop_id,stop_name,stop_lat,stop_lon\n\
+S1,Pike,47.6,181\nS2,Pine,47.6039,-122.33\nS3,Far,47.6000,-122.33\n",
+            b"stop_id,stop_name,stop_lat,stop_lon\n\
+S1,Pike,95,-122.33\nS2,Pine,47.6039,-122.33\nS3,Far,47.6000,-122.33\n",
+            b"stop_id,stop_name,stop_lat,stop_lon\n\
+S1,Pike,inf,-122.33\nS2,Pine,47.6039,-122.33\nS3,Far,47.6000,-122.33\n",
+        ];
+        for stops in invalid_stops {
+            let mut g = feed();
+            g.0.insert("stops.txt", stops);
+            g.0.insert(
+                "stop_times.txt",
+                b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
+T1,08:00:00,08:00:00,S3,1\nT1,,,S1,2\nT1,08:20:00,08:20:00,S2,3\n\
+T3,08:00:00,08:00:00,S3,5\nT3,08:14:00,08:15:00,S1,6\n",
+            );
+            let ix = build_index(&mut g, &[stop("S1", &[])]).unwrap();
+            assert_eq!(trip_ids_at(&ix, "S1"), vec!["T3"]);
+        }
+    }
+
+    #[test]
+    fn calendar_weekdays_must_be_zero_or_one() {
+        let mut g = feed();
+        g.0.insert(
+            "calendar.txt",
+            b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+WK,2,1,1,1,1,0,0,20260101,20261231\n",
+        );
+        assert_eq!(
+            build_index(&mut g, &[stop("S1", &[])]).unwrap_err(),
+            Error::InvalidField {
+                file: "calendar.txt",
+                line: 2,
+                column: "monday"
+            }
+        );
+    }
+
+    #[test]
+    fn calendar_end_date_must_not_precede_start_date() {
+        let mut g = feed();
+        g.0.insert(
+            "calendar.txt",
+            b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+WK,1,1,1,1,1,0,0,20261231,20260101\n",
+        );
+        assert_eq!(
+            build_index(&mut g, &[stop("S1", &[])]).unwrap_err(),
+            Error::InvalidField {
+                file: "calendar.txt",
+                line: 2,
+                column: "end_date"
+            }
         );
     }
 

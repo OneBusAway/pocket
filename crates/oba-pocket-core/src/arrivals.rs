@@ -27,6 +27,24 @@ pub const AFTER_PADDING_SECS: i64 = 10 * 60;
 /// Predictions older than this are ignored.
 pub const STALE_PREDICTION_SECS: i64 = 15 * 60;
 
+/// The arrivals window around now, in minutes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Window {
+    pub minutes_before: u32,
+    pub minutes_after: u32,
+}
+
+impl Default for Window {
+    fn default() -> Self {
+        Window {
+            minutes_before: 5,
+            minutes_after: 35,
+        }
+    }
+}
+
 /// What to compute arrivals for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Query<'a> {
@@ -245,14 +263,17 @@ pub fn arrivals<'a>(index: &'a Index, rt: &'a Realtime, query: &Query<'_>) -> Ve
     let consider_from = show_from - BEFORE_PADDING_SECS;
     let consider_to = show_to + AFTER_PADDING_SECS;
 
-    // 1. Scheduled candidates on every service date that could reach `now`:
-    //    today, tomorrow (for early trips), and as many days back as the
-    //    longest GTFS time (e.g. 25:30:00 reaches into the next day).
-    let today = local_date(now, index.timezone);
+    // 1. Scheduled candidates on every service date that could reach the
+    //    window: as far back as the longest GTFS time (e.g. 25:30:00 reaches
+    //    into the next day), and forward as far as the window itself extends,
+    //    with a day of slack for service days that start before local
+    //    midnight on DST changes.
     let days_back = i64::from(index.max_secs() / 86_400);
+    let first_date = local_date(consider_from, index.timezone) - Duration::days(days_back + 1);
+    let last_date = local_date(consider_to, index.timezone) + Duration::days(1);
     let mut candidates: Vec<Arrival<'a>> = Vec::new();
-    for offset in -days_back..=1 {
-        let date = today + Duration::days(offset);
+    let mut date = first_date;
+    while date <= last_date {
         let day_start = service_day_start(date, index.timezone);
         for st in index.stop_times_for(stop) {
             let trip = &index.trips[st.trip as usize];
@@ -277,6 +298,7 @@ pub fn arrivals<'a>(index: &'a Index, rt: &'a Realtime, query: &Query<'_>) -> Ve
                 }
             }
         }
+        date += Duration::days(1);
     }
 
     // 2. Attach real-time data. Like OneBusAway, a bus that already left
@@ -413,10 +435,11 @@ fn wanted(trip: &TripRef<'_>, index: &Index) -> bool {
         || (!trip.vehicle && trip.relationship.is_extra() && trip.route_id.is_some_and(ours))
 }
 
-/// True if `tu` is too old at `now` to predict from.
+/// True if `tu`'s timestamp is too far from `now` to predict from, either
+/// old or implausibly in the future.
 fn is_stale(tu: &TripUpdate, now: i64) -> bool {
     tu.timestamp
-        .is_some_and(|ts| now - ts > STALE_PREDICTION_SECS)
+        .is_some_and(|ts| now.abs_diff(ts) > STALE_PREDICTION_SECS as u64)
 }
 
 /// Drops stop time updates that can't affect any of our stops' arrivals:
@@ -747,10 +770,10 @@ fn apply_trip_update<'a>(index: &Index, a: &mut Arrival<'a>, tu: &'a TripUpdate,
                 let arr = event_delay(u.arrival, Some(a.scheduled_arrival));
                 let dep = event_delay(u.departure, Some(a.scheduled_departure));
                 if let Some(arr) = arr.or(dep) {
-                    a.predicted_arrival = Some(a.scheduled_arrival + arr);
+                    a.predicted_arrival = Some(a.scheduled_arrival.saturating_add(arr));
                 }
                 if let Some(dep) = dep.or(arr) {
-                    a.predicted_departure = Some(a.scheduled_departure + dep);
+                    a.predicted_departure = Some(a.scheduled_departure.saturating_add(dep));
                 }
             }
         }
@@ -810,7 +833,7 @@ fn event_delay(ev: Option<StopTimeEvent>, scheduled: Option<i64>) -> Option<i64>
     let ev = ev?;
     ev.time
         .zip(scheduled)
-        .map(|(t, s)| t - s)
+        .map(|(t, s)| t.saturating_sub(s))
         .or(ev.delay.map(i64::from))
 }
 
@@ -1442,6 +1465,34 @@ mod tests {
         let r = rt(vec![u]);
         let a = at(&ix, &r, MON + 8 * H);
         assert!(!find(&a, "T1").is_predicted());
+
+        // A timestamp implausibly far in the future is stale too.
+        let mut u = tu("T1", vec![stu(2, Some(120), None)]);
+        u.timestamp = Some(MON + 8 * H + STALE_PREDICTION_SECS + 1);
+        let r = rt(vec![u]);
+        let a = at(&ix, &r, MON + 8 * H);
+        assert!(!find(&a, "T1").is_predicted());
+    }
+
+    #[test]
+    fn windows_reaching_later_days_include_those_service_dates() {
+        let ix = index();
+        let r = Realtime::default();
+        let a = arrivals(
+            &ix,
+            &r,
+            &Query {
+                stop_id: "S1",
+                now: MON + 7 * H,
+                minutes_before: 0,
+                minutes_after: 3 * 24 * 60,
+            },
+        );
+        let wednesday = NaiveDate::from_ymd_opt(2026, 12, 2).unwrap();
+        assert!(
+            a.iter()
+                .any(|x| x.trip_id == "T1" && x.service_date == wednesday)
+        );
     }
 
     #[test]

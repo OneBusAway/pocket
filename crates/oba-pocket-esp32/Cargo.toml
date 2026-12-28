@@ -39,7 +39,7 @@ log = "0.4"
 esp-idf-svc = "0.54"
 serde = { version = "1", features = ["derive"] }
 toml = "0.9"
-oba-pocket-core = { path = "../oba-pocket-core", features = ["screen", "std"] }
+oba-pocket-core = { path = "../oba-pocket-core", features = ["screen", "serde", "std"] }
 
 [build-dependencies]
 embuild = "0.33.7"

@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result};
+use oba_pocket_core::Window;
 use serde::Deserialize;
 
 const CFG: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/cfg.toml"));
@@ -31,22 +32,6 @@ pub struct Feeds {
     pub vehicle_positions: Option<String>,
     #[serde(default)]
     pub headers: BTreeMap<String, String>,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Window {
-    pub minutes_before: u32,
-    pub minutes_after: u32,
-}
-
-impl Default for Window {
-    fn default() -> Self {
-        Window {
-            minutes_before: 5,
-            minutes_after: 35,
-        }
-    }
 }
 
 impl Config {

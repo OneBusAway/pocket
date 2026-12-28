@@ -7,6 +7,7 @@ use core::fmt::Write;
 
 use chrono::TimeZone;
 use chrono_tz::Tz;
+use unicode_width::UnicodeWidthStr;
 
 use crate::Arrival;
 use crate::arrivals::Punctuality;
@@ -57,30 +58,44 @@ pub fn board(
 ) -> String {
     let mut out = format!("{stop_name} (stop {stop_id}) · {}\n", clock(now, tz));
     if arrivals.is_empty() {
-        let _ = writeln!(out, "  No arrivals in the next {minutes_after} minutes.");
+        let unit = if minutes_after == 1 {
+            "minute"
+        } else {
+            "minutes"
+        };
+        let _ = writeln!(out, "  No arrivals in the next {minutes_after} {unit}.");
         return out;
     }
     let route_w = arrivals
         .iter()
-        .map(|a| a.route_name.chars().count())
+        .map(|a| UnicodeWidthStr::width(a.route_name))
         .max()
         .unwrap_or(0);
     let head_w = arrivals
         .iter()
-        .map(|a| a.headsign.chars().count())
+        .map(|a| UnicodeWidthStr::width(a.headsign))
         .max()
         .unwrap_or(0);
     for a in arrivals {
         let _ = writeln!(
             out,
-            "  {:<route_w$}  {:<head_w$}  {:>8}  {:>10}  {}",
-            a.route_name,
-            a.headsign,
+            "  {}  {}  {:>8}  {:>10}  {}",
+            pad(a.route_name, route_w),
+            pad(a.headsign, head_w),
             clock(a.effective_time(), tz),
             minutes(a.minutes_away(now)),
             status(a),
         );
     }
+    out
+}
+
+fn pad(s: &str, width: usize) -> String {
+    let mut out = String::from(s);
+    out.extend(core::iter::repeat_n(
+        ' ',
+        width.saturating_sub(UnicodeWidthStr::width(s)),
+    ));
     out
 }
 
@@ -207,5 +222,21 @@ mod tests {
             board("Pike", "1", &[], NOW, Los_Angeles, 35),
             "Pike (stop 1) · 2:00 PM\n  No arrivals in the next 35 minutes.\n"
         );
+        assert_eq!(
+            board("Pike", "1", &[], NOW, Los_Angeles, 1),
+            "Pike (stop 1) · 2:00 PM\n  No arrivals in the next 1 minute.\n"
+        );
+    }
+
+    #[test]
+    fn aligns_wide_and_combining_characters_by_display_width() {
+        let a = [
+            arrival("新宿", "東京", 5, None),
+            arrival("7", "Cafe\u{301}", 7, None),
+        ];
+        let out = board("Pike", "1", &a, NOW, Los_Angeles, 35);
+        // Both route cells are 4 columns wide, both headsign cells 4.
+        assert!(out.contains("  新宿  東京"), "{out}");
+        assert!(out.contains("  7     Cafe\u{301}"), "{out}");
     }
 }

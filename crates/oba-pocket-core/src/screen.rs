@@ -516,7 +516,13 @@ impl Board {
             .zip(&buses)
             .map(|(s, list)| (s.title.as_str(), s.stop_id.as_str(), list.as_slice()))
             .collect();
-        Board::new(&stops, now, snapshot.tz, snapshot.minutes_after, panel)
+        Board::new(
+            &stops,
+            now,
+            snapshot.tz,
+            snapshot.remaining_minutes(now),
+            panel,
+        )
     }
 
     /// The board for `stops` (name, ID and buses, soonest first) at `now`.
@@ -1063,6 +1069,36 @@ mod tests {
         assert_eq!(times(NOW), ["4 min", "15 min"]);
         // Five minutes on, the first bus has gone.
         assert_eq!(times(NOW + 300), ["10 min"]);
+    }
+
+    #[test]
+    fn a_snapshot_empty_note_counts_down_between_polls() {
+        let snap = crate::testutil::snapshot(vec![StopSnapshot::new(
+            "Pike",
+            "1",
+            &[] as &[Arrival<'_>],
+            NOW,
+            8,
+        )]);
+        let panel = Panel::new(Size::new(128, 64), TimeStyle::Countdown);
+        assert_eq!(
+            Board::for_snapshot(&snap, NOW, &panel).sections[0]
+                .empty
+                .as_deref(),
+            Some("No buses in the next 35 min")
+        );
+        assert_eq!(
+            Board::for_snapshot(&snap, NOW + 600, &panel).sections[0]
+                .empty
+                .as_deref(),
+            Some("No buses in the next 25 min")
+        );
+        assert_eq!(
+            Board::for_snapshot(&snap, NOW + 3 * 3600, &panel).sections[0]
+                .empty
+                .as_deref(),
+            Some("No buses in the next 0 min")
+        );
     }
 
     #[test]

@@ -26,33 +26,66 @@ pub struct Text(pub Vec<Translation>);
 impl Text {
     /// The text in the first of `languages` (BCP-47, most wanted first) the
     /// feed has: an exact match, else one in the same language (`es` for
-    /// `es-MX`, or the reverse). Failing those, the text with no language
-    /// (the feed's own), else whichever comes first. `None` if there's no
-    /// text at all.
+    /// `es-MX`, or the reverse), ignoring a region mismatch between two
+    /// explicit regions. Failing those, the text with no language (the
+    /// feed's own), else whichever comes first. `None` if there's no text at
+    /// all.
     pub fn pick(&self, languages: &[&str]) -> Option<&str> {
         let with_text = || self.0.iter().filter(|t| !t.text.trim().is_empty());
-        let primary = |code: &str| code.split(['-', '_']).next().map(str::to_ascii_lowercase);
+        let tag = |t: &Translation| t.language.as_deref().and_then(normalize_language);
         let exact = |want: &str| {
-            with_text().find(|t| {
-                t.language
-                    .as_deref()
-                    .is_some_and(|l| l.eq_ignore_ascii_case(want))
-            })
+            let want = normalize_language(want)?;
+            with_text().find(|t| tag(t).as_deref() == Some(want.as_str()))
         };
         let same_language = |want: &str| {
-            with_text().find(|t| {
-                t.language
-                    .as_deref()
-                    .is_some_and(|l| primary(l) == primary(want))
-            })
+            let want = normalize_language(want)?;
+            with_text().find(|t| tag(t).is_some_and(|l| same_language(&l, &want)))
         };
         languages
             .iter()
             .find_map(|want| exact(want).or_else(|| same_language(want)))
-            .or_else(|| with_text().find(|t| t.language.is_none()))
+            .or_else(|| with_text().find(|t| tag(t).is_none()))
             .or_else(|| with_text().next())
             .map(|t| t.text.trim())
     }
+}
+
+/// A BCP-47 tag normalized for comparison: trimmed, `_` as `-`, lowercase.
+fn normalize_language(tag: &str) -> Option<String> {
+    let tag = tag.trim();
+    if tag.is_empty() {
+        return None;
+    }
+    let mut out = String::with_capacity(tag.len());
+    for c in tag.chars() {
+        if c == '_' {
+            out.push('-');
+        } else {
+            out.extend(c.to_lowercase());
+        }
+    }
+    Some(out)
+}
+
+/// Whether two normalized tags are the same language without conflicting
+/// explicit regions: `es` matches `es-MX`, but `pt-BR` does not match `pt-PT`.
+fn same_language(a: &str, b: &str) -> bool {
+    let mut a_parts = a.split('-');
+    let mut b_parts = b.split('-');
+    if a_parts.next() != b_parts.next() {
+        return false;
+    }
+    match (region(a), region(b)) {
+        (Some(a), Some(b)) => a == b,
+        _ => true,
+    }
+}
+
+fn region(tag: &str) -> Option<&str> {
+    tag.split('-').skip(1).find(|part| {
+        (part.len() == 2 && part.bytes().all(|c| c.is_ascii_alphabetic()))
+            || (part.len() == 3 && part.bytes().all(|c| c.is_ascii_digit()))
+    })
 }
 
 /// An `EntitySelector`: what an alert is about. Every field given must
@@ -129,8 +162,19 @@ impl Selector {
             return index.stop_times_for(stop).iter().any(|st| {
                 let trip = &index.trips[st.trip as usize];
                 let route = &index.routes[usize::from(trip.route)];
+                let agency_matches = place.agencies.is_empty()
+                    || trip_index.is_some()
+                    || route_index.is_some()
+                    || self.agency_id.as_ref().is_none_or(|agency| {
+                        route
+                            .agency_id
+                            .as_deref()
+                            .filter(|id| !id.is_empty())
+                            .is_none_or(|id| id == agency)
+                    });
                 trip_index.is_none_or(|t| t == st.trip)
                     && route_index.is_none_or(|r| r == usize::from(trip.route))
+                    && agency_matches
                     && self
                         .route_type
                         .is_none_or(|t| t == i32::from(route.route_type))
@@ -140,7 +184,7 @@ impl Selector {
             });
         }
         if self.stop_id.is_some() {
-            return true;
+            return self.agency_runs_at(place);
         }
         // Nothing selected: the feed's mistake, not an alert for all.
         self.agency_id.is_some() && self.agency_runs_at(place)
@@ -572,6 +616,19 @@ mod tests {
             Some("Detour")
         );
         assert_eq!(text(&[]).pick(&["en"]), None);
+        // Underscores and surrounding whitespace in either tag are ignored.
+        assert_eq!(
+            text(&[("pt-BR", "Desvio")]).pick(&[" pt_BR "]),
+            Some("Desvio")
+        );
+        assert_eq!(
+            text(&[(" es-MX ", "Desvio")]).pick(&[" ES "]),
+            Some("Desvio")
+        );
+        // Two explicit regions that differ are different choices; the
+        // untagged text is better than a region mismatch.
+        let regional = text(&[("pt-PT", "Portugal"), ("", "Fallback")]);
+        assert_eq!(regional.pick(&["pt-BR"]), Some("Fallback"));
     }
 
     /// S1, part of station `ST`, where agency 1 runs.
@@ -679,6 +736,61 @@ mod tests {
             route_id: some("R1"),
             ..sel()
         }));
+    }
+
+    #[test]
+    fn a_stop_only_alert_still_honors_its_agency() {
+        let sel = Selector::default;
+        assert!(at_s1(Selector {
+            stop_id: some("S1"),
+            agency_id: some("1"),
+            ..sel()
+        }));
+        assert!(!at_s1(Selector {
+            stop_id: some("S1"),
+            agency_id: some("2"),
+            ..sel()
+        }));
+    }
+
+    #[test]
+    fn a_route_type_from_another_agency_does_not_match_a_shared_stop() {
+        let mut g = feed();
+        g.0.insert(
+            "routes.txt",
+            b"route_id,agency_id,route_short_name,route_long_name,route_type,route_color,route_text_color\n\
+R1,1,1,,3,FDB71A,000000\n\
+R2,1,,Galaxy Express,2,,\n\
+R3,2,3,,3,,\n",
+        );
+        let index = build_index(&mut g, &[stop("S1", &[])]).unwrap();
+        let place = Place {
+            stop_id: "S1".into(),
+            station: None,
+            agencies: vec!["1".into(), "2".into()],
+        };
+        let sel = Selector::default;
+        // T3 (route R2) is a type 2 bus of agency 1, not agency 2.
+        let other_agency_type = about(Selector {
+            agency_id: some("2"),
+            route_type: Some(2),
+            ..sel()
+        });
+        assert!(!other_agency_type.affects(&index, &place));
+        // R3 is agency 2's type 3 route.
+        let own_type = about(Selector {
+            agency_id: some("2"),
+            route_type: Some(3),
+            ..sel()
+        });
+        assert!(own_type.affects(&index, &place));
+        // Naming the route still lets the route decide.
+        let named = about(Selector {
+            agency_id: some("2"),
+            route_id: some("R2"),
+            ..sel()
+        });
+        assert!(named.affects(&index, &place));
     }
 
     #[test]
