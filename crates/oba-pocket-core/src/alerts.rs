@@ -36,20 +36,24 @@ impl Text {
             with_text().find(|t| {
                 t.language
                     .as_deref()
-                    .is_some_and(|l| l.eq_ignore_ascii_case(want))
+                    .is_some_and(|l| l.trim().eq_ignore_ascii_case(want))
             })
         };
         let same_language = |want: &str| {
             with_text().find(|t| {
                 t.language
                     .as_deref()
-                    .is_some_and(|l| primary(l) == primary(want))
+                    .is_some_and(|l| primary(l.trim()) == primary(want))
             })
         };
         languages
             .iter()
+            .map(|want| want.trim())
+            .filter(|want| !want.is_empty())
             .find_map(|want| exact(want).or_else(|| same_language(want)))
-            .or_else(|| with_text().find(|t| t.language.is_none()))
+            .or_else(|| {
+                with_text().find(|t| t.language.as_deref().is_none_or(|l| l.trim().is_empty()))
+            })
             .or_else(|| with_text().next())
             .map(|t| t.text.trim())
     }
@@ -571,6 +575,10 @@ mod tests {
             text(&[("fr", "  "), ("en", " Detour ")]).pick(&["fr"]),
             Some("Detour")
         );
+        let padded = text(&[("en", "First"), ("  ", "Default"), (" es-MX ", "Spanish")]);
+        assert_eq!(padded.pick(&[" es "]), Some("Spanish"));
+        assert_eq!(padded.pick(&[" ", " ES-MX "]), Some("Spanish"));
+        assert_eq!(padded.pick(&["fr"]), Some("Default"));
         assert_eq!(text(&[]).pick(&["en"]), None);
     }
 
