@@ -1320,11 +1320,15 @@ fn read_services<G: GtfsSource>(
             };
             let line = csv.line();
             let s = &mut out[i];
-            s.weekdays = day_cols
-                .iter()
-                .enumerate()
-                .filter(|(_, c)| rec.get(**c).trim() == "1")
-                .fold(0u8, |m, (i, _)| m | (1 << i));
+            let mut days = 0u8;
+            for (i, col) in day_cols.iter().enumerate() {
+                match rec.get(*col).trim() {
+                    "0" => {}
+                    "1" => days |= 1 << i,
+                    _ => return Err(invalid(F, line, DAYS[i])),
+                }
+            }
+            s.weekdays = days;
             s.start_date =
                 Some(parse_gtfs_date(rec.get(start_col)).ok_or(invalid(F, line, "start_date"))?);
             s.end_date =
@@ -1719,6 +1723,21 @@ T2,11:00:00,12:00:00,600,0\n",
     #[test]
     fn frequencies_txt_is_optional() {
         assert!(build(&[stop("S1", &[])]).frequencies.is_empty());
+    }
+
+    #[test]
+    fn rejects_nonbinary_weekday() {
+        let mut g = feed();
+        g.0.insert("calendar.txt", b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+WK,1,1,2,1,1,0,0,20260101,20261231\n");
+        assert_eq!(
+            build_index(&mut g, &[stop("S1", &[])]).unwrap_err(),
+            Error::InvalidField {
+                file: "calendar.txt",
+                line: 2,
+                column: "wednesday"
+            }
+        );
     }
 
     #[test]

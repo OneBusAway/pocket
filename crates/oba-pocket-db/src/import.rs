@@ -985,11 +985,14 @@ fn import_calendars<R: Read + Seek>(
         )?;
         while csv.next_record(&mut rec)? {
             let line = csv.line();
-            let days = day_cols
-                .iter()
-                .enumerate()
-                .filter(|(_, c)| rec.get(**c).trim() == "1")
-                .fold(0u8, |m, (i, _)| m | (1 << i));
+            let mut days = 0u8;
+            for (i, col) in day_cols.iter().enumerate() {
+                match rec.get(*col).trim() {
+                    "0" => {}
+                    "1" => days |= 1 << i,
+                    _ => return Err(invalid(F, line, DAYS[i])),
+                }
+            }
             insert.execute(params![
                 rec.get(id_col).trim(),
                 days,
@@ -1334,6 +1337,24 @@ mod tests {
         let files: Vec<(&str, &str)> = files.iter().map(|(n, b)| (n.as_str(), *b)).collect();
         let meta = import(zip_of(&files), &dir.path().join("f.sqlite"), |_| {}).unwrap();
         assert_eq!(meta.trips, root.trips);
+    }
+
+    #[test]
+    fn rejects_nonbinary_weekday() {
+        let dir = tempfile::tempdir().unwrap();
+        let files = replace(
+            "calendar.txt",
+            "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+WK,1,1,2,1,1,0,0,20260101,20261231\n",
+        );
+        assert!(matches!(
+            import(zip_of(&files), &dir.path().join("feed.sqlite"), |_| {}),
+            Err(Error::Gtfs(CoreError::InvalidField {
+                file: "calendar.txt",
+                line: 2,
+                column: "wednesday"
+            }))
+        ));
     }
 
     #[test]
