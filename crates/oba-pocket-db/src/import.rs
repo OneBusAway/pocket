@@ -990,12 +990,12 @@ fn import_calendars<R: Read + Seek>(
                 .enumerate()
                 .filter(|(_, c)| rec.get(**c).trim() == "1")
                 .fold(0u8, |m, (i, _)| m | (1 << i));
-            insert.execute(params![
-                rec.get(id_col).trim(),
-                days,
-                date_int(F, line, "start_date", rec.get(start_col))?,
-                date_int(F, line, "end_date", rec.get(end_col))?,
-            ])?;
+            let start = date_int(F, line, "start_date", rec.get(start_col))?;
+            let end = date_int(F, line, "end_date", rec.get(end_col))?;
+            if end < start {
+                return Err(invalid(F, line, "end_date"));
+            }
+            insert.execute(params![rec.get(id_col).trim(), days, start, end])?;
         }
     }
     if let Some(mut csv) = feed.open("calendar_dates.txt")? {
@@ -1334,6 +1334,24 @@ mod tests {
         let files: Vec<(&str, &str)> = files.iter().map(|(n, b)| (n.as_str(), *b)).collect();
         let meta = import(zip_of(&files), &dir.path().join("f.sqlite"), |_| {}).unwrap();
         assert_eq!(meta.trips, root.trips);
+    }
+
+    #[test]
+    fn rejects_reversed_calendar_dates() {
+        let dir = tempfile::tempdir().unwrap();
+        let files = replace(
+            "calendar.txt",
+            "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+WK,1,1,1,1,1,0,0,20261231,20260101\n",
+        );
+        assert!(matches!(
+            import(zip_of(&files), &dir.path().join("feed.sqlite"), |_| {}),
+            Err(Error::Gtfs(CoreError::InvalidField {
+                file: "calendar.txt",
+                line: 2,
+                column: "end_date"
+            }))
+        ));
     }
 
     #[test]
