@@ -1329,6 +1329,9 @@ fn read_services<G: GtfsSource>(
                 Some(parse_gtfs_date(rec.get(start_col)).ok_or(invalid(F, line, "start_date"))?);
             s.end_date =
                 Some(parse_gtfs_date(rec.get(end_col)).ok_or(invalid(F, line, "end_date"))?);
+            if s.end_date < s.start_date {
+                return Err(invalid(F, line, "end_date"));
+            }
         }
     }
 
@@ -1719,6 +1722,21 @@ T2,11:00:00,12:00:00,600,0\n",
     #[test]
     fn frequencies_txt_is_optional() {
         assert!(build(&[stop("S1", &[])]).frequencies.is_empty());
+    }
+
+    #[test]
+    fn rejects_reversed_calendar_dates() {
+        let mut g = feed();
+        g.0.insert("calendar.txt", b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+WK,1,1,1,1,1,0,0,20261231,20260101\n");
+        assert_eq!(
+            build_index(&mut g, &[stop("S1", &[])]).unwrap_err(),
+            Error::InvalidField {
+                file: "calendar.txt",
+                line: 2,
+                column: "end_date"
+            }
+        );
     }
 
     #[test]
