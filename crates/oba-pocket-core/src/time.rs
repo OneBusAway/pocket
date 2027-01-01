@@ -11,9 +11,20 @@ use chrono_tz::Tz;
 /// the start of the service day.
 pub fn parse_gtfs_time(s: &str) -> Option<u32> {
     let mut parts = s.trim().split(':');
-    let h: u32 = parts.next()?.parse().ok()?;
-    let m: u32 = parts.next()?.parse().ok()?;
-    let sec: u32 = parts.next()?.parse().ok()?;
+    let hours = parts.next()?;
+    let minutes = parts.next()?;
+    let seconds = parts.next()?;
+    if minutes.len() != 2
+        || seconds.len() != 2
+        || ![hours, minutes, seconds]
+            .iter()
+            .all(|s| s.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return None;
+    }
+    let h: u32 = hours.parse().ok()?;
+    let m: u32 = minutes.parse().ok()?;
+    let sec: u32 = seconds.parse().ok()?;
     if parts.next().is_some() || m > 59 || sec > 59 {
         return None;
     }
@@ -80,6 +91,11 @@ mod tests {
 
     #[test]
     fn rejects_malformed_times() {
+        for bad in [
+            "8:5:03", "8:05:3", "8:+5:03", "+8:05:03", "8:05:003", "8: 5:03", ":05:03",
+        ] {
+            assert_eq!(parse_gtfs_time(bad), None, "{bad}");
+        }
         assert_eq!(parse_gtfs_time(""), None);
         assert_eq!(parse_gtfs_time("08:15"), None);
         assert_eq!(parse_gtfs_time("08:61:00"), None);
