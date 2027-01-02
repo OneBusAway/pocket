@@ -57,7 +57,12 @@ pub fn board(
 ) -> String {
     let mut out = format!("{stop_name} (stop {stop_id}) · {}\n", clock(now, tz));
     if arrivals.is_empty() {
-        let _ = writeln!(out, "  No arrivals in the next {minutes_after} minutes.");
+        let unit = if minutes_after == 1 {
+            "minute"
+        } else {
+            "minutes"
+        };
+        let _ = writeln!(out, "  No arrivals in the next {minutes_after} {unit}.");
         return out;
     }
     let route_w = arrivals
@@ -203,6 +208,8 @@ mod tests {
 
     #[test]
     fn renders_an_empty_board() {
+        assert!(board("Pike", "1", &[], NOW, Los_Angeles, 1).ends_with("1 minute.\n"));
+        assert!(board("Pike", "1", &[], NOW, Los_Angeles, 0).ends_with("0 minutes.\n"));
         assert_eq!(
             board("Pike", "1", &[], NOW, Los_Angeles, 35),
             "Pike (stop 1) · 2:00 PM\n  No arrivals in the next 35 minutes.\n"
